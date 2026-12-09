@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-09 22:35";
+window.MTT_BUILD="2026-12-10 00:45";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -552,6 +552,53 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #tMemo{min-height:88px;font-size:16px;line-height:1.6}
 .rvm{font-size:13.5px;font-weight:600;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .rvm+.rvi{margin-top:7px}
+/* tidy pass: one-tap-per-street builder, collapsed record rows, marker-first table view */
+.bps{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:5px;margin-top:8px}
+.bps button{min-height:50px;padding:4px 2px;border-radius:10px;border:1px solid var(--line);background:var(--raise);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.bps b{font-size:12px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.bps span{max-width:100%;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bps .on{border:2px solid var(--ink);background:var(--surface)}
+.bps .on b{color:var(--ink)}
+.bps .set span{color:var(--ink);font-weight:800}
+.bpz{margin-top:6px;font-size:11.5px;line-height:1.5;font-weight:600;color:var(--muted)}
+.bpn{flex-wrap:nowrap;margin-top:8px}
+.bpn .btn.pri{flex:1}
+.bpn .btn.ghost{flex:none}
+.rdh.add{margin-top:22px}
+.twh.sub{color:var(--muted);margin-top:10px}
+.mk{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:12px;font-weight:800;line-height:1}
+.mk.f{background:var(--accent);color:var(--on-accent)}
+.mk.o{border:1.5px solid var(--ink2);color:var(--ink)}
+.mk.x{border:1.5px dashed var(--muted);color:var(--muted)}
+.mk.n{color:var(--muted)}
+.rc{flex:none;font-size:12px;font-weight:700;color:var(--muted);padding-top:2px}
+.rd{padding:0}
+.rdx{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:48px;padding:12px 0;text-align:left;font-size:14px;font-weight:600;line-height:1.5;color:var(--ink)}
+.rdx .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.rdx .t small{margin-left:6px;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.rd.ok .rdx .t{font-weight:800}
+.rd.no .rdx .t{text-decoration:line-through;color:var(--muted)}
+.rdx .cv{flex:none;width:22px;text-align:center;font-size:14px;font-weight:800;color:var(--muted)}
+.rdb{padding:0 0 12px}
+.rd .rdb .cl{margin-left:0}
+.rd .rdb .ctl{margin-left:0}
+.rdn{margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.5}
+.rdf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:11px;font-weight:700;color:var(--muted)}
+.rdf .mini{min-height:40px}
+.rvg{grid-template-columns:62px 1fr;padding:10px 0}
+.rvi{gap:8px;font-weight:500}
+.rvi.ok .t{font-weight:800}
+.rvi.obs .t{font-weight:500}
+.rvi .t small{display:block;margin:0;white-space:normal}
+.rvm{font-size:14px}
+.rvm+.rvi{margin-top:8px}
+.rvk{justify-content:flex-end;gap:5px;padding-top:8px}
+.rvk .mk{width:18px;height:18px;font-size:10.5px;margin-left:8px}
+.rvq{width:100%;margin-top:10px;min-height:44px;font-size:13.5px}
+.bpr .chip{min-width:44px}
+.rvi .ps{white-space:nowrap}
+.rvi .ps b{font-weight:800}
+.rvi .pa{margin:0 2px 0 6px;font-style:normal;color:var(--muted);font-weight:700}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -680,20 +727,22 @@ const BACT={open:'オープン',limp:'リンプ',b3:'3ベット',b4:'4ベット'
 const BPA={P:['open','limp','b3','b4','call','fold','shove'],F:['bet','check','donk','xr','raise','call','fold','shove']},BPZ=['open','b3','b4','bet','donk','xr','raise'];
 const BSZ={min:'ミン',std:'標準',big:'大きめ',s:'小',m:'中',l:'大',o:'オーバー'},BSZL={min:'ミン',std:'標準',big:'大きめ',s:'小 1/3以下',m:'中 1/2前後',l:'大 2/3以上',o:'オーバー'},BPS={P:['min','std','big'],F:['s','m','l','o']};
 const BCOND=['IP','OOP','ヘッズアップ','マルチウェイ','3ベットポット','ドライボード','ウェットボード','ショートのとき','バブル付近'];
-const bpNew=()=>({steps:[{st:'',act:'',sz:''}],cond:[],hyp:''});
-const bpStep=x=>BSTS[x.st]+' '+BACT[x.act]+(x.sz&&BPZ.includes(x.act)?'（'+BSZ[x.sz]+'）':'');
-function bpText(){const b=ui.bp,a=b.steps.filter(x=>x.st&&x.act);if(!a.length)return '';const c=BCOND.filter(x=>b.cond.includes(x));return (c.length?'［'+c.join('・')+'］':'')+a.map(bpStep).join(' → ')}
-function bpHTML(){const b=ui.bp,c=b.steps[b.steps.length-1],pre=c.st==='P',done=b.steps.slice(0,-1).filter(x=>x.st&&x.act),txt=bpText(),on=(k,v)=>k===v?'on':'';
+const BQ={P:[['open','min','ミンオープン','ミン'],['open','','オープン'],['open','big','大きめオープン','大きめ'],['limp','','リンプ'],['b3','','3ベット'],['b4','','4ベット'],['call','','コール'],['fold','','フォールド'],['shove','','オールイン']],
+ F:[['bet','s','ベット小'],['bet','m','ベット中'],['bet','l','ベット大'],['bet','o','オーバーベット','オーバー'],['check','','チェック'],['call','','コール'],['raise','','レイズ'],['xr','','チェックレイズ','チェックR'],['donk','','ドンクベット','ドンク'],['fold','','フォールド'],['shove','','オールイン']]};
+const bpNew=()=>({cur:'F',sel:{},cond:[],hyp:''});
+const bpStep=x=>BSTS[x.st]+' '+BACT[x.act]+(x.sz?'（'+BSZ[x.sz]+'）':'');
+const bpSteps=()=>['P','F','T','R'].filter(k=>ui.bp.sel[k]).map(k=>({st:k,act:ui.bp.sel[k].act,sz:ui.bp.sel[k].sz}));
+function bpText(){const a=bpSteps();if(!a.length)return '';const c=BCOND.filter(x=>ui.bp.cond.includes(x));return (c.length?'［'+c.join('・')+'］':'')+a.map(bpStep).join(' → ')}
+function bpHTML(){const b=ui.bp,cur=b.cur,Q=BQ[cur==='P'?'P':'F'],x=b.sel[cur],txt=bpText(),lab=k=>{const y=b.sel[k];if(!y)return '—';const q=BQ[k==='P'?'P':'F'].find(z=>z[0]===y.act&&z[1]===y.sz);return q?q[3]||q[2]:BACT[y.act]};
   return `<div class="bp"><div class="bpt">パターンを組み立てる</div>
-  ${done.length?`<div class="bpl">${done.map(bpStep).join(' → ')} → <b>続き</b></div>`:''}
-  <div class="bpk">ストリート</div><div class="bpr k4">${Object.keys(BST).map(k=>`<button class="chip ${on(c.st,k)}" data-a="bp" data-k="st" data-v="${k}">${BST[k]}</button>`).join('')}</div>
-  <div class="bpk">アクション</div><div class="bpr">${(pre?BPA.P:BPA.F).map(k=>`<button class="chip ${on(c.act,k)}" data-a="bp" data-k="act" data-v="${k}">${BACT[k]}</button>`).join('')}</div>
-  ${BPZ.includes(c.act)?`<div class="bpk">サイズ（任意）</div><div class="bpr">${(pre?BPS.P:BPS.F).map(k=>`<button class="chip ${on(c.sz,k)}" data-a="bp" data-k="sz" data-v="${k}">${BSZL[k]}</button>`).join('')}</div>`:''}
-  <div class="bpn"><button class="mini" data-a="bpnext" ${c.st&&c.act?'':'disabled'}>＋ 次のストリートを続ける</button>${b.steps.length>1||c.st||c.act?`<button class="mini" data-a="bpback">1つ戻す</button>`:''}</div>
+  <div class="bps" role="tablist" aria-label="ストリート">${Object.keys(BST).map(k=>`<button role="tab" aria-selected="${cur===k}" class="${cur===k?'on':''} ${b.sel[k]?'set':''}" data-a="bp" data-k="st" data-v="${k}"><b>${BST[k]}</b><span>${lab(k)}</span></button>`).join('')}</div>
+  <div class="bpk">${BST[cur]}でしたこと</div>
+  <div class="bpr">${Q.map(([ac,z,l],i)=>`<button class="chip ${x&&x.act===ac&&x.sz===z?'on':''}" data-a="bp" data-k="q" data-v="${i}">${l}</button>`).join('')}</div>
+  <div class="bpz">1つ選ぶと次のストリートへ進みます。${cur==='P'?'':'小＝1/3以下、中＝1/2前後、大＝2/3以上。'}</div>
   <details class="why bpc" ${b.cond.length?'open':''}><summary>条件を付ける（任意）${b.cond.length?` ・ ${b.cond.length}件`:''}</summary><div class="bpr" style="margin-top:0">${BCOND.map(k=>`<button class="chip ${b.cond.includes(k)?'on':''}" data-a="bp" data-k="cond" data-v="${k}">${k}</button>`).join('')}</div></details>
   <div class="bpk">見立て（どんな手のときに出るか）</div><div class="stseg mseg bph" role="group" aria-label="見立て">${[['s','強い手'],['w','弱い手・ブラフ'],['','まだ不明']].map(([k,l])=>`<button class="${b.hyp===k?'on':''}" data-a="bp" data-k="hyp" data-v="${k}">${l}</button>`).join('')}</div>
-  <div class="bpv ${txt?'':'nil'}" id="bpv">${txt?esc(txt)+(TMEAN[b.hyp]?`<i class="mn g">見立て：${TMEAN[b.hyp]}</i>`:''):'ストリートとアクションを選ぶと、ここに1行で出ます。'}</div>
-  <button class="btn pri" data-a="bpadd" ${txt?'':'disabled'}>このパターンを追加</button></div>`}
+  <div class="bpv ${txt?'':'nil'}" id="bpv">${txt?esc(txt)+(TMEAN[b.hyp]?`<i class="mn g">見立て：${TMEAN[b.hyp]}</i>`:''):'選んだ内容が、ここに1行で出ます。'}</div>
+  <div class="bpn"><button class="btn pri" data-a="bpadd" ${txt?'':'disabled'}>このパターンを追加</button>${txt||b.cond.length||b.hyp?`<button class="btn ghost" data-a="bpback">クリア</button>`:''}</div></div>`}
 const TWHEN={wait:'番を待つ間',act:'アクションの瞬間',post:'ベットした後'};
 const TPH={bet:'例：リバーだけ端数のサイズ',time:'例：フロップは必ず5秒おく',phys:'例：強いときだけチップを触る',verb:'例：ブラフのときだけ話しかけてくる',leak:'例：ターンのCBに降りすぎ'};
 const TGUIDE={bet:'ベットの打ち方の型。4種類のうち、いちばん当てにしやすいとされます。ストリート・アクション・サイズを選んで1行にします。',time:'速さのクセ。その人の普段の速さと違ったときに記録します。',phys:'しぐさのクセ。場面で意味が変わるので、場面ごとに分けています。大きく打った人の「強い」サインのほうが当てになります。',verb:'話し方のクセ。普段からよく話す人かどうかを先に押さえます。',leak:'戦略上の穴。同じ場面で2〜3回見てから「確定」にします。'};
@@ -713,6 +762,10 @@ const ev=r=>{let s=0,w=0;for(const c of r.ev||'')c==='s'?s++:w++;return {s,w,n:s
 const mOf=r=>{if(r.kind==='leak')return '';const e=ev(r);return e.s>e.w?'s':e.w>e.s?'w':e.n?'m':''};
 const mkRead=(c,t,wh)=>({id:uid(),kind:c==='leak'?'leak':'tell',cat:c==='leak'?'':c,when:TWHEN[wh]?wh:'',ev:'',text:t,st:'obs',n:1,t:Date.now(),lvl:ses().level||''});
 const mnB=r=>{const m=mOf(r);if(!m){if(r.kind!=='leak'&&(r.hyp==='s'||r.hyp==='w'))return `<i class="mn g">見立て：${TMEAN[r.hyp]}</i>`;const g=gOf(r);return g?`<i class="mn g">目安：${TMEAN[g]}</i>`:''}const e=ev(r);return `<i class="mn ${m}">${TMEAN[m]}${m==='m'?'':`<small class="num">${Math.max(e.s,e.w)}/${e.n}</small>`}</i>`};
+const mkOf=r=>{if(r.kind==='leak')return r.st==='ok'?['✓','o']:['・','n'];const m=mOf(r);if(m)return m==='m'?['△','x']:[m==='s'?'強':'弱','f'];const g=r.hyp==='s'||r.hyp==='w'?r.hyp:gOf(r);return g?[g==='s'?'強':'弱','o']:['・','n']};
+const mkH=r=>{const [t,c]=mkOf(r);return `<i class="mk ${c}">${t}</i>`};
+const rcH=r=>{const e=ev(r);return e.n&&r.kind!=='leak'?`<span class="rc num">${Math.max(e.s,e.w)}/${e.n}</span>`:r.n>1?`<span class="rc num">×${r.n}</span>`:''};
+const patH=r=>{const P=r.pat;if(!P||!Array.isArray(P.steps)||!P.steps.length)return '';return P.steps.map((x,i,A)=>{const q=BQ[x.st==='P'?'P':'F'].find(z=>z[0]===x.act&&z[1]===(x.sz||''));return `<span class="ps"><b>${{P:'プリ',F:'F',T:'T',R:'R'}[x.st]}</b> ${q?q[3]||q[2]:BACT[x.act]||''}${i<A.length-1?'<i class="pa">→</i>':''}</span>`}).join(' ')+(P.cond&&P.cond.length?`<small>${esc(P.cond.join('・'))}</small>`:'')};
 function evSet(r,e){r.ev=e;const v=ev(r);r.n=Math.max(r.n||1,v.n);if(r.st==='no')return '';
   if(v.n>=2&&(!v.s||!v.w)){if(r.st!=='ok'){r.st='ok';return '2回そろったので「確定」にしました'}}
   else if(v.s&&v.w&&r.st==='ok'){r.st='obs';return '結果が割れたので「観測」に戻しました'}
@@ -837,28 +890,35 @@ function noteHTML(n,del){return `<div class="nt"><div class="m num">${tm(n.t)}${
 function handHTML(x,del){return `<div class="nt"><div class="m num">${tm(x.t)}${x.lvl?'<br>'+esc(x.lvl):''}</div><div class="x"><span class="cards" style="display:inline-flex;vertical-align:middle;margin-right:6px">${x.cards.map(c=>pc(c,'sm')).join('')}</span>${x.pos?`<i>${esc(x.pos)}</i>`:''}${esc(x.line)}</div>${del?`<button class="del" data-a="hdel" data-id="${x.id}" aria-label="このハンドを削除">✕</button>`:''}</div>`}
 const stIcon=st=>`<span class="sti ${st==='obs'?'':st}" title="${RST[st][0]}">${RST[st][1]}</span>`;
 function liveReads(p){const o={ok:0,obs:1};return p.reads.filter(r=>r.st!=='no').sort((a,b)=>o[a.st]-o[b.st])}
-function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);
-  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)),mm=memoOf(p,c);return a.length||mm?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${mm?`<div class="rvm">${esc(mm)}</div>`:''}${a.map(r=>`<div class="rvi ${r.st}">${stIcon(r.st)}<span class="t">${esc(r.text)}${TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:''}${r.n>1?`<small class="num">×${r.n}</small>`:''}</span>${mnB(r)}</div>`).join('')}</div></div>`:''}).join('');
+function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);let box=0;
+  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)),mm=memoOf(p,c);return a.length||mm?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${mm?`<div class="rvm">${esc(mm)}</div>`:''}${a.map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<div class="rvi ${r.st}">${mkH(r)}<span class="t">${patH(r)||esc(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}</span>${rcH(r)}</div>`}).join('')}</div></div>`:''}).join('');
   if(!g&&!p.base&&!quick)return '';
-  return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}<div class="rvk">${quick?`<button class="mini" data-a="tellq" data-pid="${p.id}">テルを記録・答え合わせ</button>`:''}${L.length?'<span><b>✓</b>確定<b>?</b>観測中</span>':''}</div></div>`}
-function readsBox(p){const c=TPRE[ui.rk]?ui.rk:'bet',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,gl=TPRE[c].flatMap(([,a])=>a.filter(x=>x[1])),mm=p.memo&&typeof p.memo==='object'&&p.memo[c]||'';
+  return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}${quick?`<button class="btn ghost rvq" data-a="tellq" data-pid="${p.id}">テルを記録・答え合わせ</button>`:''}</div>`}
+function readsBox(p){const c=TPRE[ui.rk]?ui.rk:'bet',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,gl=TPRE[c].flatMap(([,a])=>a.filter(x=>x[1])),mm=p.memo&&typeof p.memo==='object'&&p.memo[c]||'',
+    rows=k=>p.reads.filter(r=>rcat(r)===k).sort((x,y)=>o[x.st]-o[y.st]),mine=rows(c),etc=c==='leak'?[]:rows('etc');
   return `<div class="tcat" role="tablist" aria-label="種類">${TCAT.map(([k,l])=>`<button role="tab" aria-selected="${c===k}" class="chip ${c===k?'on':''}" data-a="rk" data-v="${k}">${l}${n(k)?`<b class="num">${n(k)}</b>`:''}</button>`).join('')}</div>
   <div class="tgd">${TGUIDE[c]}</div>
   <div class="twh">まとめ（自由記述）</div>
   <textarea id="tMemo" rows="${Math.min(12,Math.max(3,mm.split('\n').length+Math.floor(mm.length/20)))}" placeholder="${TMPH[c]}" aria-label="${TCL(c)}のまとめ（自由記述）" style="margin-top:6px">${esc(mm)}</textarea>
-  ${c==='bet'?bpHTML()+'<div class="twh">よくある型から選ぶ</div>':'<div class="twh">'+(c==='leak'?'よくあるリークから選ぶ':c==='time'?'よくある型から選ぶ':'場面ごとの型から選ぶ')+'</div>'}
-  ${TPRE[c].map(([wh,a])=>`${wh?`<div class="twh">${TWHEN[wh]}</div>`:''}<div class="tpre">${a.map(([t,g])=>{const r=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');return `<button class="chip ${r?'on':''}" data-a="rdpre" data-w="${wh}" data-v="${esc(t)}">${esc(t)}${g==='s'||g==='w'?`<i class="gm" title="一般的な目安：${TGENL[g]}">${g==='s'?'強':'弱'}</i>`:''}${r?`<b class="num">${r.n||1}</b>`:''}</button>`}).join('')}</div>`).join('')}
+  ${mine.length?`<div class="rdh">記録<span class="num">${mine.length}件 ・ タップで答え合わせ</span></div>${mine.map(readHTML).join('')}`:''}
+  ${etc.length?`<div class="rdh">未分類（以前の記録）<span class="num">${etc.length}件</span></div>${etc.map(readHTML).join('')}`:''}
+  <div class="rdh add">追加する</div>
+  ${c==='bet'?bpHTML():''}
+  <div class="twh">${c==='leak'?'よくあるリークから選ぶ':c==='phys'||c==='verb'?'場面ごとの型から選ぶ':'よくある型から選ぶ'}</div>
+  ${TPRE[c].map(([wh,a])=>`${wh?`<div class="twh sub">${TWHEN[wh]}</div>`:''}<div class="tpre">${a.map(([t,g])=>{const r=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');return `<button class="chip ${r?'on':''}" data-a="rdpre" data-w="${wh}" data-v="${esc(t)}">${esc(t)}${g==='s'||g==='w'?`<i class="gm" title="一般的な目安：${TGENL[g]}">${g==='s'?'強':'弱'}</i>`:''}${r?`<b class="num">${r.n||1}</b>`:''}</button>`}).join('')}</div>`).join('')}
   ${gl.length?`<details class="why tref"><summary>「強」「弱」の目安と理由（${gl.length}件）</summary><div class="tgn">一般的な傾向です。人によって逆になることもあるので、答え合わせで確かめます。</div>${gl.map(([t,g,n])=>`<div class="tgi"><div><b>${esc(t)}</b><i class="mn ${g==='x'?'m':g}">${TGENL[g]}</i></div><span>${n}</span></div>`).join('')}</details>`:''}
   <div class="twh">自分で書く</div>
   <div class="qnote" style="margin-top:6px"><input id="rdText" placeholder="${TPH[c]}" autocomplete="off" aria-label="${TCN[c]}の内容を自分で書く" enterkeyhint="done"><button class="btn pri" data-a="rdadd" style="flex:none">追加</button></div>
-  <div class="hint" style="margin-top:6px">タップすると「観測」として記録、もう一度タップで回数が増えます。${c==='leak'?'':'ショーダウンで手が見えたら、下の記録で「答え合わせ」を押します。'}</div>
-  ${TORD.map(k=>{const a=p.reads.filter(r=>rcat(r)===k).sort((x,y)=>o[x.st]-o[y.st]);return a.length?`<div class="rdh">${TCL(k)}<span class="num">${a.length}件</span></div>${a.map(readHTML).join('')}`:''}).join('')}`}
+  <div class="hint" style="margin-top:6px">候補はタップで記録、もう一度タップで回数が増えます。</div>`}
 function rdRe(){const b=$('rdBox'),p=S.players[ui.pid];if(b&&p){const op=['tref','bpc'].filter(k=>{const o=b.querySelector('details.'+k);return o&&o.open}),v=($('rdText')||{}).value||'';b.innerHTML=readsBox(p);for(const k of op){const d=b.querySelector('details.'+k);if(d)d.open=true}if(v&&$('rdText'))$('rdText').value=v}else renderSheet()}
-function readHTML(r){const c=rcat(r),e=ev(r);return `<div class="rd ${r.st}"><div class="tx">${stIcon(r.st)}<span class="t">${esc(r.text)}</span>${mnB(r)}</div>
-  <div class="meta num">${TWHEN[r.when]?TWHEN[r.when]+' ・ ':''}${tm(r.t)}${r.lvl?' ・ '+esc(r.lvl):''} ・ 見た回数 ${r.n||1}${e.n?` ・ 手が見えた ${e.n}回（強い手 ${e.s}／弱い手 ${e.w}）`:''}</div>
-  <div class="ctl"><div class="stseg" role="group" aria-label="状態">${Object.keys(RST).map(k=>`<button class="${r.st===k?'on '+k:''}" data-a="rdst" data-id="${r.id}" data-v="${k}">${RST[k][0]}</button>`).join('')}</div><button class="mini" data-a="rdinc" data-id="${r.id}">また見た ＋1</button><button class="del" data-a="rddel" data-id="${r.id}" aria-label="削除" style="margin-left:auto">✕</button></div>
-  ${c==='leak'?'':`<div class="cl">答え合わせ（ショーダウンで見えた手）</div><div class="ctl c2"><button class="mini" data-a="rdev" data-id="${r.id}" data-v="s">強い手 ＋1</button><button class="mini" data-a="rdev" data-id="${r.id}" data-v="w">弱い・ブラフ ＋1</button>${e.n?`<button class="mini" data-a="rdevu" data-id="${r.id}" aria-label="答え合わせを1つ取り消す">↩</button>`:''}</div>`}
-  ${c==='etc'?`<div class="cl">分類する</div><div class="ctl c2"><div class="stseg" role="group" aria-label="分類">${TCAT.slice(0,4).map(([k,l])=>`<button data-a="rdcat" data-id="${r.id}" data-v="${k}">${l}</button>`).join('')}</div></div>`:''}</div>`}
+function readHTML(r){const c=rcat(r),e=ev(r),op=ui.rdo===r.id,g=gOf(r);
+  return `<div class="rd ${r.st} ${op?'open':''}"><button class="rdx" data-a="rdo" data-id="${r.id}" aria-expanded="${op}">${r.st==='no'?'<i class="mk n">✕</i>':mkH(r)}<span class="t">${esc(r.text)}${TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:''}</span>${rcH(r)}<span class="cv" aria-hidden="true">${op?'－':'＋'}</span></button>
+  ${op?`<div class="rdb">
+  ${c==='leak'?'':`<div class="cl">答え合わせ（ショーダウンで見えた手）</div><div class="ctl c2"><button class="mini" data-a="rdev" data-id="${r.id}" data-v="s">強い手 ＋1</button><button class="mini" data-a="rdev" data-id="${r.id}" data-v="w">弱い・ブラフ ＋1</button>${e.n?`<button class="mini" data-a="rdevu" data-id="${r.id}" aria-label="答え合わせを1つ取り消す">↩</button>`:''}</div>
+  <div class="rdn">${e.n?`手が見えた ${e.n}回（強い手 ${e.s}／弱い手 ${e.w}）`:r.hyp==='s'||r.hyp==='w'?`見立て：${TMEAN[r.hyp]}（答え合わせはまだ）`:g?`一般的な目安：${TGENL[g]}（答え合わせはまだ）`:'答え合わせはまだありません'}</div>`}
+  <div class="cl">状態</div><div class="ctl c2"><div class="stseg" role="group" aria-label="状態">${Object.keys(RST).map(k=>`<button class="${r.st===k?'on '+k:''}" data-a="rdst" data-id="${r.id}" data-v="${k}">${RST[k][0]}</button>`).join('')}</div><button class="mini" data-a="rdinc" data-id="${r.id}">また見た ＋1</button></div>
+  ${c==='etc'?`<div class="cl">分類する</div><div class="ctl c2"><div class="stseg" role="group" aria-label="分類">${TCAT.slice(0,4).map(([k,l])=>`<button data-a="rdcat" data-id="${r.id}" data-v="${k}">${l}</button>`).join('')}</div></div>`:''}
+  <div class="rdf"><span class="num">${tm(r.t)}${r.lvl?' ・ '+esc(r.lvl):''} ・ 見た回数 ${r.n||1}</span><button class="mini" data-a="rddel" data-id="${r.id}">削除</button></div></div>`:''}</div>`}
 function panelHTML(){
   const i=ui.sel,s=ses();if(i==null)return '';
   if(i===0)return `<section class="card"><h2>Hero<span>自分のスタック</span></h2>${stackRow(0,'')}</section>`;
@@ -1283,18 +1343,17 @@ document.addEventListener('click',async e=>{
     case 'rdpre':{const p=S.players[ui.pid],r=p.reads.find(x=>rcat(x)===ui.rk&&x.text===d.v&&x.st!=='no');if(r)r.n=(r.n||1)+1;else p.reads.unshift(mkRead(ui.rk,d.v,d.w));touchP(p);rdRe();break}
     case 'rdev':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){const m=evSet(r,(r.ev||'')+d.v);touchP(p);rdRe();if(m)toast(m)}break}
     case 'rdevu':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){const m=evSet(r,(r.ev||'').slice(0,-1));touchP(p);rdRe();if(m)toast(m)}break}
-    case 'bp':{const b=ui.bp,c=b.steps[b.steps.length-1],k=d.k,v=d.v;
-      if(k==='st'){c.st=v;const pre=v==='P';if(!(pre?BPA.P:BPA.F).includes(c.act)){c.act='';c.sz=''}else if(!(pre?BPS.P:BPS.F).includes(c.sz))c.sz=''}
-      else if(k==='act'){c.act=c.act===v?'':v;if(!BPZ.includes(c.act))c.sz=''}
-      else if(k==='sz')c.sz=c.sz===v?'':v;
+    case 'bp':{const b=ui.bp,k=d.k,v=d.v;
+      if(k==='st')b.cur=v;
+      else if(k==='q'){const q=BQ[b.cur==='P'?'P':'F'][+v],x=b.sel[b.cur];if(x&&x.act===q[0]&&x.sz===q[1])delete b.sel[b.cur];else{b.sel[b.cur]={act:q[0],sz:q[1]};const o='PFTR',i=o.indexOf(b.cur);if(i<3)b.cur=o[i+1]}}
       else if(k==='cond'){const i=b.cond.indexOf(v);i<0?b.cond.push(v):b.cond.splice(i,1)}
       else if(k==='hyp')b.hyp=v;
       rdRe();break}
-    case 'bpnext':{const b=ui.bp,c=b.steps[b.steps.length-1];if(c.st&&c.act){const o='PFTR',i=o.indexOf(c.st);b.steps.push({st:i<3?o[i+1]:'',act:'',sz:''});rdRe()}break}
-    case 'bpback':{const b=ui.bp;if(b.steps.length>1)b.steps.pop();else b.steps=[{st:'',act:'',sz:''}];rdRe();break}
+    case 'bpback':ui.bp=bpNew();rdRe();break;
     case 'bpadd':{const p=S.players[ui.pid],t=bpText();if(!t)break;const b=ui.bp,r=p.reads.find(x=>rcat(x)==='bet'&&x.text===t&&x.st!=='no');
-      if(r)r.n=(r.n||1)+1;else{const n=mkRead('bet',t);n.hyp=b.hyp;n.pat={steps:b.steps.filter(x=>x.st&&x.act).map(x=>({st:x.st,act:x.act,sz:BPZ.includes(x.act)?x.sz:''})),cond:BCOND.filter(x=>b.cond.includes(x))};p.reads.unshift(n)}
+      if(r)r.n=(r.n||1)+1;else{const n=mkRead('bet',t);n.hyp=b.hyp;n.pat={steps:bpSteps(),cond:BCOND.filter(x=>b.cond.includes(x))};p.reads.unshift(n)}
       ui.bp=bpNew();touchP(p);rdRe();toast(r?'同じパターンの回数を増やしました':'パターンを追加しました');break}
+    case 'rdo':ui.rdo=ui.rdo===d.id?'':d.id;rdRe();break;
     case 'rdcat':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.cat=d.v;touchP(p);rdRe()}break}
     case 'tellq':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');requestAnimationFrame(()=>{const b=$('rdBox'),sh=$('sheet');if(b&&sh)sh.scrollTop+=b.getBoundingClientRect().top-sh.getBoundingClientRect().top-100});break;
     case 'rdadd':{const p=S.players[ui.pid],i=$('rdText'),t=i.value.trim();if(!t){i.focus();break}p.reads.unshift(mkRead(ui.rk,t));touchP(p);rdRe();break}
