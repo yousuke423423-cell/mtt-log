@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-09 22:26";
+window.MTT_BUILD="2026-12-09 22:35";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -548,6 +548,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .bpv.nil{font-size:12.5px;font-weight:600;color:var(--muted)}
 .bp>.btn{width:100%;margin-top:8px}
 .stseg.mseg button.on{background:var(--accent);color:var(--on-accent)}
+/* free-text summary per tell category */
+#tMemo{min-height:88px;font-size:16px;line-height:1.6}
+.rvm{font-size:13.5px;font-weight:600;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.rvm+.rvi{margin-top:7px}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -693,6 +697,8 @@ function bpHTML(){const b=ui.bp,c=b.steps[b.steps.length-1],pre=c.st==='P',done=
 const TWHEN={wait:'番を待つ間',act:'アクションの瞬間',post:'ベットした後'};
 const TPH={bet:'例：リバーだけ端数のサイズ',time:'例：フロップは必ず5秒おく',phys:'例：強いときだけチップを触る',verb:'例：ブラフのときだけ話しかけてくる',leak:'例：ターンのCBに降りすぎ'};
 const TGUIDE={bet:'ベットの打ち方の型。4種類のうち、いちばん当てにしやすいとされます。ストリート・アクション・サイズを選んで1行にします。',time:'速さのクセ。その人の普段の速さと違ったときに記録します。',phys:'しぐさのクセ。場面で意味が変わるので、場面ごとに分けています。大きく打った人の「強い」サインのほうが当てになります。',verb:'話し方のクセ。普段からよく話す人かどうかを先に押さえます。',leak:'戦略上の穴。同じ場面で2〜3回見てから「確定」にします。'};
+const TMPH={bet:'例：CBは小さめが多い。ターンで止まったらほぼ諦め。リバーの大きいベットはバリューだけ。',time:'例：迷うと必ず長考する。即コールはドローが多い。',phys:'例：強いときは姿勢が良くなる。ブラフの後は固まる。',verb:'例：強いときほど口数が増える。',leak:'例：BBを守らない。3ベットにはほぼ降りる。'};
+const memoOf=(p,c)=>(p.memo&&typeof p.memo==='object'&&p.memo[c]||'').trim();
 const TGENL={s:'強い手に多い',w:'弱い手に多い',x:'決め手にならない'};
 const TPRE={
  bet:[['',[['サイズが大きい','s','慣れていない人ほど、強い手を大きく打ちます。'],['サイズが小さい','w','様子を見たい弱め〜中くらいの手が多くなります。'],['オーバーベット','s','ポットより大きいベットは、アマチュアではほとんどが強い手です。'],['小さく打って次に大きく','s','前のストリートから急に大きくなるのは、強い手の形です。'],['マルチウェイで特大','s','複数人の場面の特大ベットは、強めの手を守る打ち方です。'],['ブロックベット','w','安くショーダウンしたい中くらいの手に多い打ち方です。'],['ミンレイズ'],['ドンクベット'],['チェックレイズ'],['リンプ'],['オープンサイズが変わる'],['端数のサイズ'],['いつもと違うサイズ'],['3発打ち切る']]]],
@@ -832,13 +838,15 @@ function handHTML(x,del){return `<div class="nt"><div class="m num">${tm(x.t)}${
 const stIcon=st=>`<span class="sti ${st==='obs'?'':st}" title="${RST[st][0]}">${RST[st][1]}</span>`;
 function liveReads(p){const o={ok:0,obs:1};return p.reads.filter(r=>r.st!=='no').sort((a,b)=>o[a.st]-o[b.st])}
 function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);
-  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y));return a.length?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${a.map(r=>`<div class="rvi ${r.st}">${stIcon(r.st)}<span class="t">${esc(r.text)}${TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:''}${r.n>1?`<small class="num">×${r.n}</small>`:''}</span>${mnB(r)}</div>`).join('')}</div></div>`:''}).join('');
+  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)),mm=memoOf(p,c);return a.length||mm?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${mm?`<div class="rvm">${esc(mm)}</div>`:''}${a.map(r=>`<div class="rvi ${r.st}">${stIcon(r.st)}<span class="t">${esc(r.text)}${TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:''}${r.n>1?`<small class="num">×${r.n}</small>`:''}</span>${mnB(r)}</div>`).join('')}</div></div>`:''}).join('');
   if(!g&&!p.base&&!quick)return '';
-  return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}<div class="rvk">${quick?`<button class="mini" data-a="tellq" data-pid="${p.id}">テルを記録・答え合わせ</button>`:''}${g?'<span><b>✓</b>確定<b>?</b>観測中</span>':''}</div></div>`}
-function readsBox(p){const c=TPRE[ui.rk]?ui.rk:'bet',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,gl=TPRE[c].flatMap(([,a])=>a.filter(x=>x[1]));
+  return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}<div class="rvk">${quick?`<button class="mini" data-a="tellq" data-pid="${p.id}">テルを記録・答え合わせ</button>`:''}${L.length?'<span><b>✓</b>確定<b>?</b>観測中</span>':''}</div></div>`}
+function readsBox(p){const c=TPRE[ui.rk]?ui.rk:'bet',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,gl=TPRE[c].flatMap(([,a])=>a.filter(x=>x[1])),mm=p.memo&&typeof p.memo==='object'&&p.memo[c]||'';
   return `<div class="tcat" role="tablist" aria-label="種類">${TCAT.map(([k,l])=>`<button role="tab" aria-selected="${c===k}" class="chip ${c===k?'on':''}" data-a="rk" data-v="${k}">${l}${n(k)?`<b class="num">${n(k)}</b>`:''}</button>`).join('')}</div>
   <div class="tgd">${TGUIDE[c]}</div>
-  ${c==='bet'?bpHTML()+'<div class="twh">よくある型から選ぶ</div>':''}
+  <div class="twh">まとめ（自由記述）</div>
+  <textarea id="tMemo" rows="${Math.min(12,Math.max(3,mm.split('\n').length+Math.floor(mm.length/20)))}" placeholder="${TMPH[c]}" aria-label="${TCL(c)}のまとめ（自由記述）" style="margin-top:6px">${esc(mm)}</textarea>
+  ${c==='bet'?bpHTML()+'<div class="twh">よくある型から選ぶ</div>':'<div class="twh">'+(c==='leak'?'よくあるリークから選ぶ':c==='time'?'よくある型から選ぶ':'場面ごとの型から選ぶ')+'</div>'}
   ${TPRE[c].map(([wh,a])=>`${wh?`<div class="twh">${TWHEN[wh]}</div>`:''}<div class="tpre">${a.map(([t,g])=>{const r=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');return `<button class="chip ${r?'on':''}" data-a="rdpre" data-w="${wh}" data-v="${esc(t)}">${esc(t)}${g==='s'||g==='w'?`<i class="gm" title="一般的な目安：${TGENL[g]}">${g==='s'?'強':'弱'}</i>`:''}${r?`<b class="num">${r.n||1}</b>`:''}</button>`}).join('')}</div>`).join('')}
   ${gl.length?`<details class="why tref"><summary>「強」「弱」の目安と理由（${gl.length}件）</summary><div class="tgn">一般的な傾向です。人によって逆になることもあるので、答え合わせで確かめます。</div>${gl.map(([t,g,n])=>`<div class="tgi"><div><b>${esc(t)}</b><i class="mn ${g==='x'?'m':g}">${TGENL[g]}</i></div><span>${n}</span></div>`).join('')}</details>`:''}
   <div class="twh">自分で書く</div>
@@ -874,7 +882,7 @@ function stackRow(i,label){
 function renderRoster(){
   if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><div class="row"><button class="btn" data-a="bk-copy">データをコピー</button><button class="btn" data-a="bk-open">貼り付けて復元</button></div><p class="fine">プレイヤーの記録とハンドのログは、このブラウザの中だけに保存されます。コピーしたデータをメモ帳などに貼って保管できます。</p></section>`;
   const q=ui.q.toLowerCase();
-  const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>r.text),p.lastName]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+  const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>r.text),p.memo,p.base,p.lastName]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
   $('rlist').innerHTML=`<h2>プレイヤー名簿<span>${list.length}人</span></h2>`+(list.map(p=>{const i=seatOf(p.id);
     return `<button class="li" data-a="detail" data-pid="${p.id}"><span class="mid"><span class="a">${esc(dname(p,-1))} ${typeCode(p)}</span><span class="b ${p.gist?'g':''}">${esc(p.gist||p.tags.join(' ・ ')||p.look||'メモなし')}</span></span>${i>0?'<span class="pill">着席中</span>':`<span class="r">${esc(p.lastName||'')}</span>`}</button>`}).join('')||`<div class="hint">${Object.keys(S.players).length?'該当するプレイヤーがいません。':'「この卓」で席にプレイヤーを座らせると、ここに蓄積されます。名前を付けておくと、別の大会でも呼び出せます。'}</div>`);
 }
@@ -1345,6 +1353,7 @@ document.addEventListener('input',e=>{
   const t=e.target,s=ses(),num=()=>{const v=parseFloat(t.value);return isFinite(v)&&v>=0?v:null};
   if(t.dataset.stk!=null){const i=+t.dataset.stk,v=num(),bbm=t.dataset.u==='bb';s.seats[i].stack=v==null?null:Math.round(bbm?v*s.bb:v);save();
     const o=t.closest('.stkrow').querySelector(`[data-u="${bbm?'chips':'bb'}"]`);if(o)o.value=v==null?'':(bbm?Math.round(v*s.bb):nb(v));renderStatus();if(ui.tab==='icm'&&!ui.sheet)scheduleIcm()}
+  else if(t.id==='tMemo'){const p=S.players[ui.pid];if(!p.memo||typeof p.memo!=='object')p.memo={};p.memo[TPRE[ui.rk]?ui.rk:'bet']=t.value;touchP(p);t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
   else if(t.id==='pName'||t.id==='pLook'||t.id==='pGist'||t.id==='pBase'){const p=S.players[ui.pid];p[{pName:'name',pLook:'look',pGist:'gist',pBase:'base'}[t.id]]=t.value;touchP(p)}
   else if(t.id==='rq'){ui.q=t.value;renderRoster()}
   else if(t.id==='aq'){ui.aq=t.value;const tmp=document.createElement('div');tmp.innerHTML=assignHTML();$('alist').innerHTML=tmp.querySelector('#alist').innerHTML}
