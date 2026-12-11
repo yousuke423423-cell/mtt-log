@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 15:40";
+window.MTT_BUILD="2026-12-11 15:50";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -614,6 +614,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .li .ps b{display:block;font-size:12.5px;font-weight:800;color:var(--ink)}
 .li.un .b{font-size:13px}
 .li.un .r{font-size:12px;font-weight:800;color:var(--ink2)}
+.tset label.need span{color:var(--ink)}
+.tset label.need select{border:2px solid var(--ink)}
+.tset{align-items:end}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -888,9 +891,9 @@ function renderTable(){
     return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p)}</span>${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
   }).join('');
   const seated=s.seats.filter(x=>x.pid).length;
-  let html=`<div class="bar"><div class="t">${pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
+  let html=`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
   <div class="table"><div class="felt"></div><div class="center"><div class="a">${esc(s.level||'TABLE')}</div><div class="b num">${fc(s.sb)} / ${fc(s.bb)}</div><div class="c num">${s.ante?'Ante '+fc(s.ante)+' ・ ':''}${occSeats().length}人</div></div>${(()=>{const n=s.n,a=Math.PI/2+(((1-hsOf()+n)%n)-.5)*2*Math.PI/n;return `<div class="dlr" style="left:${50+25*Math.cos(a)}%;top:${50+27*Math.sin(a)}%">ディーラー</div>`})()}${seats}</div>
-  <div class="tset"><label><span>自分の席番号</span><select id="hsSel">${Array.from({length:s.n},(_,k)=>`<option value="${k+1}" ${hsOf()===k+1?'selected':''}>席${k+1}</option>`).join('')}</select></label><label><span>BTN（ボタン）の席</span><select id="btnSel">${occSeats().sort((a,b)=>sno(a)-sno(b)).map(i=>{const q=s.seats[i].pid&&S.players[s.seats[i].pid];return `<option value="${i}" ${i===bs?'selected':''}>席${sno(i)}${i===0?'（自分）':q&&(q.name||q.look)?' '+esc(q.name||q.look):''}</option>`}).join('')}</select></label></div>
+  <div class="tset"><label class="${s.hs?'':'need'}"><span>自分の席番号</span><select id="hsSel">${s.hs?'':'<option value="" selected>選ぶ</option>'}${Array.from({length:s.n},(_,k)=>`<option value="${k+1}" ${s.hs===k+1?'selected':''}>席${k+1}</option>`).join('')}</select></label><label><span>BTN（ボタン）の席</span><select id="btnSel">${occSeats().sort((a,b)=>sno(a)-sno(b)).map(i=>{const q=s.seats[i].pid&&S.players[s.seats[i].pid];return `<option value="${i}" ${i===bs?'selected':''}>席${sno(i)}${i===0?'（自分）':q&&(q.name||q.look)?' '+esc(q.name||q.look):''}</option>`}).join('')}</select></label></div>
   <div class="row"><button class="btn two" data-hl="mark">★ 印を付ける<small>あとでログに入力</small></button><button class="btn navy two" data-a="next">次のハンドへ<small>ボタンを1つ進める</small></button></div>`;
   html+=panelHTML();
   const rows=s.seats.map((_,i)=>i).sort((a,b)=>sno(a)-sno(b)).map(i=>{const st=s.seats[i],p=st.pid&&S.players[st.pid],tag=`<span class="ps"><b class="num">席${sno(i)}</b>${pos[i]||''}</span>`;
@@ -1400,7 +1403,7 @@ document.addEventListener('click',async e=>{
     case 'pay-del':s.pay.rows.splice(+d.i,1);save();renderSheet();break;
     case 'pay-imp':{const rows=parsePay($('payPaste').value);if(!rows.length){toast('読み取れる行がありません（例：1位 3,000,000）');break}if(s.pay.rows.length&&!await ask(`今の賞金表を、読み取った${rows.length}行で置き換えますか？`,'置き換える'))break;s.pay.rows=rows;save();renderSheet();toast(rows.length+'行を取り込みました');break}
     case 'pay-log':{const c=LS.get('mtt.ctx',null);if(!c||!c.pay)break;if(s.pay.rows.length&&!await ask('今の賞金表を、MTT LOGの賞金表で置き換えますか？','置き換える'))break;s.pay=JSON.parse(JSON.stringify(c.pay));if(!s.avg&&c.avg)s.avg=c.avg;save();renderSheet();toast('MTT LOGから取り込みました');break}
-    case 'retable':{if(!await ask('すべての席を空にしますか？プレイヤーの記録は名簿に残ります。','空にする'))break;s.seats.forEach((x,i)=>{if(i>0){x.pid=null;x.stack=null;x.out=false}});s.btn=0;ui.sel=null;save();closeSheet();break}
+    case 'retable':{if(!await ask('すべての席を空にしますか？プレイヤーの記録は名簿に残ります。','空にする'))break;s.seats.forEach((x,i)=>{if(i>0){x.pid=null;x.stack=null;x.out=false}});s.btn=0;s.hs=null;ui.sel=null;save();closeSheet();break}
     case 'newses':{if(!await ask('新しい大会を始めますか？席・賞金表・人数をリセットします。プレイヤーの記録は名簿に残ります。','新しい大会'))break;const o=s;S.ses=newSes(o.n);S.ses.sb=o.sb;S.ses.bb=o.bb;S.ses.ante=o.ante;ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};save();HL.sesChanged();renderSheet();toast('新しい大会を始めました');break}
     case 'left-1':if(s.pay.left>2){s.pay.left--;save();render()}break;
     case 'sp-def':spotDefaults();renderIcm();break;
@@ -1434,7 +1437,7 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('change',e=>{const t=e.target,s=ses();
-  if(t.id==='hsSel'){s.hs=+t.value;save();render()}
+  if(t.id==='hsSel'){if(t.value){s.hs=+t.value;save();render()}}
   else if(t.id==='btnSel'){s.btn=+t.value;save();render()}
 });
 document.addEventListener('input',e=>{
