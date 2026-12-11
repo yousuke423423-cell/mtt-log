@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 17:32";
+window.MTT_BUILD="2026-12-11 18:01";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -644,6 +644,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .seg.qc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .pact{display:flex;gap:6px;margin-top:10px}
 .pact .mini{flex:1;min-height:42px;font-size:13px}
+.tbrk{display:flex;justify-content:flex-end;margin:8px 0 2px}
+.tbrk .mini{min-height:40px}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -940,6 +942,7 @@ function renderTable(){
   let html=`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
   <div class="table"><div class="felt"></div><div class="center"><div class="a">${esc(s.level||'TABLE')}</div><div class="b num">${fc(s.sb)} / ${fc(s.bb)}</div><div class="c num">${s.ante?'Ante '+fc(s.ante)+' ・ ':''}${occSeats().length}人</div></div>${(()=>{const n=s.n,a=Math.PI/2+(((1-hsOf()+n)%n)-.5)*2*Math.PI/n;return `<div class="dlr" style="left:${50+25*Math.cos(a)}%;top:${50+27*Math.sin(a)}%">ディーラー</div>`})()}${seats}</div>
   <div class="tset"><label class="${s.hs?'':'need'}"><span>自分の席番号</span><select id="hsSel">${s.hs?'':'<option value="" selected>選ぶ</option>'}${Array.from({length:s.n},(_,k)=>`<option value="${k+1}" ${s.hs===k+1?'selected':''}>席${k+1}</option>`).join('')}</select></label><label><span>BTN（ボタン）の席</span><select id="btnSel">${occSeats().sort((a,b)=>sno(a)-sno(b)).map(i=>{const q=s.seats[i].pid&&S.players[s.seats[i].pid];return `<option value="${i}" ${i===bs?'selected':''}>席${sno(i)}${i===0?'（自分）':q&&(q.name||q.look)?' '+esc(q.name||q.look):''}</option>`}).join('')}</select></label></div>
+  <div class="tbrk"><button class="mini" data-a="retable">テーブルブレイク（卓を移る）</button></div>
   <div class="row"><button class="btn two" data-hl="mark">★ 印を付ける<small>あとでログに入力</small></button><button class="btn navy two" data-a="next">次のハンドへ<small>ボタンを1つ進める</small></button></div>`;
   html+=panelHTML();
   const rows=s.seats.map((_,i)=>i).sort((a,b)=>sno(a)-sno(b)).map(i=>{const st=s.seats[i],p=st.pid&&S.players[st.pid],tag=`<span class="ps"><b class="num">席${sno(i)}</b>${pos[i]||''}</span>`;
@@ -1123,7 +1126,7 @@ function sesHTML(){
   <textarea id="payPaste" rows="3" style="margin-top:8px" placeholder="貼り付けて取り込む&#10;1位 3,000,000&#10;10-12位 15万" aria-label="賞金表のテキスト"></textarea>
   <button class="btn navy" data-a="pay-imp" style="width:100%;margin-top:6px">貼り付けた表を取り込む</button>
   <div class="lab">リセット</div>
-  <div class="row"><button class="btn two" data-a="retable">卓替え<small>席を空にする</small></button><button class="btn dangerous two" data-a="newses">新しい大会<small>席と賞金表をリセット</small></button></div>
+  <div class="row"><button class="btn two" data-a="retable">テーブルブレイク<small>席を空にする</small></button><button class="btn dangerous two" data-a="newses">新しい大会<small>席と賞金表をリセット</small></button></div>
   <p class="fine">どちらもプレイヤーの記録は名簿に残ります。${window.MTT_BUILD&&window.MTT_BUILD.indexOf('__')!==0?'<br>更新日時 '+esc(window.MTT_BUILD):''}</p>`;
 }
 
@@ -1452,7 +1455,7 @@ document.addEventListener('click',async e=>{
     case 'pay-del':s.pay.rows.splice(+d.i,1);save();renderSheet();break;
     case 'pay-imp':{const rows=parsePay($('payPaste').value);if(!rows.length){toast('読み取れる行がありません（例：1位 3,000,000）');break}if(s.pay.rows.length&&!await ask(`今の賞金表を、読み取った${rows.length}行で置き換えますか？`,'置き換える'))break;s.pay.rows=rows;save();renderSheet();toast(rows.length+'行を取り込みました');break}
     case 'pay-log':{const c=LS.get('mtt.ctx',null);if(!c||!c.pay)break;if(s.pay.rows.length&&!await ask('今の賞金表を、MTT LOGの賞金表で置き換えますか？','置き換える'))break;s.pay=JSON.parse(JSON.stringify(c.pay));if(!s.avg&&c.avg)s.avg=c.avg;save();renderSheet();toast('MTT LOGから取り込みました');break}
-    case 'retable':{if(!await ask('すべての席を空にしますか？プレイヤーの記録は名簿に残ります。','空にする'))break;s.seats.forEach((x,i)=>{if(i>0){x.pid=null;x.stack=null;x.out=false}});s.btn=0;s.hs=null;ui.sel=null;save();closeSheet();break}
+    case 'retable':{if(!await ask('テーブルブレイクで卓を移りますか？全員が席から外れ、自分の席番号も選び直しになります。プレイヤーの記録は名簿に残ります。','卓を移る'))break;s.seats.forEach((x,i)=>{if(i>0){x.pid=null;x.stack=null;x.out=false}});s.btn=0;s.hs=null;ui.sel=null;save();closeSheet();toast('全席を空にしました');break}
     case 'newses':{if(!await ask('新しい大会を始めますか？席・賞金表・人数をリセットします。プレイヤーの記録は名簿に残ります。','新しい大会'))break;const o=s;S.ses=newSes(o.n);S.ses.sb=o.sb;S.ses.bb=o.bb;S.ses.ante=o.ante;ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};save();HL.sesChanged();renderSheet();toast('新しい大会を始めました');break}
     case 'left-1':if(s.pay.left>2){s.pay.left--;save();render()}break;
     case 'sp-def':spotDefaults();renderIcm();break;
