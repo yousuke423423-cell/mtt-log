@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 18:48";
+window.MTT_BUILD="2026-12-11 18:55";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -646,6 +646,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .pact .mini{flex:1;min-height:42px;font-size:13px}
 .tbrk{display:flex;justify-content:flex-end;margin:8px 0 2px}
 .tbrk .mini{min-height:40px}
+/* fish mark */
+.fsh{display:inline-grid;place-items:center;vertical-align:middle;margin-left:5px;padding:3px 5px;border-radius:6px;background:var(--accent);color:var(--on-accent);line-height:0}
+.fsh .eye{fill:var(--accent)}
+.seat .fsh{position:absolute;bottom:-15px;right:-9px;margin:0;border:2px solid var(--surface)}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -753,7 +757,7 @@ textarea.paper::placeholder{color:#8f887a}
 const POS={2:['SB','BB'],3:['BTN','SB','BB'],4:['CO','BTN','SB','BB'],5:['HJ','CO','BTN','SB','BB'],6:['UTG','HJ','CO','BTN','SB','BB'],7:['UTG','LJ','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],9:['UTG','UTG+1','UTG+2','LJ','HJ','CO','BTN','SB','BB'],10:['UTG','UTG+1','UTG+2','MP','LJ','HJ','CO','BTN','SB','BB']};
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},RANKS='AKQJT98765432';
 const TAGG=[
-  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い','レンジ理解が浅い']],
+  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','フィッシュ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い','レンジ理解が浅い']],
   ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','リンプから強い手','コールドコール多め','オープンサイズ大きい','オープンサイズに強さが出る','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
   ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','3betへタフ','3betに降りる','3betにコール多め','3betサイズ大きい','3betポットで降りない','4bet多め','4betはほぼナッツ','4betに降りる','スクイーズ多め','コールド4betあり']],
   ['ブラインド',['BBディフェンス広い','BBディフェンス狭い','BBから3bet多め','SBから3bet多め','SBコンプリート多め','スチールに降りやすい','スチールに3betで反撃','ブラインドを守らない']],
@@ -881,7 +885,9 @@ const fm=x=>x>=1e8?trimNum(x/1e8)+'億':x>=1e4?trimNum(x/1e4)+'万':fc(x);
 const ctext=c=>c?c[0]+SUIT[c[1]]:'?';
 function pc(c,cls=''){return c?`<span class="pc ${cls} s-${c[1]}"><b>${c[0]}</b><i>${SUIT[c[1]]}</i></span>`:`<span class="pc ${cls} empty">＋</span>`}
 function tm(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
-function typeCode(p){const t=p.tags.includes('タイト')?'T':p.tags.includes('ルース')?'L':'',a=p.tags.includes('アグレッシブ')?'A':p.tags.includes('パッシブ')?'P':'';
+const FISH='<span class="fsh" role="img" aria-label="フィッシュ"><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 7c3-4.5 7-6 11-6 3 0 6 2 8 4l3-3v10l-3-3c-2 2-5 4-8 4-4 0-8-1.5-11-6z" fill="currentColor"/><circle cx="7" cy="6" r="1.3" class="eye"/></svg></span>';
+function typeCode(p,nf){return typeCode0(p)+(nf||!p.tags.includes('フィッシュ')?'':FISH)}
+function typeCode0(p){const t=p.tags.includes('タイト')?'T':p.tags.includes('ルース')?'L':'',a=p.tags.includes('アグレッシブ')?'A':p.tags.includes('パッシブ')?'P':'';
   if(!t&&!a)return '';const code=t&&a?(a==='A'?t+'AG':t+'P'):(t||a);return `<span class="tc ${a==='A'?'agg':a==='P'?'pas':''}">${code}</span>`}
 const hsOf=()=>{const s=ses();return s.hs>=1&&s.hs<=s.n?s.hs:1},sno=i=>((hsOf()-1+i)%ses().n)+1;
 const dname=(p,i)=>p.name||p.look||(i>0?'席'+sno(i):'名前なし');
@@ -936,7 +942,7 @@ function renderTable(){
     const p=st.pid&&S.players[st.pid];
     if(!p)return st.out?`<button class="seat empty out" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。空席"><span class="nm">席${sno(i)}</span><span class="st">空席</span></button>`:`<button class="seat empty" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。未登録。タップして登録"><span class="pp">${pos[i]||''}${d}</span><span class="nm">席${sno(i)}</span><span class="st">＋ 登録</span></button>`;
     const nn=p.notes.length+p.hands.length+p.reads.filter(r=>r.st!=='no').length;
-    return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p)}</span>${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
+    return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p,1)}</span>${p.tags.includes('フィッシュ')?FISH:''}${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
   }).join('');
   const seated=s.seats.filter(x=>x.pid).length;
   let html=`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
