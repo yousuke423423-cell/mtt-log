@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 15:50";
+window.MTT_BUILD="2026-12-11 16:23";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -680,6 +680,13 @@ textarea.paper::placeholder{color:#8f887a}
 .bdone b{font-size:24px;font-weight:800;letter-spacing:.12em}
 .bdone span{font-size:13px;color:#b5b6bc;font-weight:600}
 @keyframes bdone{from{opacity:0}}
+/* personal list ("17箇条") */
+.rl{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:48px;padding:13px 0;text-align:left;border-bottom:1px solid var(--hair)}
+.rl b{flex:none;width:26px;padding-top:3px;text-align:right;font-size:13px;font-weight:800;color:var(--muted)}
+.rl span{flex:1;min-width:0;font-size:15px;line-height:1.65;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.rl i{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:2px;border-radius:7px;border:1.5px solid var(--faint);font-style:normal;font-size:13px;font-weight:800}
+.rl.on i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.rl.on span{font-weight:800}
 @media (max-height:690px){.pk button{height:38px;font-size:17px}.pk{gap:5px}.pkrow{padding:4px}}
 @media (max-width:359px){.seat{width:56px}}
 @media (min-width:520px){.table{height:370px}.felt{inset:30px 60px 34px}}
@@ -1962,6 +1969,7 @@ const MT=(()=>{
   function M(){
     if(!S.mental||typeof S.mental!=='object')S.mental={};const m=S.mental;
     m.cfg={a:'',b:'',c:'',floor:FLOOR,focus:'',signs:'',...(m.cfg||{})};if(!m.cfg.says||typeof m.cfg.says!=='object')m.cfg.says={};
+    if(!m.rules||typeof m.rules!=='object'||!Array.isArray(m.rules.items))m.rules={items:[],on:[]};if(!Array.isArray(m.rules.on))m.rules.on=[];
     if(!Array.isArray(m.log))m.log=[];if(!Array.isArray(m.mhh))m.mhh=[];return m;
   }
   const say=ty=>(ty&&(M().cfg.says[ty]||SAY[ty]))||'結果ではなく、次の1ハンドの判断に集中する。';
@@ -1991,6 +1999,7 @@ const MT=(()=>{
     $('vMental').innerHTML=`<section class="card"><button class="btn pri two" data-m="check" style="width:100%;min-height:60px">今の状態を記録する<small>10秒 ・ タップだけ</small></button>
       <button class="btn two" data-m="burn" style="width:100%;min-height:56px;margin-top:8px">殴り書きして燃やす<small>書いた内容は残りません${M().burns?' ・ これまで '+M().burns+'回':''}</small></button>
       <div class="mnow">${l?`直近：${gb(l.g)} ${l.ty?TYN[l.ty]+' ・ 強さ'+l.iv+' ・ ':''}${ago(l.t)}`:'崩れたときだけでなく、良い状態のときも記録すると、差が見えてきます。'}</div></section>
+    <section class="card"><h2>17箇条<span>${m.rules.items.length?m.rules.items.length+'項目'+(m.rules.on.length?' ・ 当てはまる '+m.rules.on.length:''):'自分専用 ・ この端末だけに保存'}</span></h2>${m.rules.items.length?`<button class="btn" data-m="rules" style="width:100%">17箇条を読む</button>`:`<p class="fine" style="margin:0 0 10px">自分の本やメモの文章を、自分で貼り付けて作ります。内容はこの端末の中だけに保存され、公開されているアプリには入りません。</p><button class="btn" data-m="rules-edit" style="width:100%">貼り付けて作る</button>`}</section>
     <section class="card"><h2>今日の重点<span>プレー中に意識する1〜2個</span></h2><textarea id="mt-focus" rows="2" placeholder="例：BBディフェンスを広げすぎない。リバーは時間を使う">${esc(m.cfg.focus)}</textarea>
       <details class="why"><summary>プレー前の準備（1分）</summary><ul class="mlist"><li>眠気・空腹・水分を確かめる。足りなければ先に整える。</li><li>Aゲームの自分：${esc(m.cfg.a||GDEF.A)}</li><li>Cゲームの自分：${esc(m.cfg.c||GDEF.C)}</li><li>崩れたときに守ること：${esc(floor().join('／'))}</li>${m.cfg.signs?`<li>自分の初期サイン：${esc(m.cfg.signs)}</li>`:''}</ul></details></section>
     <section class="card"><h2>今日の記録<span>${T.length}件${bad.length?' ・ 崩れ '+bad.length+'件':''}</span></h2>${T.map(row).join('')||'<div class="hint">まだ記録がありません。休憩のたびに1回記録するのが目安です。</div>'}</section>
@@ -2003,7 +2012,7 @@ const MT=(()=>{
   const sh=t=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-m="close">閉じる</button></div>`;
   function openS(n){u.sheet=n;E('scrim').hidden=false;renderS();E('sheet').scrollTop=0}
   function closeS(){stopBreath();cancelAnimationFrame(raf);u.bn=null;u.sheet=null;E('scrim').hidden=true;chip();if(ui.tab==='mental')render()}
-  function renderS(){const el=E('sheet');el.innerHTML=u.sheet==='check'?checkHTML():u.sheet==='reset'?resetHTML():u.sheet==='cfg'?cfgHTML():u.sheet==='cool'?coolHTML():u.sheet==='burn'?burnHTML():''
+  function renderS(){const el=E('sheet');el.innerHTML=u.sheet==='check'?checkHTML():u.sheet==='reset'?resetHTML():u.sheet==='cfg'?cfgHTML():u.sheet==='cool'?coolHTML():u.sheet==='burn'?burnHTML():u.sheet==='rules'?rulesHTML():u.sheet==='rules-edit'?rulesEditHTML():''
     if(u.sheet==='burn'&&u.bn.mode==='draw')padInit()}
   function checkHTML(){
     const c=u.ck,m=M().cfg;
@@ -2123,6 +2132,23 @@ const MT=(()=>{
     };
     raf=requestAnimationFrame(frame);
   }
+  /* ----- personal list ("17箇条"): the user's own text, kept in this device's storage only ----- */
+  function parseRules(t){t=(t||'').replace(/\r/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+    const re=/(?:^|\n)[ \t　]*(\d{1,2})[ \t　]*[.．、,)）:：][ \t　]*/g,idx=[];let x;while((x=re.exec(t)))idx.push([x.index,re.lastIndex,+x[1]]);
+    const seq=[];let want=idx.length?idx[0][2]:1;for(const y of idx)if(y[2]===want){seq.push(y);want++}
+    if(seq.length>=2)return seq.map((y,i)=>t.slice(y[1],i+1<seq.length?seq[i+1][0]:t.length).replace(/\n[ \t　]*[*＊※•][\s\S]*$/,'').replace(/\n[ \t　]*\d{1,3}[ \t　]*$/,'').replace(/[ \t　]*\n[ \t　]*/g,'').trim()).filter(Boolean);
+    return t.split(/\n/).map(y=>y.trim()).filter(Boolean)}
+  function rulesHTML(){const r=M().rules;
+    return sh('17箇条')+`<p class="fine" style="margin:0 0 4px">いまの自分に当てはまるものは、タップして印を付けられます。</p>
+    ${r.items.map((t,i)=>{const on=r.on.includes(i);return `<button class="rl ${on?'on':''}" data-m="rl" data-i="${i}" aria-pressed="${on}"><b class="num">${i+1}</b><span>${esc(t)}</span><i aria-hidden="true">${on?'✓':''}</i></button>`}).join('')}
+    <div class="row" style="margin-top:14px">${r.on.length?`<button class="btn" data-m="rl-clear">印を消す</button>`:''}<button class="btn" data-m="rules-edit">編集する</button></div>
+    <button class="btn pri" data-m="close" style="width:100%;margin-top:8px;min-height:52px">閉じる</button>`}
+  function rulesEditHTML(){const n=parseRules(u.rt).length;
+    return sh('17箇条を編集')+`<div class="lab" style="margin-top:0">文章を貼り付ける</div>
+    <textarea id="mt-rtx" rows="12" placeholder="1. …&#10;2. …&#10;3. …" autocapitalize="off" spellcheck="false" aria-label="17箇条の文章">${esc(u.rt)}</textarea>
+    <p class="fine">写真の文字を長押し →「コピー」して、ここに貼り付けます。「1.」「2.」のような番号で自動的に区切り、途中の改行はつなげます。番号より前の文章は取り込みません。</p>
+    <div class="mnow" id="mt-rn">${n?n+'項目として読み取ります':'まだ何も入っていません'}</div>
+    <div class="msave"><button class="btn pri" data-m="rules-save" style="width:100%;min-height:52px">保存する</button>${M().rules.items.length?`<button class="btn ghost" data-m="rules-del" style="width:100%;margin-top:8px">17箇条をすべて消す</button>`:''}</div>`}
   function check(){u.ck={g:null,ty:null,iv:3,mark:false,note:''};openS('check')}
   document.addEventListener('click',async e=>{
     if(e.target.id==='mt-scrim')return closeS();
@@ -2146,6 +2172,12 @@ const MT=(()=>{
       case 'eff':{const x=m.log.find(v=>v.id===u.id);if(x){x.eff=x.eff===+d.v?null:+d.v;save();document.querySelectorAll('[data-m="eff"]').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.eff))}break}
       case 'del':{if(!await ask('この記録を削除しますか？','削除'))break;m.log=m.log.filter(v=>v.id!==u.id);save();closeS();break}
       case 'cfg':openS('cfg');break;
+      case 'rules':openS('rules');break;
+      case 'rules-edit':u.rt=m.rules.items.map((t,i)=>(i+1)+'. '+t).join('\n');openS('rules-edit');break;
+      case 'rl':{const i=+d.i,k=m.rules.on.indexOf(i);k<0?m.rules.on.push(i):m.rules.on.splice(k,1);save();const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
+      case 'rl-clear':m.rules.on=[];save();renderS();break;
+      case 'rules-save':{const t=E('rtx');if(t)u.rt=t.value;const a=parseRules(u.rt);m.rules={items:a,on:[]};save();if(a.length){u.sheet='rules';renderS();E('sheet').scrollTop=0}else closeS();toast(a.length?a.length+'項目を保存しました':'空のまま保存しました');break}
+      case 'rules-del':{if(!await ask('17箇条をすべて消しますか？元に戻せません。','消す'))break;m.rules={items:[],on:[]};save();closeS();toast('17箇条を消しました');break}
       case 'cool':u.cd={q1:'',q2:'',q3:'',q4:'',q5:'',ty:(today().filter(x=>x.ty).sort((a,b)=>b.iv-a.iv)[0]||{}).ty||null,use:true};openS('cool');break;
       case 'cdty':u.cd.ty=u.cd.ty===d.v?null:d.v;renderS();break;
       case 'cduse':u.cd.use=!u.cd.use;renderS();break;
@@ -2157,6 +2189,7 @@ const MT=(()=>{
   document.addEventListener('input',e=>{
     const t=e.target,m=M();
     if(t.id==='mt-bntx'){if(u.bn)u.bn.text=t.value;const g=document.querySelector('[data-m="ignite"]');if(g)g.disabled=!t.value.trim();return}
+    if(t.id==='mt-rtx'){u.rt=t.value;const n=parseRules(u.rt).length,o=E('rn');if(o)o.textContent=n?n+'項目として読み取ります':'まだ何も入っていません';return}
     if(t.id==='mt-focus'){m.cfg.focus=t.value;save()}
     else if(t.dataset.mc){m.cfg[t.dataset.mc]=t.value;save()}
     else if(t.dataset.ms){const v=t.value.trim();if(v)m.cfg.says[t.dataset.ms]=t.value;else delete m.cfg.says[t.dataset.ms];save()}
