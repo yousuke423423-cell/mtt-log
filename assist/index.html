@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 18:55";
+window.MTT_BUILD="2026-12-11 20:06";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -650,6 +650,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .fsh{display:inline-grid;place-items:center;vertical-align:middle;margin-left:5px;padding:3px 5px;border-radius:6px;background:var(--accent);color:var(--on-accent);line-height:0}
 .fsh .eye{fill:var(--accent)}
 .seat .fsh{position:absolute;bottom:-15px;right:-9px;margin:0;border:2px solid var(--surface)}
+/* read-only player summary */
+.psb{width:100%;min-height:46px;margin-top:10px}
+.smh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--ink2)}
+.smh:empty{display:none}
+.smlead{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--raise);font-size:16px;font-weight:800;line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
+.sm{margin-top:18px}
+.sm h4{margin:0 0 4px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--muted)}
+.sm .rvi{padding:7px 0;margin:0;border-bottom:1px solid var(--hair);font-size:15px}
+.sm .rvi+.rvi{margin-top:0}
+.smsub{margin:10px 0 0;font-size:11.5px;font-weight:800;color:var(--ink2)}
+.smt{display:grid;grid-template-columns:108px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--hair)}
+.smt>span{padding-top:4px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.smt>div,.smn{display:flex;flex-wrap:wrap;gap:5px}
+.smt .tag,.smn .tag{font-style:normal;font-size:12.5px}
+.smn{padding-top:6px}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -997,6 +1012,7 @@ function panelHTML(){
   const p=s.seats[i]&&s.seats[i].pid&&S.players[s.seats[i].pid];if(!p)return '';
   const pos=positions()[i]||'';
   return `<section class="card" id="panel"><div class="phead"><div class="w"><div class="pname">${esc(dname(p,i))} ${typeCode(p)}</div><div class="psub">${['席'+sno(i),pos,p.name&&p.look?esc(p.look):'',s.seats[i].stack!=null?fb(s.seats[i].stack):''].filter(Boolean).join(' ・ ')}</div></div><button class="mini blue" data-a="detail" data-pid="${p.id}">詳細・編集</button></div>
+  <button class="btn psb" data-a="psum" data-pid="${p.id}">まとめを見る</button>
   <div class="pact" role="group" aria-label="この席の操作"><button class="mini" data-a="preseat" data-pid="${p.id}">入れ替える</button><button class="mini" data-a="pmove" data-pid="${p.id}">席を移す</button><button class="mini" data-a="pout" data-pid="${p.id}">飛んだ</button></div>
   ${p.gist?`<div class="gist">${esc(p.gist)}</div>`:''}
   ${readsView(p)}
@@ -1029,7 +1045,7 @@ function closeSheet(){ui.sheet=null;ui.pk=null;$('scrim').hidden=true;render()}
 const shead=(t,back)=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-a="${back||'close'}">${back?'戻る':'閉じる'}</button></div>`;
 function renderSheet(){
   const el=$('sheet'),top=el.scrollTop;
-  el.innerHTML=ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('貼り付けて復元')+`<textarea id="bkTa" rows="6" placeholder="コピーしておいたデータを貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録とハンドのログ）は、貼り付けた内容で置き換わります。</p>`:'';
+  el.innerHTML=ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('貼り付けて復元')+`<textarea id="bkTa" rows="6" placeholder="コピーしておいたデータを貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録とハンドのログ）は、貼り付けた内容で置き換わります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
 }
@@ -1046,6 +1062,7 @@ function playerHTML(){
   const i=seatOf(p.id),pos=i>0?positions()[i]:'',all=[...TAGS,...S.tags.filter(t=>!TAGS.includes(t))],hd=ui.hd;
   const empties=ses().seats.map((s,k)=>k>0&&!s.pid?k:0).filter(Boolean);
   return shead(esc(dname(p,i))+(i>0&&(p.name||p.look)?' ・ 席'+sno(i):'')+(pos?' ・ '+pos:''))+`
+  <button class="btn ghost" data-a="psum" style="width:100%;margin-bottom:14px">まとめを見る</button>
   <div class="g2 caps"><span>名前・あだ名</span><span>見た目の特徴</span></div><div class="g2"><input id="pName" value="${esc(p.name)}" placeholder="例：Tanaka" autocomplete="off" aria-label="名前"><input id="pLook" value="${esc(p.look)}" placeholder="例：赤い帽子" autocomplete="off" aria-label="見た目の特徴"></div>
   <div class="lab">ひとことで言うと（卓の一覧に表示）</div><input id="pGist" value="${esc(p.gist)}" placeholder="例：3betに降りない。リバーのブラフは少ない" autocomplete="off" aria-label="要点">
   ${i>0?`<div class="lab">スタック</div>${stackRow(i,'<span>現在</span>')}`:''}
@@ -1067,6 +1084,18 @@ function playerHTML(){
   <div class="twh">別の席へ移す</div><div class="seg" style="margin-top:6px">${ses().seats.map((x,k)=>k>0&&k!==i?k:0).filter(Boolean).sort((a,b)=>sno(a)-sno(b)).map(k=>`<button class="chip" data-a="mvseat" data-i="${k}">席${sno(k)}${ses().seats[k].pid?' ⇄':''}</button>`).join('')}</div><div class="hint" style="margin-top:6px">⇄ の席には登録済みの人がいます。選ぶと2人の席が入れ替わります。</div>`:(empties.length?`<div class="seg">${empties.map(k=>`<button class="chip" data-a="sit" data-i="${k}">席${sno(k)}に座らせる</button>`).join('')}</div>`:'<div class="hint">空いている席がありません。</div>')}
   <button class="btn dangerous" data-a="pdel" style="width:100%;margin-top:14px">このプレイヤーを名簿から削除</button>`;
 }
+function sumHTML(){const p=S.players[ui.pid];if(!p)return shead('まとめ');
+  const i=seatOf(p.id),pos=i>0?positions()[i]:'',L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);let box=0;
+  const rows=c=>L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)).map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<div class="rvi ${r.st}">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</div>`}).join('');
+  const sec=(t,h)=>h?`<section class="sm"><h4>${t}</h4>${h}</section>`:'';
+  const tg=TAGG.map(([g,l])=>{const a=l.filter(t=>p.tags.includes(t));return a.length?`<div class="smt"><span>${g}</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''}).join('')+(()=>{const a=p.tags.filter(t=>!TAGS.includes(t));return a.length?`<div class="smt"><span>自分のタグ</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''})();
+  const tl=['time','phys','verb'].map(c=>{const h=rows(c);return h?`<div class="smsub">${TCL(c)}</div>${h}`:''}).join('');
+  const nums=[p.seen?`見たハンド ${p.seen}`:''].concat(CNT.filter(k=>p.cnt[k]>0).map(k=>`${k} ${p.cnt[k]}${PRE.includes(k)&&p.seen?`（${Math.round(p.cnt[k]/p.seen*100)}%）`:''}`)).filter(Boolean);
+  const body=(p.gist?`<div class="smlead">${hdx(p.gist)}</div>`:'')+sec('タイプ・傾向',tg)+sec('プリフロップ',rows('pre'))+sec('ポストフロップ',rows('post'))+sec('テル',tl)+sec('その他',rows('etc'))+sec('ショーダウンで見たハンド',p.hands.map(x=>handHTML(x)).join(''))+sec('数えた回数',nums.length?`<div class="smn">${nums.map(x=>`<i class="tag num">${esc(x)}</i>`).join('')}</div>`:'')+sec('普段の様子',p.base?`<div class="rvb">${esc(p.base)}</div>`:'');
+  return shead(esc(dname(p,i))+(i>0&&(p.name||p.look)?' ・ 席'+sno(i):'')+(pos?' ・ '+pos:''))+`<div class="smh">${typeCode(p)}${p.look&&p.name?`<span>${esc(p.look)}</span>`:''}</div>
+  ${body||'<div class="hint">まだ情報がありません。卓の「書き足す」か「詳細・編集」から追加できます。</div>'}
+  ${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}
+  <div class="row" style="margin-top:18px"><button class="btn" data-a="detail" data-pid="${p.id}">編集する</button><button class="btn pri" data-a="close">閉じる</button></div>`}
 function moveHTML(){const p=S.players[ui.pid],i=p?seatOf(p.id):-1;if(!p||i<1)return shead('席を移す');
   return shead(esc(dname(p,i))+' を別の席へ')+`<div class="seg">${ses().seats.map((x,k)=>k>0&&k!==i?k:0).filter(Boolean).sort((a,b)=>sno(a)-sno(b)).map(k=>`<button class="chip" data-a="mvseat" data-i="${k}">席${sno(k)}${ses().seats[k].pid?' ⇄':''}</button>`).join('')}</div><div class="hint" style="margin-top:8px">今は席${sno(i)}です。⇄ の席には登録済みの人がいて、選ぶと2人の席が入れ替わります。</div>`}
 function assignHTML(){
@@ -1413,6 +1442,7 @@ document.addEventListener('click',async e=>{
     case 'detail':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');break;
     case 'reseat':case 'preseat':{if(d.pid)ui.pid=d.pid;const i=seatOf(ui.pid);if(i>0){ui.seat=i;ui.aq='';openSheet('assign')}break}
     case 'pmove':ui.pid=d.pid;openSheet('move');break;
+    case 'psum':if(d.pid)ui.pid=d.pid;openSheet('sum');break;
     case 'pout':{const q=S.players[d.pid],i=seatOf(d.pid);if(!q||i<1)break;if(!await ask('席'+sno(i)+'の「'+dname(q,i)+'」を空席にしますか？記録は名簿に残ります。','空席にする'))break;s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save();render();toast('席'+sno(i)+'を空席にしました');break}
     case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};ui.sel=k;save();if(ui.sheet==='move')closeSheet();else renderSheet();toast(b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました')}break}
     case 'unseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save()}closeSheet();toast('席を空席にしました。記録は名簿に残っています');break}
