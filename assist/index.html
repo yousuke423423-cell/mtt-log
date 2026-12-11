@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 15:36";
+window.MTT_BUILD="2026-12-11 15:40";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1010,7 +1010,8 @@ function playerHTML(){
   <div class="lab">この相手が出てくるハンドのログ</div>
   ${HL.withPlayer(p.id).map(x=>{const vp=Object.keys(x.pids).find(k=>x.pids[k]===p.id);return `<button class="li" data-a="hlopen" data-id="${x.id}"><span class="cards" style="flex:none">${x.hole.map(c=>pc(c,'sm')).join('')}</span><span class="mid"><span class="a">Hero ${esc(x.hero)} 対 ${esc(vp)}</span><span class="b num">${x.stub?'印のみ・未入力':x.board.filter(Boolean).map(ctext).join(' ')||'Preflop'} ・ ${tm(x.created)}${x.level?' ・ '+esc(x.level):''}</span></span><span class="r">開く</span></button>`}).join('')||'<div class="hint">「ログ」で記録したハンドのうち、この相手が卓にいたものがここに並びます。</div>'}
   <div class="lab">席</div>
-  ${i>0?`<div class="row"><button class="btn" data-a="unseat">席を空ける（飛び・移動）</button></div>`:(empties.length?`<div class="seg">${empties.map(k=>`<button class="chip" data-a="sit" data-i="${k}">席${sno(k)}に座らせる</button>`).join('')}</div>`:'<div class="hint">空いている席がありません。</div>')}
+  ${i>0?`<div class="row"><button class="btn two" data-a="unseat">飛んだ<small>この席を空席にする</small></button><button class="btn two" data-a="reseat">入れ替える<small>この席に別の人を登録</small></button></div>
+  <div class="twh">別の席へ移す</div><div class="seg" style="margin-top:6px">${ses().seats.map((x,k)=>k>0&&k!==i?k:0).filter(Boolean).sort((a,b)=>sno(a)-sno(b)).map(k=>`<button class="chip" data-a="mvseat" data-i="${k}">席${sno(k)}${ses().seats[k].pid?' ⇄':''}</button>`).join('')}</div><div class="hint" style="margin-top:6px">⇄ の席には登録済みの人がいます。選ぶと2人の席が入れ替わります。</div>`:(empties.length?`<div class="seg">${empties.map(k=>`<button class="chip" data-a="sit" data-i="${k}">席${sno(k)}に座らせる</button>`).join('')}</div>`:'<div class="hint">空いている席がありません。</div>')}
   <button class="btn dangerous" data-a="pdel" style="width:100%;margin-top:14px">このプレイヤーを名簿から削除</button>`;
 }
 function assignHTML(){
@@ -1355,6 +1356,8 @@ document.addEventListener('click',async e=>{
     case 'sitp':{s.seats[ui.seat].pid=d.pid;s.seats[ui.seat].stack=null;s.seats[ui.seat].out=false;ui.sel=ui.seat;touchP(S.players[d.pid]);closeSheet();break}
     case 'sit':{const i=+d.i;s.seats[i].pid=ui.pid;s.seats[i].stack=null;s.seats[i].out=false;ui.sel=i;touchP(S.players[ui.pid]);renderSheet();toast('席'+sno(i)+'に座らせました');break}
     case 'detail':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');break;
+    case 'reseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null};ui.seat=i;ui.aq='';save();openSheet('assign');toast('席'+sno(i)+'を空けました。記録は名簿に残っています')}break}
+    case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};ui.sel=k;save();renderSheet();toast(b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました')}break}
     case 'unseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save()}closeSheet();toast('席を空席にしました。記録は名簿に残っています');break}
     case 'pdel':{if(!await ask('このプレイヤーの記録をすべて削除しますか？元に戻せません。','削除'))break;const i=seatOf(ui.pid);if(i>0)s.seats[i]={pid:null,stack:null};delete S.players[ui.pid];if(ui.sel===i)ui.sel=null;save();closeSheet();break}
     case 'tag':{const p=S.players[ui.pid],t=d.t;p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
