@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 16:23";
+window.MTT_BUILD="2026-12-11 16:34";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -724,7 +724,7 @@ textarea.paper::placeholder{color:#8f887a}
 const POS={2:['SB','BB'],3:['BTN','SB','BB'],4:['CO','BTN','SB','BB'],5:['HJ','CO','BTN','SB','BB'],6:['UTG','HJ','CO','BTN','SB','BB'],7:['UTG','LJ','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],9:['UTG','UTG+1','UTG+2','LJ','HJ','CO','BTN','SB','BB'],10:['UTG','UTG+1','UTG+2','MP','LJ','HJ','CO','BTN','SB','BB']};
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},RANKS='AKQJT98765432';
 const TAGG=[
-  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い']],
+  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い']],
   ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','リンプから強い手','コールドコール多め','オープンサイズ大きい','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
   ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','3betへタフ','3betに降りる','3betにコール多め','3betポットで降りない','4bet多め','4betはほぼナッツ','4betに降りる','スクイーズ多め','コールド4betあり']],
   ['ブラインド',['BBディフェンス広い','BBディフェンス狭い','BBから3bet多め','SBから3bet多め','SBコンプリート多め','スチールに降りやすい','スチールに3betで反撃','ブラインドを守らない']],
