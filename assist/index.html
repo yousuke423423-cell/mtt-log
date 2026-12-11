@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-11 16:42";
+window.MTT_BUILD="2026-12-11 17:00";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -623,6 +623,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .rvi .t small.cm,.rdx .t small.cm{display:block;margin:2px 0 0;font-size:12px;font-weight:600;line-height:1.5;color:var(--ink2);white-space:normal}
 .rdb input[data-rcm]{width:100%}
 .rd .rdb .bpr.cq{margin-bottom:4px}
+.hd{font-weight:800;padding:0 4px;border-radius:5px;border:1px solid var(--ink2);color:var(--ink);white-space:nowrap}
+.pnl{margin-top:14px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.seg.qc{margin-top:6px}
+.seg.qc .chip{min-height:40px;font-size:12.5px}
+.cntw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.cntw .mini{margin-left:auto;min-height:40px}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -730,14 +736,14 @@ textarea.paper::placeholder{color:#8f887a}
 const POS={2:['SB','BB'],3:['BTN','SB','BB'],4:['CO','BTN','SB','BB'],5:['HJ','CO','BTN','SB','BB'],6:['UTG','HJ','CO','BTN','SB','BB'],7:['UTG','LJ','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],9:['UTG','UTG+1','UTG+2','LJ','HJ','CO','BTN','SB','BB'],10:['UTG','UTG+1','UTG+2','MP','LJ','HJ','CO','BTN','SB','BB']};
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},RANKS='AKQJT98765432';
 const TAGG=[
-  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い']],
-  ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','リンプから強い手','コールドコール多め','オープンサイズ大きい','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
-  ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','3betへタフ','3betに降りる','3betにコール多め','3betポットで降りない','4bet多め','4betはほぼナッツ','4betに降りる','スクイーズ多め','コールド4betあり']],
+  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い','レンジ理解が浅い']],
+  ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','リンプから強い手','コールドコール多め','オープンサイズ大きい','オープンサイズに強さが出る','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
+  ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','3betへタフ','3betに降りる','3betにコール多め','3betサイズ大きい','3betポットで降りない','4bet多め','4betはほぼナッツ','4betに降りる','スクイーズ多め','コールド4betあり']],
   ['ブラインド',['BBディフェンス広い','BBディフェンス狭い','BBから3bet多め','SBから3bet多め','SBコンプリート多め','スチールに降りやすい','スチールに3betで反撃','ブラインドを守らない']],
   ['ショート・オールイン',['プッシュ広い','プッシュ狭い','リショブ多め','オールインにコール広い','オールインにコール狭い','1ペアでスタックを入れる','大きすぎるオールインにもコール','ショートで粘る','ショートでも降りる','休憩前に雑なオールイン','ストップ＆ゴーあり']],
-  ['ポストフロップ（攻め）',['CB多め','CB少ない','CBを打ちすぎる','ダブルバレル多め','トリプルバレルあり','1発で諦める','止まらずに打ち続ける','弱いペアでも打つ','ドンク多め','プローブ多め','チェックレイズ多め','チェックレイズ少ない','フロート多め','スロープレイ多め','ポジションで攻める','ターン・リバーのレイズは本物','3発打つ時は本物']],
+  ['ポストフロップ（攻め）',['CB多め','CB少ない','CBを打ちすぎる','ダブルバレル多め','トリプルバレルあり','1発で諦める','止まらずに打ち続ける','弱いペアでも打つ','ドンク多め','プローブ多め','チェックレイズ多め','チェックレイズ少ない','フロート多め','スロープレイ多め','ポジションで攻める','ターン・リバーのレイズは本物','3発打つ時は本物','マルチウェイでも大きく打つ']],
   ['ポストフロップ（受け）',['コール多め','降りない','降りやすい','軽い圧力で降りる','CBに降りやすい','フロップでチェックフォールド多い','レイズに降りる','ターンで降りる','リバーで降りる','リバーでコールしすぎ','ヒーローコールあり','トップペアを降りられない','マルチウェイで降りない','弱いペアで2発コール','ショーダウンまで行きたがる','ドローを追う']],
-  ['ブラフ・バリュー',['ブラフ多め','ブラフ少ない','リバーのブラフ多め','リバーのブラフ少ない','イライラした時だけブラフ','ブラフの筋が通らない','薄いバリューを打つ','バリューを取り逃す','ドローはセミブラフ','ドローはコール']],
+  ['ブラフ・バリュー',['ブラフ多め','ブラフ少ない','リバーのブラフ多め','リバーのブラフ少ない','ブラフのサイズが小さい','イライラした時だけブラフ','ブラフの筋が通らない','薄いバリューを打つ','バリューを取り逃す','ドローはセミブラフ','ドローはコール']],
   ['ベットサイズ',['小さいベット多用','大きいベット多用','オーバーベットあり','ブロックベット多め','サイズで強さが分かる','強い手は大きい','強い手は小さい','ミニレイズは強い']],
   ['ICM・大会状況',['バブルで固い','バブルで圧力をかける','ICMを気にしない','ペイジャンプを意識','ビッグスタックで圧力','ビッグスタックに弱い','入賞後に緩む','終盤に固い','Day1終盤に固くなる','再開直後に荒い','休憩後に固い','チップを増やそうと焦る','BB数で考えていない']],
   ['テンポ・雑さ',['スナップアクション','スナップコール','スナップフォールド','スナップベット','強い時はスナップ','迷う時に長考','時間を使う','プレーが雑','サイズが雑','コールが雑','オールインが雑','待てずに雑になる','行動がパターン化']],
@@ -756,14 +762,14 @@ const TCAT=[['bet','ベッティングパターン'],['time','タイミング'],
 const BST={P:'プリフロップ',F:'フロップ',T:'ターン',R:'リバー'},BSTS={P:'プリ',F:'フロップ',T:'ターン',R:'リバー'};
 const BACT={open:'オープン',limp:'リンプ',b3:'3ベット',b4:'4ベット',bet:'ベット',check:'チェック',donk:'ドンクベット',xr:'チェックレイズ',raise:'レイズ',call:'コール',fold:'フォールド',shove:'オールイン'};
 const BPA={P:['open','limp','b3','b4','call','fold','shove'],F:['bet','check','donk','xr','raise','call','fold','shove']},BPZ=['open','b3','b4','bet','donk','xr','raise'];
-const BSZ={min:'ミン',std:'標準',big:'大きめ',s:'小',m:'中',l:'大',o:'オーバー'},BSZL={min:'ミン',std:'標準',big:'大きめ',s:'小 1/3以下',m:'中 1/2前後',l:'大 2/3以上',o:'オーバー'},BPS={P:['min','std','big'],F:['s','m','l','o']};
+const BSZ={min:'ミン',std:'標準',big:'大きめ',small:'小さめ',s:'小',m:'中',l:'大',o:'オーバー'},BSZL={min:'ミン',std:'標準',big:'大きめ',s:'小 1/3以下',m:'中 1/2前後',l:'大 2/3以上',o:'オーバー'},BPS={P:['min','std','big'],F:['s','m','l','o']};
 const BCOND=['IP','OOP','ヘッズアップ','マルチウェイ','3ベットポット','ドライボード','ウェットボード','ショートのとき','バブル付近'];
-const BQ={P:[['open','min','ミンオープン','ミン'],['open','','オープン'],['open','big','大きめオープン','大きめ'],['limp','','リンプ'],['b3','','3ベット'],['b4','','4ベット'],['call','','コール'],['fold','','フォールド'],['shove','','オールイン']],
+const BQ={P:[['open','min','ミンオープン','ミン'],['open','','オープン'],['open','big','大きめオープン','大きめ'],['limp','','リンプ'],['b3','','3ベット'],['b3','big','3ベット大きめ','3B大'],['b3','small','3ベット小さめ','3B小'],['b4','','4ベット'],['call','','コール'],['fold','','フォールド'],['shove','','オールイン']],
  F:[['bet','s','ベット小'],['bet','m','ベット中'],['bet','l','ベット大'],['bet','o','オーバーベット','オーバー'],['check','','チェック'],['call','','コール'],['raise','','レイズ'],['xr','','チェックレイズ','チェックR'],['donk','','ドンクベット','ドンク'],['fold','','フォールド'],['shove','','オールイン']]};
 const bpNew=()=>({cur:'F',sel:{},cond:[],hyp:'',cm:''});
-const TCMQ={bet:['バリューだけ','ブラフが多い','ドローで打つ','中くらいの手','諦めた形','トラップ','毎回やる'],tell:['強いときだけ','弱いときだけ','いつもやる','演技っぽい','普段と違うとき'],leak:['毎回','ときどき','大きいポットだけ','ショートのときだけ']};
+const TCMQ={bet:['バリューだけ','プレミア級だけ','ブラフが多い','ドローで打つ','中くらいの手','諦めた形','トラップ','毎回やる'],tell:['強いときだけ','弱いときだけ','いつもやる','演技っぽい','普段と違うとき'],leak:['毎回','ときどき','大きいポットだけ','ショートのときだけ']};
 const cmQ=c=>TCMQ[c==='bet'||c==='leak'?c:'tell'],cmHas=(cm,v)=>(cm||'').split('、').includes(v),cmTog=(cm,v)=>{const a=(cm||'').split('、').map(x=>x.trim()).filter(Boolean),i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);return a.join('、')};
-const cmH=r=>r.cm&&r.cm.trim()?`<small class="cm">${esc(r.cm.trim())}</small>`:'';
+const cmH=r=>r.cm&&r.cm.trim()?`<small class="cm">${hdx(r.cm.trim())}</small>`:'';
 const bpStep=x=>BSTS[x.st]+' '+BACT[x.act]+(x.sz?'（'+BSZ[x.sz]+'）':'');
 const bpSteps=()=>['P','F','T','R'].filter(k=>ui.bp.sel[k]).map(k=>({st:k,act:ui.bp.sel[k].act,sz:ui.bp.sel[k].sz}));
 function bpText(){const a=bpSteps();if(!a.length)return '';const c=BCOND.filter(x=>ui.bp.cond.includes(x));return (c.length?'［'+c.join('・')+'］':'')+a.map(bpStep).join(' → ')}
@@ -838,7 +844,7 @@ function saveRG(){if(!LS.set('assist.ranges',RG))toast('レンジを保存でき
 function save(){if(!LS.set('assist.v1',S))toast('保存できませんでした（ブラウザの空き容量を確認）')}
 const ses=()=>S.ses;
 const seatOf=pid=>ses().seats.findIndex(s=>s.pid===pid);
-for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];for(const r of p.reads)if(r.mean&&r.ev==null)r.ev=r.mean==='s'||r.mean==='w'?r.mean:''}
+for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];for(const r of p.reads)if(r.mean&&r.ev==null)r.ev=r.mean==='s'||r.mean==='w'?r.mean:'';const sk={};p.reads=p.reads.filter(r=>{if(r.st==='no'||r.ev||r.cm)return true;const k=r.kind+'|'+(r.cat||'')+'|'+r.text;if(sk[k]){sk[k].n=(sk[k].n||1)+(r.n||1);return false}sk[k]=r;return true})}
 function newPlayer(){const id=uid();S.players[id]={id,name:'',look:'',gist:'',tags:[],cnt:{},seen:0,notes:[],hands:[],reads:[],created:Date.now(),updated:Date.now()};return S.players[id]}
 function touchP(p){p.updated=Date.now();if(ses().name)p.lastName=ses().name;save()}
 
@@ -926,12 +932,13 @@ function cntCell(p,k,edit){
   const b=`<button class="cnt" data-a="cinc" data-k="${k}">${lab}<b class="num">${c}</b>${sub}</button>`;
   return edit?`<div class="cntrow"><button class="dec" data-a="cdec" data-k="${k}" aria-label="${lab} を1減らす">−</button>${b}</div>`:b;
 }
-function noteHTML(n,del){return `<div class="nt"><div class="m num">${tm(n.t)}${n.lvl?'<br>'+esc(n.lvl):''}</div><div class="x">${n.cat?`<i>${esc(n.cat)}</i>`:''}${esc(n.text)}</div>${del?`<button class="del" data-a="ndel" data-id="${n.id}" aria-label="このメモを削除">✕</button>`:''}</div>`}
+const hdx=t=>esc(t).replace(/(^|[^0-9A-Za-z+.])((?:[AKQJT][AKQJT2-9]|[2-9][AKQJT])[so]?)(?![0-9A-Za-z%+])/g,'$1<b class="hd">$2</b>');
+function noteHTML(n,del){return `<div class="nt"><div class="m num">${tm(n.t)}${n.lvl?'<br>'+esc(n.lvl):''}</div><div class="x">${n.cat?`<i>${esc(n.cat)}</i>`:''}${hdx(n.text)}</div>${del?`<button class="del" data-a="ndel" data-id="${n.id}" aria-label="このメモを削除">✕</button>`:''}</div>`}
 function handHTML(x,del){return `<div class="nt"><div class="m num">${tm(x.t)}${x.lvl?'<br>'+esc(x.lvl):''}</div><div class="x"><span class="cards" style="display:inline-flex;vertical-align:middle;margin-right:6px">${x.cards.map(c=>pc(c,'sm')).join('')}</span>${x.pos?`<i>${esc(x.pos)}</i>`:''}${esc(x.line)}</div>${del?`<button class="del" data-a="hdel" data-id="${x.id}" aria-label="このハンドを削除">✕</button>`:''}</div>`}
 const stIcon=st=>`<span class="sti ${st==='obs'?'':st}" title="${RST[st][0]}">${RST[st][1]}</span>`;
 function liveReads(p){const o={ok:0,obs:1};return p.reads.filter(r=>r.st!=='no').sort((a,b)=>o[a.st]-o[b.st])}
 function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);let box=0;
-  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)),mm=memoOf(p,c);return a.length||mm?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${mm?`<div class="rvm">${esc(mm)}</div>`:''}${a.map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<div class="rvi ${r.st}">${mkH(r)}<span class="t">${patH(r)||esc(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</div>`}).join('')}</div></div>`:''}).join('');
+  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)),mm=memoOf(p,c);return a.length||mm?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${mm?`<div class="rvm">${hdx(mm)}</div>`:''}${a.map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<div class="rvi ${r.st}">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</div>`}).join('')}</div></div>`:''}).join('');
   if(!g&&!p.base&&!quick)return '';
   return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}${quick?`<button class="btn ghost rvq" data-a="tellq" data-pid="${p.id}">テルを記録・答え合わせ</button>`:''}</div>`}
 function readsBox(p){const c=TPRE[ui.rk]?ui.rk:'bet',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,gl=TPRE[c].flatMap(([,a])=>a.filter(x=>x[1])),mm=p.memo&&typeof p.memo==='object'&&p.memo[c]||'',
@@ -969,11 +976,14 @@ function panelHTML(){
   return `<section class="card" id="panel"><div class="phead"><div class="w"><div class="pname">${esc(dname(p,i))} ${typeCode(p)}</div><div class="psub">${['席'+sno(i),pos,p.name&&p.look?esc(p.look):'',s.seats[i].stack!=null?fb(s.seats[i].stack):''].filter(Boolean).join(' ・ ')}</div></div><button class="mini blue" data-a="detail" data-pid="${p.id}">詳細・編集</button></div>
   ${p.gist?`<div class="gist">${esc(p.gist)}</div>`:''}
   ${readsView(p,true)}
+  <div class="pnl">メモ</div>
+  <div class="seg qc">${CATS.map(c=>`<button class="chip ${ui.cat===c?'on':''}" data-a="cat" data-c="${c}">${c}</button>`).join('')}</div>
+  <div class="qnote" style="margin-top:6px"><input id="qn" placeholder="気になった動向を書く" autocomplete="off" aria-label="メモを追加" enterkeyhint="done"><button class="btn pri" data-a="qadd" style="flex:none">追加</button></div>
+  ${p.notes.slice(0,4).map(n=>noteHTML(n)).join('')}${p.hands.slice(0,2).map(x=>handHTML(x)).join('')}
+  ${p.notes.length>4||p.hands.length>2?`<button class="mini" data-a="detail" data-pid="${p.id}" style="margin-top:6px">すべて見る（メモ${p.notes.length}・ハンド${p.hands.length}）</button>`:''}
   ${p.tags.length?`<div class="tags">${p.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
-  <div class="cnts">${CNT.map(k=>cntCell(p,k)).join('')}</div>
-  <div class="qnote"><input id="qn" placeholder="気になった動向をメモ" autocomplete="off" aria-label="メモを追加" enterkeyhint="done"><button class="btn pri" data-a="qadd" style="flex:none">追加</button></div>
-  ${p.notes.slice(0,3).map(n=>noteHTML(n)).join('')}${p.hands.slice(0,2).map(x=>handHTML(x)).join('')}
-  ${p.notes.length>3||p.hands.length>2?`<button class="mini" data-a="detail" data-pid="${p.id}" style="margin-top:6px">すべて見る（メモ${p.notes.length}・ハンド${p.hands.length}）</button>`:''}</section>`;
+  <div class="cntw">${CNT.filter(k=>p.cnt[k]>0).map(k=>`<span class="tag num">${esc(k)} ${p.cnt[k]}</span>`).join('')}<button class="mini" data-a="cnto" aria-expanded="${!!ui.cnto}">${ui.cnto?'頻度カウンターを閉じる':'頻度を数える'}</button></div>
+  ${ui.cnto?`<div class="cnts">${CNT.map(k=>cntCell(p,k)).join('')}</div>`:''}</section>`;
 }
 function stackRow(i,label){
   const st=ses().seats[i].stack;
@@ -1386,7 +1396,8 @@ document.addEventListener('click',async e=>{
     case 'tag':{const p=S.players[ui.pid],t=d.t;p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
     case 'tagadd':{const t=$('newTag').value.trim();if(!t)break;if(!TAGS.includes(t)&&!S.tags.includes(t))S.tags.push(t);const p=S.players[ui.pid];if(!p.tags.includes(t))p.tags.push(t);touchP(p);renderSheet();break}
     case 'cinc':case 'cdec':{const p=curP();if(!p)break;const k=d.k,dv=a==='cinc'?1:-1;if(k==='_seen')p.seen=Math.max(0,(p.seen||0)+dv);else p.cnt[k]=Math.max(0,(p.cnt[k]||0)+dv);touchP(p);refresh();break}
-    case 'qadd':{const p=curP(),i=$('qn');if(p&&addNote(p,i.value,''))render();else if(i)i.focus();break}
+    case 'qadd':{const p=curP(),i=$('qn');if(p&&addNote(p,i.value,ui.cat))render();else if(i)i.focus();break}
+    case 'cnto':ui.cnto=!ui.cnto;render();break;
     case 'rk':{const v=($('rdText')||{}).value||'';ui.rk=d.v;rdRe();if(v&&$('rdText'))$('rdText').value=v;break}
     case 'rdpre':{const p=S.players[ui.pid],r=p.reads.find(x=>rcat(x)===ui.rk&&x.text===d.v&&x.st!=='no');if(r)r.n=(r.n||1)+1;else p.reads.unshift(mkRead(ui.rk,d.v,d.w));touchP(p);rdRe();break}
     case 'rdev':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){const m=evSet(r,(r.ev||'')+d.v);touchP(p);rdRe();if(m)toast(m)}break}
@@ -1406,7 +1417,7 @@ document.addEventListener('click',async e=>{
     case 'rdo':ui.rdo=ui.rdo===d.id?'':d.id;rdRe();break;
     case 'rdcat':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.cat=d.v;touchP(p);rdRe()}break}
     case 'tellq':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');requestAnimationFrame(()=>{const b=$('rdBox'),sh=$('sheet');if(b&&sh)sh.scrollTop+=b.getBoundingClientRect().top-sh.getBoundingClientRect().top-100});break;
-    case 'rdadd':{const p=S.players[ui.pid],i=$('rdText'),t=i.value.trim();if(!t){i.focus();break}p.reads.unshift(mkRead(ui.rk,t));touchP(p);rdRe();break}
+    case 'rdadd':{const p=S.players[ui.pid],i=$('rdText'),t=i.value.trim();if(!t){i.focus();break}{const q=p.reads.find(x=>rcat(x)===ui.rk&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(ui.rk,t));i.value='';touchP(p);rdRe();toast(q?'同じ記録の回数を増やしました':'追加しました');break}}
     case 'rdst':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.st=d.v;touchP(p);rdRe()}break}
     case 'rdinc':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.n=(r.n||1)+1;touchP(p);rdRe()}break}
     case 'rddel':{const p=S.players[ui.pid];p.reads=p.reads.filter(x=>x.id!==d.id);touchP(p);rdRe();break}
@@ -1431,7 +1442,7 @@ document.addEventListener('click',async e=>{
     case 'sp-def':spotDefaults();renderIcm();break;
     case 'bk-copy':{const t=JSON.stringify({...S,hands:HL.all()});let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}toast(ok?'コピーしました。メモ帳などに貼って保管してください':'コピーできませんでした');break}
     case 'bk-open':openSheet('bk');break;
-    case 'bk-restore':{let j=null;try{j=JSON.parse($('bkTa').value)}catch(err){}if(!j||!j.players||!j.ses||!Array.isArray(j.ses.seats)){toast('データの形式が正しくありません');break}if(!await ask('今のデータを、貼り付けた内容で置き換えますか？','置き換える'))break;if(Array.isArray(j.hands))HL.restore(j.hands);delete j.hands;S=j;if(!Array.isArray(S.tags))S.tags=[];for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];for(const r of p.reads)if(r.mean&&r.ev==null)r.ev=r.mean==='s'||r.mean==='w'?r.mean:''}ui.sel=null;save();closeSheet();toast('復元しました');break}
+    case 'bk-restore':{let j=null;try{j=JSON.parse($('bkTa').value)}catch(err){}if(!j||!j.players||!j.ses||!Array.isArray(j.ses.seats)){toast('データの形式が正しくありません');break}if(!await ask('今のデータを、貼り付けた内容で置き換えますか？','置き換える'))break;if(Array.isArray(j.hands))HL.restore(j.hands);delete j.hands;S=j;if(!Array.isArray(S.tags))S.tags=[];for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];for(const r of p.reads)if(r.mean&&r.ev==null)r.ev=r.mean==='s'||r.mean==='w'?r.mean:'';const sk={};p.reads=p.reads.filter(r=>{if(r.st==='no'||r.ev||r.cm)return true;const k=r.kind+'|'+(r.cat||'')+'|'+r.text;if(sk[k]){sk[k].n=(sk[k].n||1)+(r.n||1);return false}sk[k]=r;return true})}ui.sel=null;save();closeSheet();toast('復元しました');break}
     case 'rkind':ui.rg.kind=d.v;ui.rhand=null;LS.set('assist.rgsel',ui.rg);renderRange();break;
     case 'rpos':ui.rg.pos=d.v;ui.rhand=null;LS.set('assist.rgsel',ui.rg);renderRange();break;
     case 'rvs':ui.rg.vs=d.v;ui.rhand=null;LS.set('assist.rgsel',ui.rg);renderRange();break;
