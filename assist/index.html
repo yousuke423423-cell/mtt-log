@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-12 01:33";
+window.MTT_BUILD="2026-12-12 02:12";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -665,6 +665,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .smt>div,.smn{display:flex;flex-wrap:wrap;gap:5px}
 .smt .tag,.smn .tag{font-style:normal;font-size:12.5px}
 .smn{padding-top:6px}
+/* shared-table log */
+.met{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.met span{flex:none;width:86px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.met b{flex:1;min-width:0;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.met i{flex:none;font-style:normal;font-size:11px;font-weight:800;color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.sm .met{min-height:0;padding:8px 0}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -878,7 +884,12 @@ async function shrink(file){ // keep it readable but small enough to store hundr
 }
 idbDo('readonly',st=>st.getAllKeys()).then(ks=>{(ks||[]).forEach(k=>IMG.add(k));if(ui.tab==='range')renderRange()}).catch(()=>{});
 function saveRG(){if(!LS.set('assist.ranges',RG))toast('レンジを保存できませんでした')}
-function save(){if(!LS.set('assist.v1',S))toast('保存できませんでした（ブラウザの空き容量を確認）')}
+function sesId(){const s=ses();if(!s.sid)s.sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);return s.sid}
+let metDone=0;
+function metInit(){if(metDone)return;metDone=1;const s=ses();for(const p of Object.values(S.players)){if(Array.isArray(p.met))continue;p.met=[];if(p.lastName){const on=s.seats.some(x=>x.pid===p.id)&&p.lastName===s.name;p.met.push({sid:on?sesId():'',name:p.lastName,t:[p.created,p.updated].find(x=>x>946684800000)||Date.now()})}}}
+function metSync(){metInit();const s=ses();for(const x of s.seats){const p=x.pid&&S.players[x.pid];if(!p)continue;const id=sesId();let e=p.met.find(y=>y.sid===id);if(!e){e={sid:id,name:s.name||'',t:Date.now()};p.met.unshift(e)}if(s.name)e.name=s.name;e.last=Date.now()}}
+const metOf=p=>{metInit();return (p.met||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0))},ymd=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+function save(){try{metSync()}catch(e){}if(!LS.set('assist.v1',S))toast('保存できませんでした（ブラウザの空き容量を確認）')}
 const ses=()=>S.ses;
 const seatOf=pid=>ses().seats.findIndex(s=>s.pid===pid);
 for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];if(!Array.isArray(p.notes))p.notes=[];
@@ -1011,7 +1022,7 @@ function panelHTML(){
   if(i===0)return `<section class="card"><h2>Hero<span>自分のスタック</span></h2>${stackRow(0,'')}</section>`;
   const p=s.seats[i]&&s.seats[i].pid&&S.players[s.seats[i].pid];if(!p)return '';
   const pos=positions()[i]||'';
-  return `<section class="card" id="panel"><div class="phead"><div class="w"><div class="pname">${esc(dname(p,i))} ${typeCode(p)}</div><div class="psub">${['席'+sno(i),pos,p.name&&p.look?esc(p.look):'',s.seats[i].stack!=null?fb(s.seats[i].stack):''].filter(Boolean).join(' ・ ')}</div></div><button class="mini blue" data-a="detail" data-pid="${p.id}">詳細・編集</button></div>
+  return `<section class="card" id="panel"><div class="phead"><div class="w"><div class="pname">${esc(dname(p,i))} ${typeCode(p)}</div><div class="psub">${['席'+sno(i),pos,metOf(p).length>1?'同卓'+metOf(p).length+'回目':'',p.name&&p.look?esc(p.look):'',s.seats[i].stack!=null?fb(s.seats[i].stack):''].filter(Boolean).join(' ・ ')}</div></div><button class="mini blue" data-a="detail" data-pid="${p.id}">詳細・編集</button></div>
   <button class="btn psb" data-a="psum" data-pid="${p.id}">まとめを見る</button>
   <div class="pact" role="group" aria-label="この席の操作"><button class="mini" data-a="preseat" data-pid="${p.id}">入れ替える</button><button class="mini" data-a="pmove" data-pid="${p.id}">席を移す</button><button class="mini" data-a="pout" data-pid="${p.id}">飛んだ</button></div>
   ${p.gist?`<div class="gist">${esc(p.gist)}</div>`:''}
@@ -1034,7 +1045,7 @@ function stackRow(i,label){
 function renderRoster(){
   if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><div class="row"><button class="btn" data-a="bk-copy">データをコピー</button><button class="btn" data-a="bk-open">貼り付けて復元</button></div><p class="fine">プレイヤーの記録とハンドのログは、このブラウザの中だけに保存されます。コピーしたデータをメモ帳などに貼って保管できます。</p></section>`;
   const q=ui.q.toLowerCase();
-  const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+  const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName,(p.met||[]).map(e=>e.name)]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
   $('rlist').innerHTML=`<h2>プレイヤー名簿<span>${list.length}人</span></h2>`+(list.map(p=>{const i=seatOf(p.id);
     return `<button class="li" data-a="detail" data-pid="${p.id}"><span class="mid"><span class="a">${esc(dname(p,-1))} ${typeCode(p)}</span><span class="b ${p.gist?'g':''}">${esc(p.gist||p.tags.join(' ・ ')||p.look||'メモなし')}</span></span>${i>0?'<span class="pill">着席中</span>':`<span class="r">${esc(p.lastName||'')}</span>`}</button>`}).join('')||`<div class="hint">${Object.keys(S.players).length?'該当するプレイヤーがいません。':'「この卓」で席にプレイヤーを座らせると、ここに蓄積されます。名前を付けておくと、別の大会でも呼び出せます。'}</div>`);
 }
@@ -1079,6 +1090,9 @@ function playerHTML(){
   ${p.hands.map(x=>handHTML(x,true)).join('')||'<div class="hint" style="margin-top:6px">まだ記録がありません。</div>'}
   <div class="lab">この相手が出てくるハンドのログ</div>
   ${HL.withPlayer(p.id).map(x=>{const vp=Object.keys(x.pids).find(k=>x.pids[k]===p.id);return `<button class="li" data-a="hlopen" data-id="${x.id}"><span class="cards" style="flex:none">${x.hole.map(c=>pc(c,'sm')).join('')}</span><span class="mid"><span class="a">Hero ${esc(x.hero)} 対 ${esc(vp)}</span><span class="b num">${x.stub?'印のみ・未入力':x.board.filter(Boolean).map(ctext).join(' ')||'Preflop'} ・ ${tm(x.created)}${x.level?' ・ '+esc(x.level):''}</span></span><span class="r">開く</span></button>`}).join('')||'<div class="hint">「ログ」で記録したハンドのうち、この相手が卓にいたものがここに並びます。</div>'}
+  <div class="lab">同卓の記録</div>
+  ${(()=>{const a=metOf(p),cur=ses().sid;return (a.map(e=>`<div class="met"><span class="num">${ymd(e.t)}</span><b>${esc(e.name||'（大会名なし）')}</b>${e.sid&&e.sid===cur&&i>0?'<i>今回</i>':`<button class="del" data-a="metdel" data-t="${e.t}" aria-label="この記録を削除">✕</button>`}</div>`).join('')||'<div class="hint">席に座らせると、大会名と日付が自動で残ります。</div>')})()}
+  <div class="qnote" style="margin-top:8px"><input id="metIn" placeholder="場所・大会名を手で足す" autocomplete="off" aria-label="同卓した場所を追加" enterkeyhint="done"><button class="btn" data-a="metadd" style="flex:none">追加</button></div>
   <div class="lab">席</div>
   ${i>0?`<div class="row"><button class="btn two" data-a="unseat">飛んだ<small>この席を空席にする</small></button><button class="btn two" data-a="reseat">入れ替える<small>この席に別の人を登録</small></button></div>
   <div class="twh">別の席へ移す</div><div class="seg" style="margin-top:6px">${ses().seats.map((x,k)=>k>0&&k!==i?k:0).filter(Boolean).sort((a,b)=>sno(a)-sno(b)).map(k=>`<button class="chip" data-a="mvseat" data-i="${k}">席${sno(k)}${ses().seats[k].pid?' ⇄':''}</button>`).join('')}</div><div class="hint" style="margin-top:6px">⇄ の席には登録済みの人がいます。選ぶと2人の席が入れ替わります。</div>`:(empties.length?`<div class="seg">${empties.map(k=>`<button class="chip" data-a="sit" data-i="${k}">席${sno(k)}に座らせる</button>`).join('')}</div>`:'<div class="hint">空いている席がありません。</div>')}
@@ -1091,7 +1105,7 @@ function sumHTML(){const p=S.players[ui.pid];if(!p)return shead('まとめ');
   const tg=TAGG.map(([g,l])=>{const a=l.filter(t=>p.tags.includes(t));return a.length?`<div class="smt"><span>${g}</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''}).join('')+(()=>{const a=p.tags.filter(t=>!TAGS.includes(t));return a.length?`<div class="smt"><span>自分のタグ</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''})();
   const tl=['time','phys','verb'].map(c=>{const h=rows(c);return h?`<div class="smsub">${TCL(c)}</div>${h}`:''}).join('');
   const nums=[p.seen?`見たハンド ${p.seen}`:''].concat(CNT.filter(k=>p.cnt[k]>0).map(k=>`${k} ${p.cnt[k]}${PRE.includes(k)&&p.seen?`（${Math.round(p.cnt[k]/p.seen*100)}%）`:''}`)).filter(Boolean);
-  const body=(p.gist?`<div class="smlead">${hdx(p.gist)}</div>`:'')+sec('タイプ・傾向',tg)+sec('プリフロップ',rows('pre'))+sec('ポストフロップ',rows('post'))+sec('テル',tl)+sec('その他',rows('etc'))+sec('ショーダウンで見たハンド',p.hands.map(x=>handHTML(x)).join(''))+sec('数えた回数',nums.length?`<div class="smn">${nums.map(x=>`<i class="tag num">${esc(x)}</i>`).join('')}</div>`:'')+sec('普段の様子',p.base?`<div class="rvb">${esc(p.base)}</div>`:'');
+  const body=(p.gist?`<div class="smlead">${hdx(p.gist)}</div>`:'')+sec('タイプ・傾向',tg)+sec('プリフロップ',rows('pre'))+sec('ポストフロップ',rows('post'))+sec('テル',tl)+sec('その他',rows('etc'))+sec('ショーダウンで見たハンド',p.hands.map(x=>handHTML(x)).join(''))+sec('数えた回数',nums.length?`<div class="smn">${nums.map(x=>`<i class="tag num">${esc(x)}</i>`).join('')}</div>`:'')+sec('普段の様子',p.base?`<div class="rvb">${esc(p.base)}</div>`:'')+(()=>{const a=metOf(p);return sec('同卓の記録'+(a.length>1?'（'+a.length+'回）':''),a.map(e=>`<div class="met"><span class="num">${ymd(e.t)}</span><b>${esc(e.name||'（大会名なし）')}</b></div>`).join(''))})();
   return shead(esc(dname(p,i))+(i>0&&(p.name||p.look)?' ・ 席'+sno(i):'')+(pos?' ・ '+pos:''))+`<div class="smh">${typeCode(p)}${p.look&&p.name?`<span>${esc(p.look)}</span>`:''}</div>
   ${body||'<div class="hint">まだ情報がありません。卓の「書き足す」か「詳細・編集」から追加できます。</div>'}
   ${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}
@@ -1442,6 +1456,8 @@ document.addEventListener('click',async e=>{
     case 'detail':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');break;
     case 'reseat':case 'preseat':{if(d.pid)ui.pid=d.pid;const i=seatOf(ui.pid);if(i>0){ui.seat=i;ui.aq='';openSheet('assign')}break}
     case 'pmove':ui.pid=d.pid;openSheet('move');break;
+    case 'metadd':{const p=S.players[ui.pid],f=$('metIn'),v=f?f.value.trim():'';if(!p||!v){if(f)f.focus();break}metInit();p.met.unshift({sid:'',name:v,t:Date.now()});touchP(p);renderSheet();toast('同卓の記録に足しました');break}
+    case 'metdel':{const p=S.players[ui.pid];if(!p)break;metInit();p.met=p.met.filter(e=>String(e.t)!==d.t);touchP(p);renderSheet();break}
     case 'psum':if(d.pid)ui.pid=d.pid;openSheet('sum');break;
     case 'pout':{const q=S.players[d.pid],i=seatOf(d.pid);if(!q||i<1)break;if(!await ask('席'+sno(i)+'の「'+dname(q,i)+'」を空席にしますか？記録は名簿に残ります。','空席にする'))break;s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save();render();toast('席'+sno(i)+'を空席にしました');break}
     case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};ui.sel=k;save();if(ui.sheet==='move')closeSheet();else renderSheet();toast(b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました')}break}
@@ -1569,7 +1585,7 @@ document.addEventListener('change',async e=>{const t=e.target;
     if(ui.tab==='range')renderRange();return}
   if(t.id==='rfileIn'){const f=t.files&&t.files[0];if(!f)return;let j=null;try{j=JSON.parse(await f.text())}catch(err){}const n=mergeRanges(j);t.value='';if(n<=0)toast('レンジのデータとして読み取れませんでした');else{toast(n+'枚のチャートを取り込みました');renderRange()}}else if(t.id==='spV'){ui.spot.v=+t.value;spotDefaults();renderIcm()}else if(t.id==='hPos')ui.hd.pos=t.value});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'){const m={qn:'qadd',nText:'nadd',hLine:'hadd',newTag:'tagadd'}[e.target.id];if(m){e.preventDefault();document.querySelector(`[data-a="${m}"]`).click()}}
+  if(e.key==='Enter'){const m={qn:'qadd',nText:'nadd',hLine:'hadd',newTag:'tagadd',metIn:'metadd'}[e.target.id];if(m){e.preventDefault();document.querySelector(`[data-a="${m}"]`).click()}}
   if(e.key==='Escape'){if(!$('viewer').hidden)$('viewer').hidden=true;else if(!$('modal').hidden)endModal(false);else if(ui.sheet)closeSheet()}
 });
 /* ================= equity: a hand against a range (all-in before the flop) ================= */
