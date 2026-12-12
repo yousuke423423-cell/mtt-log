@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-12 02:12";
+window.MTT_BUILD="2026-12-12 15:46";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -671,6 +671,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .met b{flex:1;min-width:0;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .met i{flex:none;font-style:normal;font-size:11px;font-weight:800;color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .sm .met{min-height:0;padding:8px 0}
+.rdb textarea[data-rtx]{width:100%;min-height:56px;font-size:16px;line-height:1.55;resize:none}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -1010,6 +1011,7 @@ function rdRe(){const b=$('rdBox'),p=S.players[ui.pid];if(b&&p){const op=['tref'
 function readHTML(r){const c=rcat(r),e=ev(r),op=ui.rdo===r.id,g=gOf(r);
   return `<div class="rd ${r.st} ${op?'open':''}"><button class="rdx" data-a="rdo" data-id="${r.id}" aria-expanded="${op}">${r.st==='no'?'<i class="mk n">✕</i>':mkH(r)}<span class="t">${hdx(r.text)}${TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:''}${cmH(r)}</span>${rcH(r)}<span class="cv" aria-hidden="true">${op?'－':'＋'}</span></button>
   ${op?`<div class="rdb">
+  ${r.pat&&Array.isArray(r.pat.steps)&&r.pat.steps.length?'':`<div class="cl">内容（ここで書き直せます）</div><textarea data-rtx="${r.id}" rows="${Math.min(10,Math.max(2,String(r.text).split('\n').length+Math.floor(String(r.text).length/18)))}" autocapitalize="off" aria-label="この記録の内容">${esc(r.text)}</textarea>`}
   <div class="cl">コメント</div><input data-rcm="${r.id}" value="${esc(r.cm||'')}" placeholder="例：${r.kind==='leak'?'大きいポットだけ':c==='pre'||c==='post'?'ナッツ級だけ':'ブラフのときだけ出る'}" autocomplete="off" aria-label="この記録へのコメント">
   <div class="bpr cq">${cmQ(r.kind==='leak'?'leak':c==='pre'||c==='post'?'bet':'tell').map(k=>`<button class="chip ${cmHas(r.cm,k)?'on':''}" data-a="rdcmq" data-id="${r.id}" data-v="${k}">${k}</button>`).join('')}</div>
   ${r.kind==='leak'?'':`<div class="cl">答え合わせ（ショーダウンで見えた手）</div><div class="ctl c2"><button class="mini" data-a="rdev" data-id="${r.id}" data-v="s">強い手 ＋1</button><button class="mini" data-a="rdev" data-id="${r.id}" data-v="w">弱い・ブラフ ＋1</button>${e.n?`<button class="mini" data-a="rdevu" data-id="${r.id}" aria-label="答え合わせを1つ取り消す">↩</button>`:''}</div>
@@ -1557,6 +1559,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.stk!=null){const i=+t.dataset.stk,v=num(),bbm=t.dataset.u==='bb';s.seats[i].stack=v==null?null:Math.round(bbm?v*s.bb:v);save();
     const o=t.closest('.stkrow').querySelector(`[data-u="${bbm?'chips':'bb'}"]`);if(o)o.value=v==null?'':(bbm?Math.round(v*s.bb):nb(v));renderStatus();if(ui.tab==='icm'&&!ui.sheet)scheduleIcm()}
   else if(t.id==='bpCm'){ui.bp.cm=t.value}
+  else if(t.dataset.rtx){const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===t.dataset.rtx);if(r&&t.value.trim()){r.text=t.value.replace(/[ \t\n　]+$/,'');touchP(p);const h=t.closest('.rd')&&t.closest('.rd').querySelector('.rdx .t');if(h)h.innerHTML=hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')+cmH(r)}t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
   else if(t.dataset.rcm){const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===t.dataset.rcm);if(r){r.cm=t.value;touchP(p)}}
   else if(t.id==='tMemo'){const p=S.players[ui.pid];if(!p.memo||typeof p.memo!=='object')p.memo={};p.memo[TPRE[ui.rk]?ui.rk:'bet']=t.value;touchP(p);t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
   else if(t.id==='pName'||t.id==='pLook'||t.id==='pGist'||t.id==='pBase'){const p=S.players[ui.pid];p[{pName:'name',pLook:'look',pGist:'gist',pBase:'base'}[t.id]]=t.value;touchP(p)}
