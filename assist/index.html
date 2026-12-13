@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-12 20:43";
+window.MTT_BUILD="2026-12-13 11:50";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -680,6 +680,10 @@ button.rvi{width:100%;text-align:left;background:none;border:0;padding:0;color:i
 .btn.dz{background:transparent;border:1px solid var(--line);color:var(--bad,#b3261e);min-height:46px}
 #reTx{width:100%;min-height:88px;font-size:16px;line-height:1.6;resize:none}
 #reCat{width:100%;min-height:46px}
+/* custom tags: chip + remove */
+.ctg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ctg .chip{border-color:transparent}
+.ctg .del{min-width:40px;min-height:40px;display:grid;place-items:center}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -803,7 +807,7 @@ const TAGG=[
 // groups open by themselves when they hold a chosen tag; attr is the action attribute of the caller (player record or hand log)
 function tagPicker(sel,attr,custom,closed){
   const grp=(name,list,first)=>{const n=list.filter(t=>sel.includes(t)).length;return `<details class="tg" ${first||n?'open':''}><summary>${name}<span class="n num">${n||''}</span></summary><div class="seg">${list.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" ${attr}="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></details>`};
-  return `<div class="tgs">${TAGG.map((g,i)=>grp(g[0],g[1],i===0&&!closed)).join('')}${custom&&custom.length?grp('自分で追加したタグ',custom,false):''}</div>`;
+  return `<div class="tgs">${TAGG.map((g,i)=>grp(g[0],g[1],i===0&&!closed)).join('')}${custom&&custom.length?(attr==='data-a'?`<details class="tg" open><summary>自分で追加したタグ<span class="n num">${custom.filter(t=>sel.includes(t)).length||''}</span></summary><div class="seg">${custom.map(t=>`<span class="ctg"><button class="chip ${sel.includes(t)?'on':''}" data-a="tag" data-t="${esc(t)}">${esc(t)}</button><button class="del" data-a="tagdel" data-t="${esc(t)}" aria-label="タグ「${esc(t)}」を削除">✕</button></span>`).join('')}</div><div class="hint" style="padding:0 12px 10px">✕ を押すと、そのタグ自体を消せます。</div></details>`:grp('自分で追加したタグ',custom,false)):''}</div>`;
 }
 function tagCount(el){const d=el.closest('details');if(d)d.querySelector('.n').textContent=d.querySelectorAll('.chip.on').length||''}
 const CNT=['オープン','リンプ','コール','3bet','3betに降り','CB','チェックレイズ','SD到達'],PRE=['オープン','リンプ','コール','3bet'];
@@ -1092,7 +1096,7 @@ function playerHTML(){
   <details class="why" ${p.base?'open':''}><summary>普段の様子（テルを読むときの基準）</summary><input id="pBase" value="${esc(p.base||'')}" placeholder="例：いつもよくしゃべる。動きが多い" autocomplete="off" aria-label="普段の様子"></details>
   <div class="lab">頻度カウンター（タップで＋1）</div>
   <div class="cnts edit">${cntCell(p,'_seen',true)}${CNT.map(k=>cntCell(p,k,true)).join('')}</div>
-  <div class="lab">タイプ・傾向タグ（分類をタップで開く）</div>${tagPicker(p.tags,'data-a',S.tags.filter(t=>!TAGS.includes(t)))}
+  <div class="lab">タイプ・傾向タグ（分類をタップで開く）</div>${tagPicker(p.tags,'data-a',[...new Set([...S.tags,...p.tags])].filter(t=>!TAGS.includes(t)))}
   <div class="qnote" style="margin-top:8px"><input id="newTag" placeholder="タグを自分で追加" autocomplete="off" aria-label="新しいタグ"><button class="btn" data-a="tagadd" style="flex:none">追加</button></div>
   <div class="lab">ショーダウンで見たハンド</div>
   <div class="row" style="align-items:flex-start"><div class="cards" style="flex:none"><button data-a="hcard" data-i="0" aria-label="カード1">${pc(hd.cards[0])}</button><button data-a="hcard" data-i="1" aria-label="カード2">${pc(hd.cards[1])}</button></div><select id="hPos" aria-label="ポジション" style="flex:0 0 96px"><option value="">位置</option>${POS[9].map(x=>`<option ${hd.pos===x?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -1487,6 +1491,7 @@ document.addEventListener('click',async e=>{
     case 'unseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save()}closeSheet();toast('席を空席にしました。記録は名簿に残っています');break}
     case 'pdel':{if(!await ask('このプレイヤーの記録をすべて削除しますか？元に戻せません。','削除'))break;const i=seatOf(ui.pid);if(i>0)s.seats[i]={pid:null,stack:null};delete S.players[ui.pid];if(ui.sel===i)ui.sel=null;save();closeSheet();break}
     case 'tag':{const p=S.players[ui.pid],t=d.t;p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
+    case 'tagdel':{const t=d.t,n=Object.values(S.players).filter(q=>q.tags.includes(t)).length;if(!await ask('タグ「'+t+'」を消しますか？'+(n?n+'人のプレイヤーから外れます。':'')+'元に戻せません。','消す'))break;S.tags=S.tags.filter(x=>x!==t);for(const q of Object.values(S.players))q.tags=q.tags.filter(x=>x!==t);save();const sh=$('sheet'),y=sh?sh.scrollTop:0;renderSheet();if(sh)sh.scrollTop=y;toast('タグ「'+t+'」を消しました');break}
     case 'tagadd':{const t=$('newTag').value.trim();if(!t)break;if(!TAGS.includes(t)&&!S.tags.includes(t))S.tags.push(t);const p=S.players[ui.pid];if(!p.tags.includes(t))p.tags.push(t);touchP(p);renderSheet();break}
     case 'cinc':case 'cdec':{const p=curP();if(!p)break;const k=d.k,dv=a==='cinc'?1:-1;if(k==='_seen')p.seen=Math.max(0,(p.seen||0)+dv);else p.cnt[k]=Math.max(0,(p.cnt[k]||0)+dv);touchP(p);refresh();break}
     case 'qadd':{const p=curP(),i=$('qn'),t=i?i.value.trim():'';if(!p||!t){if(i)i.focus();break}const c=TCN[ui.rk]?ui.rk:'pre',q=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(c,t));touchP(p);render();toast(q?'同じ記録の回数を増やしました':TCL(c)+'に追加しました');break}
