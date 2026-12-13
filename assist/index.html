@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-13 13:44";
+window.MTT_BUILD="2026-12-13 14:20";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -402,6 +402,37 @@ body.editing .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .hl button.sthead{width:100%;min-height:42px;padding:4px 0;text-align:left;background:none;border:0;color:inherit;font-family:inherit}
 .hl .sthead .rw{flex:none;letter-spacing:0;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--raise);color:var(--ink)}
 .hl .sthead .pt+.rw{margin-left:0}
+/* tap a logged action to fix it in place */
+.hl button.ln{width:100%;min-height:44px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);color:inherit;font:inherit;font-size:13px;padding:5px 0;cursor:pointer}
+.hl button.ln.f{color:var(--muted)}
+.hl button.ln>span:first-child{flex:1;min-width:0}
+.hl .ln .fx{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.hl button.ln.op{border-bottom-color:transparent}
+.hl button.ln.op .fx{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hl .aed{margin:0 0 8px;padding:10px;border:2px solid var(--ink);border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.hl .aedh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.hl .aedh .mini{min-width:44px;min-height:44px}
+.hl .aedp{display:flex;flex-wrap:wrap;gap:6px}
+.hl .aedp .chip{min-height:44px}
+.hl .aedb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.hl .aedb .act{min-height:52px}
+.hl .aedb .act.on{outline:3px solid var(--ink);outline-offset:1px}
+.hl .aeda{display:flex;flex-direction:column;gap:4px}
+.hl .aeda .lb{font-size:12px;font-weight:700}
+.hl .aedr{display:flex;gap:6px}
+.hl .aedr input{flex:1;min-width:0;min-height:48px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--raise);color:var(--ink)}
+.hl .aedr .btn{flex:none;min-height:48px;padding:0 12px;white-space:nowrap}
+.hl .aedn{font-size:12px;color:var(--muted)}
+.hl .held{margin-top:14px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.hl .held .hh{display:flex;flex-direction:column;gap:2px;font-size:12.5px;margin-bottom:6px}
+.hl .held .hh span{color:var(--muted)}
+.hl .held .hst{font-size:11px;font-weight:800;letter-spacing:.1em;margin:8px 0 2px;color:var(--muted)}
+.hl .held .ln{color:var(--muted)}
+.hl .held .hb{display:flex;gap:6px;margin-top:10px}
+.hl .held .hb .btn{flex:1;min-height:44px}
+.hl .aedb .act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;padding:4px 6px;cursor:pointer}
+.hl .aedb .act small{font-size:11.5px;font-weight:700;opacity:.85}
+.hl .aedb .act.on{background:var(--ink);border-color:var(--ink);color:var(--bg);outline:0}
 /* ---- legibility and touch pass: no text under 11px, controls at least 40px high (44px for the main ones),
         sheets keep their close button in reach, buttons may wrap instead of clipping ---- */
 :root{--faint:#8b8d95}
@@ -1769,7 +1800,7 @@ const HL=(()=>{
     out.forEach(o=>o.to=Math.max(unit,Math.round(o.to/unit)*unit));
     return out.filter(o=>o.to<max&&o.to>z.high);
   }
-  function push(a){if(u.redo&&h.street>u.redo.k)u.redo=null;h.actions.push({s:h.street,...a});h.stub=false;u.custom=false;u.customAll=false;touch();rr()}
+  function push(a){h.actions.push({s:h.street,...a});h.stub=false;u.custom=false;u.customAll=false;u.ed=null;const m=autoHold();touch();rr();if(m)toast(m)}
   function doFold(){const z=calc();if(z.next)push({p:z.next,t:'F'})}
   function doCheckCall(){
     const z=calc(),p=z.next;if(!p)return;const cur=z.s[p],rem=remOf(z,p);
@@ -1792,16 +1823,49 @@ const HL=(()=>{
   function foldTo(target){let z=calc(),g=0;while(z.next&&z.next!==target&&g++<12){h.actions.push({s:h.street,p:z.next,t:'F'});z=calc()}h.stub=false;touch();rr()}
   function foldCount(target){const z=calc();if(!z.next||!z.pending.includes(target)||z.next===target)return 0;const o=order(z.street);let i=o.indexOf(z.next),c=0;while(o[i%o.length]!==target&&c<12){if(z.pending.includes(o[i%o.length]))c++;i++}return c}
   const STJ=['プリフロップ','フロップ','ターン','リバー'];
-  function replay(tail){const out=[];let st=h.street;
-    for(const a of tail){let z=calc(h.actions.concat(out),st);while(st<a.s){if(!z.canAdvance)return null;st++;z=calc(h.actions.concat(out),st)}
-      if(z.next!==a.p)return null;const need=Math.max(0,z.high-z.s[a.p]),rem=remOf(z,a.p),b={...a};
-      if(a.t==='X'){if(need>0)return null}
-      else if(a.t==='C'){if(need<=0)return null;b.to=z.s[a.p]+(rem!=null?Math.min(need,rem):need)}
-      else if(a.t==='B'||a.t==='R'){if(!(a.to>z.high)||(rem!=null&&a.to-z.s[a.p]>rem))return null;b.t=z.high>0?'R':'B'}
+  // keep as much of `tail` as still makes sense after `base`; never guesses a different action
+  function fit(base,st,tail){const out=[];let k=0;
+    for(;k<tail.length;k++){const a=tail[k];let z=calc(base.concat(out),st);
+      if(z.fold[a.p]||z.allin[a.p])continue;
+      let bad=false;while(st<a.s){if(!z.canAdvance){bad=true;break}st++;z=calc(base.concat(out),st)}
+      if(bad||z.next!==a.p)break;
+      const need=Math.max(0,z.high-z.s[a.p]),rem=remOf(z,a.p),b={...a};
+      if(a.t==='X'){if(need>0)break}
+      else if(a.t==='C'){if(need<=0)break;const c=rem!=null?Math.min(need,rem):need;b.to=z.s[a.p]+c;b.ai=rem!=null&&c>=rem}
+      else if(a.t==='B'||a.t==='R'){if(!(a.to>z.high))break;if(rem!=null&&a.to-z.s[a.p]>=rem){b.to=z.s[a.p]+rem;b.ai=true;if(!(b.to>z.high))break}b.t=z.high>0?'R':'B'}
       out.push(b)}
-    return {acts:out,street:st}}
-  function redoOffer(z){const r=u.redo;if(!r||r.id!==h.id||h.street!==r.k||z.next||!z.canAdvance)return null;const tail=r.acts.filter(a=>a.s>r.k);return tail.length?replay(tail):null}
-  function undo(){const last=h.actions[h.actions.length-1];if(h.street>(last?last.s:0))h.street--;else if(last)h.actions.pop();else return;u.custom=false;touch();rr()}
+    return {acts:out,st,rest:tail.slice(k)}}
+  const hold=()=>u.redo&&u.redo.id===h.id?u.redo:null;
+  // when the street being re-entered closes, put the later streets back by themselves
+  function autoHold(){const r=hold();if(!r||r.done||h.street!==r.k)return '';const z=calc();if(z.next)return '';
+    if(!r.acts.length||!z.canAdvance){const lost=r.acts.length;if(lost){r.done=true;return 'ここでハンドが終わるため、前の'+STJ[r.k+1]+'以降は戻していません'}u.redo=null;return ''}
+    const f=fit(h.actions,h.street,r.acts);
+    if(f.acts.length){h.actions.push(...f.acts);h.street=f.st}
+    if(!f.rest.length){let st=h.street;while(st<r.snap.street&&calc(h.actions,st).canAdvance)st++;h.street=st;u.redo=null;return '前に入力した'+STJ[r.k+1]+'以降をそのまま戻しました'}
+    r.done=true;r.ref=f.rest;r.acts=[];return f.acts.length?'合うところまで戻しました。残り'+f.rest.length+'件は下に残しています':'前の'+STJ[r.k+1]+'以降は状況が変わったため、下に残しています'}
+  function mkAct(z,p,t,to){const cur=z.s[p],need=Math.max(0,z.high-cur),rem=remOf(z,p);
+    if(t==='F')return {p,t:'F'};
+    if(t==='X'){if(need<=0)return {p,t:'X'};if(rem!=null&&need>=rem)return {p,t:'C',to:cur+rem,ai:true};return {p,t:'C',to:z.high}}
+    if(t==='AI'){if(rem==null)return 'スタックを入れるとAll-inにできます';const x=cur+rem;return {p,t:x>z.high?(z.high>0?'R':'B'):'C',to:x,ai:true}}
+    to=Math.round(to);let ai=false;if(!(to>0))return '金額を入力してください';
+    if(rem!=null&&to-cur>=rem){to=cur+rem;ai=true}
+    if(to<=z.high){if(ai)return {p,t:'C',to,ai:true};return '現在のベット '+hfb(z.high)+' より大きい額にしてください'}
+    return {p,t:z.high>0?'R':'B',to,ai}}
+  const edZ=i=>calc(h.actions.slice(0,i),h.actions[i].s);
+  async function applyEdit(i,t,to){const old=h.actions.slice(),oldSt=h.street,a=old[i];if(!a)return;
+    const na=mkAct(edZ(i),a.p,t,to);if(typeof na==='string')return toast(na);
+    const head=old.slice(0,i).concat([{s:a.s,...na}]),f=fit(head,a.s,old.slice(i+1)),acts=head.concat(f.acts);let st=f.st;
+    if(!f.rest.length){while(st<oldSt&&calc(acts,st).canAdvance)st++;h.actions=acts;h.street=st;u.ed=null;touch();rr();return toast('直しました。ほかの入力はそのままです')}
+    const z=calc(acts,st),over=!z.next&&!z.canAdvance,same=f.rest.filter(x=>x.s===st).length,later=f.rest.filter(x=>x.s>st);
+    let msg;
+    if(over)msg='この直しだと、ハンドがここで終わります。後ろの'+f.rest.length+'件は使えなくなります。';
+    else if(!z.next){const f2=fit(acts,st,later),lost=same+f2.rest.length;msg='この直しで合わなくなる'+lost+'件だけ外します。ほかの入力はそのまま残します。'}
+    else msg='この直しだと、'+STJ[st]+'の続きを入れ直す必要があります'+(same?'（'+same+'件）':'')+'。'+(later.length?STJ[st+1]+'以降の'+later.length+'件は消さずに残し、入れ終えたら自動で戻します。':'');
+    if(!await ask(msg,'直す'))return;
+    h.actions=acts;h.street=st;u.ed=null;u.custom=false;
+    u.redo={id:h.id,k:st,acts:over?[]:later,ref:f.rest,snap:{actions:old,street:oldSt},done:over};
+    const m=autoHold();touch();rr();toast(m||'直しました')}
+  function undo(){const last=h.actions[h.actions.length-1];if(h.street>(last?last.s:0))h.street--;else if(last)h.actions.pop();else return;u.custom=false;u.ed=null;touch();rr()}
   function nextStreet(){
     const z=calc();if(!z.canAdvance)return;h.street++;touch();rr();
     const refs=boardRefs(h.street===1?0:h.street+1);if(refs.some(r=>!getRef(r)))openPicker(ST[h.street]+' のカード',refs);
@@ -1867,29 +1931,47 @@ const HL=(()=>{
       el.innerHTML=html;
     }else if(z.canAdvance){
       const run=z.live.filter(p=>!z.allin[p]).length<=1;
-      el.innerHTML=`<div class="who"><div class="t"><b>${ST[z.street]} 終了</b>Pot ${hfb(z.pot)} ・ ${z.live.length}人${run?' ・ オールイン':''}</div>${undoBtn}</div>${(()=>{const o=redoOffer(z);return o?`<button class="btn" data-hl="redo">前に入力した${STJ[u.redo.k+1]}以降（${o.acts.length}件）を戻す</button>`:''})()}<button class="btn pri" data-hl="next">${ST[z.street+1]} へ進む →</button>`;
+      el.innerHTML=`<div class="who"><div class="t"><b>${ST[z.street]} 終了</b>Pot ${hfb(z.pot)} ・ ${z.live.length}人${run?' ・ オールイン':''}</div>${undoBtn}</div><button class="btn pri" data-hl="next">${ST[z.street+1]} へ進む →</button>`;
     }else{
       const opp=z.live.length>1?z.live.filter(p=>p!==h.hero).map(p=>`<button class="mini blue" data-hl="shown" data-p="${p}">${esc(plab(p))} のカード</button>`).join(''):'';
       el.innerHTML=`<div class="who"><div class="t"><b>ハンド終了</b>Pot ${hfb(z.pot)}</div>${undoBtn}</div>${opp?`<div class="sizes">${opp}</div>`:''}<div class="seg" style="flex-wrap:nowrap">${Object.entries(RESULT).map(([k,v])=>`<button class="chip ${h.result===k?'on':''}" style="flex:1" data-hl="result" data-r="${k}">${v}</button>`).join('')}</div><div class="row"><button class="btn" data-hl="share">共有テキスト</button><button class="btn pri" data-hl="save">保存</button></div>`;
     }
   }
   function grow(t){t.style.height='auto';t.style.height=Math.max(40,t.scrollHeight+2)+'px'}
+  const ACTN={X:'Check',C:'Call',B:'Bet',R:'Raise'};
+  const lnTxt=(a,pot)=>a.t==='F'?['Fold','']:[a.ai?'All-in':ACTN[a.t],a.t==='X'?'':hfb(a.to)+(a.t==='B'&&pot>0?' ・ '+Math.round(a.to/pot*100)+'%':'')];
+  function edHTML(){const e=u.ed;if(!e)return '';
+    const pick=e.g.length>1?`<div class="aedp" role="group" aria-label="直す人">${e.g.map(i=>`<button class="chip ${e.i===i?'on':''}" data-hl="aed-p" data-i="${i}">${pname(h.actions[i].p)}</button>`).join('')}</div>`:'';
+    if(e.i==null)return `<div class="aed"><div class="aedh"><span>だれのFoldを直しますか</span><button class="mini" data-hl="aed-x" aria-label="閉じる">×</button></div>${pick}</div>`;
+    const a=h.actions[e.i],z=edZ(e.i),p=a.p,cur=z.s[p],need=Math.max(0,z.high-cur),rem=remOf(z,p),call=rem!=null?Math.min(need,rem):need,verb=z.high>0?'Raise':'Bet',bbm=ui.unit==='bb';
+    const on=t=>a.t===t&&!a.ai?' on':'',amt=(a.t==='B'||a.t==='R')?(bbm?hnb(a.to):a.to):'';
+    return `<div class="aed"><div class="aedh"><span><b>${pname(p)}${p===h.hero?'（Hero）':''}</b> のアクションを選び直す</span><button class="mini" data-hl="aed-x" aria-label="閉じる">×</button></div>${pick}
+      <div class="aedb"><button class="act fold${on('F')}" data-hl="aed-set" data-t="F">Fold</button><button class="act call num${need?on('C'):on('X')}" data-hl="aed-set" data-t="X">${need?`Call<small>${hfb(call)}</small>`:'Check'}</button><button class="act ai num${a.ai?' on':''}" data-hl="aed-set" data-t="AI">All-in${rem!=null?`<small>${hfb(cur+rem)}</small>`:''}</button></div>
+      <label class="aeda"><span class="lb">${verb} の合計額（${bbm?'BB':'点'}）</span><span class="aedr"><input id="hl-aedv" class="num" type="number" inputmode="decimal" step="any" min="0" value="${amt}" placeholder="${bbm?'BB':'点'}"><button class="btn pri" data-hl="aed-amt">この額に直す</button></span></label>
+      <div class="aedn">ここだけ直します。後ろの入力は消しません。</div></div>`}
+  function holdHTML(){const r=hold();if(!r)return '';const ref=r.ref||[],by={};ref.forEach(a=>(by[a.s]=by[a.s]||[]).push(a));
+    const body=Object.keys(by).map(k=>`<div class="hst">${ST[k].toUpperCase()}</div>`+by[k].map(a=>{const t=lnTxt(a,0);return `<div class="ln"><span><b>${pname(a.p)}${a.p===h.hero?'（Hero）':''}</b> ${t[0]}</span><span class="amt num">${t[1]}</span></div>`}).join('')).join('');
+    const msg=!ref.length?STJ[r.k]+'を入れ直し中です。':r.done?'自動では戻せなかった前の入力です。見ながら入れ直せます。':r.acts.length?STJ[r.k]+'を入れ終えると、'+STJ[r.k+1]+'以降は自動で戻ります。':'見ながら入れ直せます。';
+    return `<div class="held" id="hl-held"><div class="hh"><b>前の入力${ref.length?'（消していません）':''}</b><span>${msg}</span></div>${body}<div class="hb"><button class="btn" data-hl="hold-undo">直す前に戻す</button>${r.done?'<button class="btn" data-hl="hold-x">この表示を閉じる</button>':''}</div></div>`}
   function renderLog(){
-    const zNow=calc();let html=`<h2>アクションと思考メモ<span>ストリートごとに記録</span></h2>`;
+    const zNow=calc();let html=`<h2>アクションと思考メモ<span>行を押すとその場で直せます</span></h2>`;
+    const e=u.ed;
     for(let i=0;i<=h.street;i++){
-      const acts=h.actions.filter(a=>a.s===i),z0=calc(h.actions.filter(a=>a.s<i),i),bd=i?h.board.slice(i===1?0:i+1,i+2):[];
+      const acts=h.actions.map((a,x)=>[a,x]).filter(v=>v[0].s===i),z0=calc(h.actions.filter(a=>a.s<i),i),bd=i?h.board.slice(i===1?0:i+1,i+2):[];
       const can=h.actions.some(a=>a.s>=i);
       html+=`<${can?`button data-hl="rew" data-s="${i}" aria-label="${STJ[i]}から入れ直す"`:'div'} class="sthead"><span>${ST[i].toUpperCase()}</span>${bd.some(Boolean)?`<span class="bd">${bd.map(c=>pc(c,'sm')).join('')}</span>`:''}<span class="pt num">開始Pot ${hfb(z0.pot)}</span>${can?'<span class="rw">入れ直す</span>':''}</${can?'button':'div'}>`;
-      let run=[];const flush=()=>{if(run.length){html+=`<div class="ln f"><span>${run.length>2?pname(run[0])+' 〜 '+pname(run[run.length-1])+'（'+run.length+'人）':run.map(pname).join('、')} Fold</span></div>`;run=[]}};
-      for(const a of acts){
-        if(a.t==='F'&&a.p!==h.hero){run.push(a.p);continue}flush();
-        const who=`<b>${pname(a.p)}${a.p===h.hero?'（Hero）':''}</b>`;
-        html+=a.t==='F'?`<div class="ln"><span>${who} Fold</span></div>`:`<div class="ln"><span>${who} ${a.ai?'All-in':{X:'Check',C:'Call',B:'Bet',R:'Raise'}[a.t]}</span><span class="amt num">${a.t==='X'?'':hfb(a.to)}${a.t==='B'&&z0.pot>0?' ・ '+Math.round(a.to/z0.pot*100)+'%':''}</span></div>`;
+      let run=[];const flush=()=>{if(run.length){const ids=run.map(v=>v[1]),ps=run.map(v=>v[0].p),op=e&&ids.includes(e.g[0]);
+        html+=`<button class="ln f${op?' op':''}" data-hl="aed" data-i="${ids.join(',')}" aria-expanded="${op?'true':'false'}"><span>${ps.length>2?pname(ps[0])+' 〜 '+pname(ps[ps.length-1])+'（'+ps.length+'人）':ps.map(pname).join('、')} Fold</span><span class="fx">直す</span></button>`+(op?edHTML():'');run=[]}};
+      for(const [a,x] of acts){
+        if(a.t==='F'&&a.p!==h.hero){run.push([a,x]);continue}flush();
+        const t=lnTxt(a,z0.pot),op=e&&e.g[0]===x;
+        html+=`<button class="ln${op?' op':''}" data-hl="aed" data-i="${x}" aria-expanded="${op?'true':'false'}"><span><b>${pname(a.p)}${a.p===h.hero?'（Hero）':''}</b> ${t[0]}</span><span class="amt num">${t[1]}</span><span class="fx">直す</span></button>`+(op?edHTML():'');
       }
       flush();
       if(!acts.length&&i===h.street&&zNow.next)html+=`<div class="empty-log">下のボタンでアクションを入力</div>`;
       html+=`<textarea class="note" rows="1" data-note="${i}" placeholder="${ST[i]} の思考メモ（レンジ・サイズの理由など）" aria-label="${ST[i]} の思考メモ">${esc(h.notes[i])}</textarea>`;
     }
+    html+=holdHTML();
     E('log').innerHTML=html;document.querySelectorAll('#hl-log textarea').forEach(grow);
   }
   const own=p=>{const v=h.profiles[p];return v?[...(v.tags||[]),v.note].filter(Boolean).join(' / '):''};
@@ -2024,7 +2106,7 @@ const HL=(()=>{
     }
     toast('保存しました');rr();renderSum();
   }
-  function start(x){h=x;dirty=false;u.view='edit';u.custom=false;u.redo=null;LS.set('assist.hdraft',{h,dirty});const r=E('rec');if(r)r.dataset.id='';render();$('main').scrollTop=0}
+  function start(x){h=x;dirty=false;u.view='edit';u.custom=false;u.redo=null;u.ed=null;LS.set('assist.hdraft',{h,dirty});const r=E('rec');if(r)r.dataset.id='';render();$('main').scrollTop=0}
   async function guardLeave(msg){return !(h&&dirty&&h.actions.length)||await ask(msg,'進む')}
   async function guardReset(){if(!h.actions.length)return true;if(!await ask('入力済みのアクションをリセットして変更しますか？','リセットして変更'))return false;h.actions=[];h.street=0;return true}
   function setStack(p,v){if(v==null||!(v>=0))delete h.stacks[p];else h.stacks[p]=Math.round(v);touch()}
@@ -2067,9 +2149,16 @@ const HL=(()=>{
       case 'unit':{const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.hsp&&ae.blur)ae.blur()}{const v=amtVal();if(ui.unit===d.u)break;ui.unit=d.u;LS.set('assist.unit',ui.unit);rr();const i=E('amt');if(i){if(v!=null){i.value=ui.unit==='bb'?hnb(v):Math.round(v);amtHint()}i.focus()}break}
       case 'undo':undo();break;
       case 'rew':{const k=+d.s,rm=h.actions.filter(a=>a.s>=k);if(!rm.length)break;
-        if(!await ask(STJ[k]+'の最初に戻して入れ直しますか？'+STJ[k]+(k<3&&rm.some(a=>a.s>k)?'以降':'')+'のアクション'+rm.length+'件を消します。カードとメモは残ります。','入れ直す'))break;
-        u.redo={id:h.id,k,acts:rm};h.actions=h.actions.filter(a=>a.s<k);h.street=k;u.custom=false;touch();rr();toast(STJ[k]+'から入れ直せます');break}
-      case 'redo':{const o=redoOffer(calc());if(o){h.actions.push(...o.acts);h.street=o.street;u.redo=null;touch();rr();toast('前の入力を戻しました')}break}
+        u.redo={id:h.id,k,acts:rm.filter(a=>a.s>k),ref:rm,snap:{actions:h.actions.slice(),street:h.street},done:false};
+        h.actions=h.actions.filter(a=>a.s<k);h.street=k;u.custom=false;u.ed=null;touch();rr();
+        toast(STJ[k]+'を入れ直せます。前の入力は消していません');{const x=E('held');if(x&&x.scrollIntoView)x.scrollIntoView({block:'nearest'})}break}
+      case 'hold-undo':{const r=hold();if(r){h.actions=r.snap.actions.slice();h.street=r.snap.street;u.redo=null;u.ed=null;u.custom=false;touch();rr();toast('直す前の状態に戻しました')}break}
+      case 'hold-x':u.redo=null;renderLog();break;
+      case 'aed':{const g=d.i.split(',').map(Number);if(u.ed&&u.ed.g[0]===g[0]){u.ed=null}else u.ed={g,i:g.length===1?g[0]:null};renderLog();break}
+      case 'aed-p':if(u.ed){u.ed.i=+d.i;renderLog()}break;
+      case 'aed-x':u.ed=null;renderLog();break;
+      case 'aed-set':if(u.ed&&u.ed.i!=null)await applyEdit(u.ed.i,d.t);break;
+      case 'aed-amt':if(u.ed&&u.ed.i!=null){const v=parseFloat(E('aedv')?.value);if(!isFinite(v)){toast('金額を入力してください');break}await applyEdit(u.ed.i,'A',ui.unit==='bb'?v*h.bb:v)}break;
       case 'next':nextStreet();break;
       case 'fold-hero':foldTo(h.hero);break;
       case 'fold-to':{const p=u.seat;closeS();foldTo(p);break}
@@ -2113,7 +2202,7 @@ const HL=(()=>{
     if(key==='bb'){const old=h.bb;if(h.sb===Math.round(old/2))h.sb=Math.round(v/2);if(h.ante===old)h.ante=v}
     h[key]=v;touch();keep();renderS();
   });
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hl-amt'){e.preventDefault();document.querySelector('[data-hl="amt-ok"]').click()}if(e.key==='Escape'&&u.sheet)closeS()});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hl-amt'){e.preventDefault();document.querySelector('[data-hl="amt-ok"]').click()}if(e.key==='Enter'&&e.target.id==='hl-aedv'){e.preventDefault();document.querySelector('[data-hl="aed-amt"]').click()}if(e.key==='Escape'&&u.sheet)closeS()});
   return {sesChanged(){const c=LS.get('assist.hctx',null);if(c)LS.set('assist.hctx',{n:c.n})},render:rr,editing:()=>u.view==='edit'&&!!h,bookmark,count:()=>hands.length,imported,all:()=>hands,
     restore(a){hands=a.map(norm);store();h=null;dirty=false;u.view='list';LS.set('assist.hdraft',null)},
     withPlayer:pid=>hands.filter(x=>Object.values(x.pids||{}).includes(pid)),
