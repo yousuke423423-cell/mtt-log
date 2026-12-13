@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-13 11:50";
+window.MTT_BUILD="2026-12-13 13:44";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -388,6 +388,20 @@ body.editing .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 @keyframes hlpulse{50%{box-shadow:0 0 0 2px var(--ink),0 0 0 9px transparent}}
 @media (max-width:359px){.hl .seat{width:54px}.pc.md{width:28px;height:40px}}
 @media (min-width:520px){.hl .table{height:380px}}
+
+/* stacks: one small input per player */
+.hl .stu{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.hl .stg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hl .stc{display:grid;grid-template-columns:58px 1fr;gap:6px;align-items:center;min-width:0}
+.hl .stc .lb{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--ink);min-width:0}
+.hl .stc .lb small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl .stc input{width:100%;min-width:0;min-height:44px}
+.hl .stc.fold .lb{color:var(--muted)}
+.hl .stc.hero{grid-column:1/-1;grid-template-columns:58px 1fr}
+/* street header doubles as "re-enter from here" */
+.hl button.sthead{width:100%;min-height:42px;padding:4px 0;text-align:left;background:none;border:0;color:inherit;font-family:inherit}
+.hl .sthead .rw{flex:none;letter-spacing:0;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--raise);color:var(--ink)}
+.hl .sthead .pt+.rw{margin-left:0}
 /* ---- legibility and touch pass: no text under 11px, controls at least 40px high (44px for the main ones),
         sheets keep their close button in reach, buttons may wrap instead of clipping ---- */
 :root{--faint:#8b8d95}
@@ -1008,7 +1022,7 @@ function handHTML(x,del){return `<div class="nt"><div class="m num">${tm(x.t)}${
 const stIcon=st=>`<span class="sti ${st==='obs'?'':st}" title="${RST[st][0]}">${RST[st][1]}</span>`;
 function liveReads(p){const o={ok:0,obs:1};return p.reads.filter(r=>r.st!=='no').sort((a,b)=>o[a.st]-o[b.st])}
 function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);let box=0;
-  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y));return a.length?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${a.map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<button class="rvi ${r.st}" data-a="redit" data-pid="${p.id}" data-id="${r.id}" aria-label="この記録を直す">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</button>`}).join('')}</div></div>`:''}).join('');
+  const g=TORD.map(c=>{const a=L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y));return a.length?`<div class="rvg"><div class="rvc">${TCN[c]}</div><div class="rvl">${a.map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<button class="rvi ${r.st}" data-a="rfix" data-pid="${p.id}" data-id="${r.id}" aria-label="この記録を直す">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</button>`}).join('')}</div></div>`:''}).join('');
   if(!g&&!p.base&&!quick)return '';
   return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}${g?'<div class="rvh">記録をタップすると、文字を直せます。</div>':''}${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}${quick?`<button class="btn ghost rvq" data-a="tellq" data-pid="${p.id}">書き足す・答え合わせ</button>`:''}</div>`}
 function readsBox(p){const c=TCN[ui.rk]?ui.rk:'pre',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,P=TPRE[c]||[],gl=P.flatMap(([,a])=>a.filter(x=>x[1])),mine=p.reads.filter(r=>rcat(r)===c).sort((x,y)=>o[x.st]-o[y.st]);
@@ -1114,7 +1128,7 @@ function playerHTML(){
 }
 function sumHTML(){const p=S.players[ui.pid];if(!p)return shead('まとめ');
   const i=seatOf(p.id),pos=i>0?positions()[i]:'',L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(r)?0:1);let box=0;
-  const rows=c=>L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)).map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<button class="rvi ${r.st}" data-a="redit" data-pid="${p.id}" data-id="${r.id}" aria-label="この記録を直す">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</button>`}).join('');
+  const rows=c=>L.filter(r=>rcat(r)===c).sort((x,y)=>rank(x)-rank(y)).map(r=>{if(r.kind!=='leak'&&mkOf(r)[1]!=='n')box=1;return `<button class="rvi ${r.st}" data-a="rfix" data-pid="${p.id}" data-id="${r.id}" aria-label="この記録を直す">${mkH(r)}<span class="t">${patH(r)||hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')}${cmH(r)}</span>${rcH(r)}</button>`}).join('');
   const sec=(t,h)=>h?`<section class="sm"><h4>${t}</h4>${h}</section>`:'';
   const tg=TAGG.map(([g,l])=>{const a=l.filter(t=>p.tags.includes(t));return a.length?`<div class="smt"><span>${g}</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''}).join('')+(()=>{const a=p.tags.filter(t=>!TAGS.includes(t));return a.length?`<div class="smt"><span>自分のタグ</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''})();
   const tl=['time','phys','verb'].map(c=>{const h=rows(c);return h?`<div class="smsub">${TCL(c)}</div>${h}`:''}).join('');
@@ -1478,7 +1492,7 @@ document.addEventListener('click',async e=>{
     case 'detail':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');break;
     case 'reseat':case 'preseat':{if(d.pid)ui.pid=d.pid;const i=seatOf(ui.pid);if(i>0){ui.seat=i;ui.aq='';openSheet('assign')}break}
     case 'pmove':ui.pid=d.pid;openSheet('move');break;
-    case 'redit':ui.rback=ui.sheet==='sum'?'sum':'';ui.pid=d.pid;ui.rid=d.id;openSheet('redit');break;
+    case 'rfix':ui.rback=ui.sheet==='sum'?'sum':'';ui.pid=d.pid;ui.rid=d.id;openSheet('redit');break;
     case 'resave':{const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===ui.rid);if(!r){closeSheet();break}const tx=$('reTx'),cm=$('reCm'),ct=$('reCat');
       if(tx){const v=tx.value.replace(/[ \t\n　]+$/,'');if(!v.trim()){toast('内容が空です。消すときは「削除」を押します');tx.focus();break}r.text=v}
       if(cm)r.cm=cm.value.trim();if(ct&&TCN[ct.value])r.cat=ct.value;touchP(p);reBack();toast('直しました');break}
@@ -1755,7 +1769,7 @@ const HL=(()=>{
     out.forEach(o=>o.to=Math.max(unit,Math.round(o.to/unit)*unit));
     return out.filter(o=>o.to<max&&o.to>z.high);
   }
-  function push(a){h.actions.push({s:h.street,...a});h.stub=false;u.custom=false;u.customAll=false;touch();rr()}
+  function push(a){if(u.redo&&h.street>u.redo.k)u.redo=null;h.actions.push({s:h.street,...a});h.stub=false;u.custom=false;u.customAll=false;touch();rr()}
   function doFold(){const z=calc();if(z.next)push({p:z.next,t:'F'})}
   function doCheckCall(){
     const z=calc(),p=z.next;if(!p)return;const cur=z.s[p],rem=remOf(z,p);
@@ -1777,6 +1791,16 @@ const HL=(()=>{
   }
   function foldTo(target){let z=calc(),g=0;while(z.next&&z.next!==target&&g++<12){h.actions.push({s:h.street,p:z.next,t:'F'});z=calc()}h.stub=false;touch();rr()}
   function foldCount(target){const z=calc();if(!z.next||!z.pending.includes(target)||z.next===target)return 0;const o=order(z.street);let i=o.indexOf(z.next),c=0;while(o[i%o.length]!==target&&c<12){if(z.pending.includes(o[i%o.length]))c++;i++}return c}
+  const STJ=['プリフロップ','フロップ','ターン','リバー'];
+  function replay(tail){const out=[];let st=h.street;
+    for(const a of tail){let z=calc(h.actions.concat(out),st);while(st<a.s){if(!z.canAdvance)return null;st++;z=calc(h.actions.concat(out),st)}
+      if(z.next!==a.p)return null;const need=Math.max(0,z.high-z.s[a.p]),rem=remOf(z,a.p),b={...a};
+      if(a.t==='X'){if(need>0)return null}
+      else if(a.t==='C'){if(need<=0)return null;b.to=z.s[a.p]+(rem!=null?Math.min(need,rem):need)}
+      else if(a.t==='B'||a.t==='R'){if(!(a.to>z.high)||(rem!=null&&a.to-z.s[a.p]>rem))return null;b.t=z.high>0?'R':'B'}
+      out.push(b)}
+    return {acts:out,street:st}}
+  function redoOffer(z){const r=u.redo;if(!r||r.id!==h.id||h.street!==r.k||z.next||!z.canAdvance)return null;const tail=r.acts.filter(a=>a.s>r.k);return tail.length?replay(tail):null}
   function undo(){const last=h.actions[h.actions.length-1];if(h.street>(last?last.s:0))h.street--;else if(last)h.actions.pop();else return;u.custom=false;touch();rr()}
   function nextStreet(){
     const z=calc();if(!z.canAdvance)return;h.street++;touch();rr();
@@ -1796,7 +1820,7 @@ const HL=(()=>{
     E('ttl').innerHTML=`<b>${hands.some(x=>x.id===h.id)?'ハンドを編集':'新しいハンド'}</b>`;
     E('strip').innerHTML=`<span class="main"><span class="t1 num">${h.n}人・${fc(h.sb)}/${fc(h.bb)}・${anteText()}</span><span class="t2">${esc([h.name||'大会名なし',h.level].filter(Boolean).join(' ・ '))} ・ Hero ${pname(h.hero)}${hs!=null?' '+hfb(hs):''}</span></span><span class="edit">変更</span>`;
     renderTable(z);renderDock(z);renderLog();
-    if(E('stk').contains(document.activeElement))updRem(z);else renderStk(z);
+    {const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&E('stk').contains(ae))updRem(z);else renderStk(z)}
     if(!E('sum').contains(document.activeElement))renderSum();
   }
   function seatXY(p){const ps=P(),j=(ps.indexOf(p)-ps.indexOf(h.hero)+ps.length)%ps.length,a=Math.PI/2+j*2*Math.PI/ps.length;return [50+41*Math.cos(a),50+41.5*Math.sin(a)]}
@@ -1819,9 +1843,9 @@ const HL=(()=>{
   }
   const plab=p=>pname(p)+(h.names[p]&&p!==h.hero?' '+h.names[p]:'');
   function renderStk(z=calc()){
-    const v=vilPos(),ps=P().filter(p=>p!==h.hero);
-    const row=(k,p,lab)=>{const st=h.stacks[p];return `<div class="stkrow">${lab}<label class="inl"><input class="num" type="number" inputmode="numeric" min="0" data-hstk="${k}" data-u="chips" value="${st??''}" placeholder="点数" aria-label="${pname(p)} のスタック（点数）"><span>点</span></label><label class="inl"><input class="num" type="number" inputmode="decimal" min="0" step="any" data-hstk="${k}" data-u="bb" value="${st!=null&&h.bb?hnb(st):''}" placeholder="BB" aria-label="${pname(p)} のスタック（BB）"><span>BB</span></label></div><div class="rem num" id="hl-rem-${k}"></div>`};
-    E('stk').innerHTML=`<h2>スタック<span>ハンド開始時 ・ 点数かBBで入力</span></h2>`+row('hero',h.hero,`<span class="who2">Hero<small>${pname(h.hero)}</small></span>`)+row('vil',v,`<select id="hl-kVil" aria-label="相手のポジション">${ps.map(p=>`<option value="${p}" ${p===v?'selected':''}>${esc(plab(p))}</option>`).join('')}</select>`)+`<div class="stkfoot num" id="hl-stkfoot"></div>`;
+    const bbm=ui.unit==='bb',ps=[h.hero,...P().filter(p=>p!==h.hero)];
+    const cell=p=>{const st=h.stacks[p],hero=p===h.hero;return `<label class="stc ${hero?'hero':''} ${z.fold[p]?'fold':''}"><span class="lb">${hero?'Hero':pname(p)}<small>${hero?pname(p):esc(h.names[p]||'')}</small></span><input class="num" type="number" inputmode="decimal" min="0" step="any" data-hsp="${p}" ${hero?'data-hero="1"':''} value="${st==null?'':bbm?hnb(st):st}" placeholder="${bbm?'BB':'点'}" aria-label="${hero?'Hero':pname(p)} のスタック（${bbm?'BB':'点'}）"></label>`};
+    E('stk').innerHTML=`<h2>スタック<span>ハンド開始時</span></h2><div class="stu"><span>全員ここで入力できます。単位</span><div class="unit" role="group" aria-label="スタックの単位"><button data-hl="unit" data-u="bb" class="${bbm?'on':''}">BB</button><button data-hl="unit" data-u="chips" class="${bbm?'':'on'}">点</button></div></div><div class="stg">${ps.map(cell).join('')}</div><div class="stkfoot num" id="hl-stkfoot"></div>`;
     updRem(z);
   }
   function updRem(z=calc()){
@@ -1843,7 +1867,7 @@ const HL=(()=>{
       el.innerHTML=html;
     }else if(z.canAdvance){
       const run=z.live.filter(p=>!z.allin[p]).length<=1;
-      el.innerHTML=`<div class="who"><div class="t"><b>${ST[z.street]} 終了</b>Pot ${hfb(z.pot)} ・ ${z.live.length}人${run?' ・ オールイン':''}</div>${undoBtn}</div><button class="btn pri" data-hl="next">${ST[z.street+1]} へ進む →</button>`;
+      el.innerHTML=`<div class="who"><div class="t"><b>${ST[z.street]} 終了</b>Pot ${hfb(z.pot)} ・ ${z.live.length}人${run?' ・ オールイン':''}</div>${undoBtn}</div>${(()=>{const o=redoOffer(z);return o?`<button class="btn" data-hl="redo">前に入力した${STJ[u.redo.k+1]}以降（${o.acts.length}件）を戻す</button>`:''})()}<button class="btn pri" data-hl="next">${ST[z.street+1]} へ進む →</button>`;
     }else{
       const opp=z.live.length>1?z.live.filter(p=>p!==h.hero).map(p=>`<button class="mini blue" data-hl="shown" data-p="${p}">${esc(plab(p))} のカード</button>`).join(''):'';
       el.innerHTML=`<div class="who"><div class="t"><b>ハンド終了</b>Pot ${hfb(z.pot)}</div>${undoBtn}</div>${opp?`<div class="sizes">${opp}</div>`:''}<div class="seg" style="flex-wrap:nowrap">${Object.entries(RESULT).map(([k,v])=>`<button class="chip ${h.result===k?'on':''}" style="flex:1" data-hl="result" data-r="${k}">${v}</button>`).join('')}</div><div class="row"><button class="btn" data-hl="share">共有テキスト</button><button class="btn pri" data-hl="save">保存</button></div>`;
@@ -1854,7 +1878,8 @@ const HL=(()=>{
     const zNow=calc();let html=`<h2>アクションと思考メモ<span>ストリートごとに記録</span></h2>`;
     for(let i=0;i<=h.street;i++){
       const acts=h.actions.filter(a=>a.s===i),z0=calc(h.actions.filter(a=>a.s<i),i),bd=i?h.board.slice(i===1?0:i+1,i+2):[];
-      html+=`<div class="sthead"><span>${ST[i].toUpperCase()}</span>${bd.some(Boolean)?`<span class="bd">${bd.map(c=>pc(c,'sm')).join('')}</span>`:''}<span class="pt num">開始Pot ${hfb(z0.pot)}</span></div>`;
+      const can=h.actions.some(a=>a.s>=i);
+      html+=`<${can?`button data-hl="rew" data-s="${i}" aria-label="${STJ[i]}から入れ直す"`:'div'} class="sthead"><span>${ST[i].toUpperCase()}</span>${bd.some(Boolean)?`<span class="bd">${bd.map(c=>pc(c,'sm')).join('')}</span>`:''}<span class="pt num">開始Pot ${hfb(z0.pot)}</span>${can?'<span class="rw">入れ直す</span>':''}</${can?'button':'div'}>`;
       let run=[];const flush=()=>{if(run.length){html+=`<div class="ln f"><span>${run.length>2?pname(run[0])+' 〜 '+pname(run[run.length-1])+'（'+run.length+'人）':run.map(pname).join('、')} Fold</span></div>`;run=[]}};
       for(const a of acts){
         if(a.t==='F'&&a.p!==h.hero){run.push(a.p);continue}flush();
@@ -1999,7 +2024,7 @@ const HL=(()=>{
     }
     toast('保存しました');rr();renderSum();
   }
-  function start(x){h=x;dirty=false;u.view='edit';u.custom=false;LS.set('assist.hdraft',{h,dirty});const r=E('rec');if(r)r.dataset.id='';render();$('main').scrollTop=0}
+  function start(x){h=x;dirty=false;u.view='edit';u.custom=false;u.redo=null;LS.set('assist.hdraft',{h,dirty});const r=E('rec');if(r)r.dataset.id='';render();$('main').scrollTop=0}
   async function guardLeave(msg){return !(h&&dirty&&h.actions.length)||await ask(msg,'進む')}
   async function guardReset(){if(!h.actions.length)return true;if(!await ask('入力済みのアクションをリセットして変更しますか？','リセットして変更'))return false;h.actions=[];h.street=0;return true}
   function setStack(p,v){if(v==null||!(v>=0))delete h.stacks[p];else h.stacks[p]=Math.round(v);touch()}
@@ -2039,8 +2064,12 @@ const HL=(()=>{
       case 'custom':u.custom=true;u.customAll=false;renderDock();E('amt').focus();break;
       case 'amt-x':u.custom=false;u.customAll=false;renderDock();break;
       case 'amt-ok':{const v=amtVal();if(v==null)return toast('金額を入力してください');if(u.customAll){const z=calc(),p=z.next,to=Math.round(v);push({p,t:to>z.high?(z.high>0?'R':'B'):'C',to,ai:true})}else doBet(v);break}
-      case 'unit':{const v=amtVal();if(ui.unit===d.u)break;ui.unit=d.u;LS.set('assist.unit',ui.unit);rr();const i=E('amt');if(i){if(v!=null){i.value=ui.unit==='bb'?hnb(v):Math.round(v);amtHint()}i.focus()}break}
+      case 'unit':{const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.hsp&&ae.blur)ae.blur()}{const v=amtVal();if(ui.unit===d.u)break;ui.unit=d.u;LS.set('assist.unit',ui.unit);rr();const i=E('amt');if(i){if(v!=null){i.value=ui.unit==='bb'?hnb(v):Math.round(v);amtHint()}i.focus()}break}
       case 'undo':undo();break;
+      case 'rew':{const k=+d.s,rm=h.actions.filter(a=>a.s>=k);if(!rm.length)break;
+        if(!await ask(STJ[k]+'の最初に戻して入れ直しますか？'+STJ[k]+(k<3&&rm.some(a=>a.s>k)?'以降':'')+'のアクション'+rm.length+'件を消します。カードとメモは残ります。','入れ直す'))break;
+        u.redo={id:h.id,k,acts:rm};h.actions=h.actions.filter(a=>a.s<k);h.street=k;u.custom=false;touch();rr();toast(STJ[k]+'から入れ直せます');break}
+      case 'redo':{const o=redoOffer(calc());if(o){h.actions.push(...o.acts);h.street=o.street;u.redo=null;touch();rr();toast('前の入力を戻しました')}break}
       case 'next':nextStreet();break;
       case 'fold-hero':foldTo(h.hero);break;
       case 'fold-to':{const p=u.seat;closeS();foldTo(p);break}
@@ -2069,6 +2098,7 @@ const HL=(()=>{
     else if(t.id==='hl-pLeft'||t.id==='hl-pItm'||t.id==='hl-pEnt'){const v=parseInt(t.value,10);h.pay[{'hl-pLeft':'left','hl-pItm':'itm','hl-pEnt':'entries'}[t.id]]=v>0?v:null;touch();keep();E('paySum').textContent=payLines(h.pay).join('\n')}
     else if(t.id==='hl-sNote'){const pr=h.profiles[u.seat]=h.profiles[u.seat]||{tags:[],note:''};pr.note=t.value;touch()}
     else if(t.id==='hl-sStack'||t.id==='hl-sStackBb'){const bbm=t.id==='hl-sStackBb',v=parseFloat(t.value);setStack(u.seat,isFinite(v)?(bbm?v*h.bb:v):null);const o=E(bbm?'sStack':'sStackBb');if(o)o.value=isFinite(v)?(bbm?Math.round(v*h.bb):hnb(v)):''}
+    else if(t.dataset.hsp){const p=t.dataset.hsp,v=parseFloat(t.value);setStack(p,isFinite(v)?(ui.unit==='bb'?v*h.bb:v):null);const z=calc();renderTable(z);renderDock(z);renderLog();updRem(z)}
     else if(t.dataset.hstk){const k=t.dataset.hstk,p=k==='hero'?h.hero:vilPos(),v=parseFloat(t.value),bbm=t.dataset.u==='bb';if(k==='vil')h.vil=p;setStack(p,isFinite(v)?(bbm?v*h.bb:v):null);
       const o=document.querySelector(`[data-hstk="${k}"][data-u="${bbm?'chips':'bb'}"]`);if(o)o.value=isFinite(v)?(bbm?Math.round(v*h.bb):hnb(v)):'';const z=calc();renderTable(z);renderDock(z);renderLog();updRem(z)}
   });
