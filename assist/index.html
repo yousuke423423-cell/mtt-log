@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-14 11:14";
+window.MTT_BUILD="2026-12-14 21:09";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -448,6 +448,13 @@ body.editing .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 .hl .held .ln *{color:var(--muted)!important}
 .hl .held .hb{display:flex;gap:6px;margin-top:10px}
 .hl .held .hb .btn{flex:1;min-height:44px}
+/* Hero's position, picked on the hand screen */
+.hl .herow{display:flex;flex-direction:column;gap:4px}
+.hl .herow .lb{font-size:12px;font-weight:800}
+.hl .hseg{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+.hl .hseg button{position:relative;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;padding:0 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.hl .hseg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hl .hseg button i{font-style:normal;font-size:10px;font-weight:800}
 /* ---- legibility and touch pass: no text under 11px, controls at least 40px high (44px for the main ones),
         sheets keep their close button in reach, buttons may wrap instead of clipping ---- */
 :root{--faint:#8b8d95}
@@ -1890,18 +1897,21 @@ const HL=(()=>{
     if(u.view==='list'||!h){u.view='list';return renderList()}
     if(!E('rec')||E('rec').dataset.id!==h.id){
       el.innerHTML=`<div id="hl-rec" data-id="${h.id}" style="display:flex;flex-direction:column;gap:10px"><div class="bar"><button class="mini" data-hl="back">‹ 一覧</button><div class="t" id="hl-ttl"></div><div class="unit" role="group" aria-label="表示単位"><button data-hl="unit" data-u="chips">点</button><button data-hl="unit" data-u="bb">BB</button></div></div>
-      <button class="strip" data-hl="setup" id="hl-strip"></button><div class="table" id="hl-table"></div><section class="card" id="hl-stk"></section><section class="card" id="hl-log"></section><section class="card" id="hl-sum"></section></div>`;
+      <button class="strip" data-hl="setup" id="hl-strip"></button><div class="herow" id="hl-hero"></div><div class="table" id="hl-table"></div><section class="card" id="hl-stk"></section><section class="card" id="hl-log"></section><section class="card" id="hl-sum"></section></div>`;
       renderSum();
     }
     document.querySelectorAll('#hl-rec .unit button').forEach(b=>b.classList.toggle('on',b.dataset.u===ui.unit));
     const z=calc(),hs=h.stacks[h.hero];
     E('ttl').innerHTML=`<b>${hands.some(x=>x.id===h.id)?'ハンドを編集':'新しいハンド'}</b>`;
     E('strip').innerHTML=`<span class="main"><span class="t1 num">${h.n}人・${fc(h.sb)}/${fc(h.bb)}・${anteText()}</span><span class="t2">${esc([h.name||'大会名なし',h.level].filter(Boolean).join(' ・ '))} ・ Hero ${pname(h.hero)}${hs!=null?' '+hfb(hs):''}</span></span><span class="edit">変更</span>`;
-    renderTable(z);renderDock(z);renderLog();
+    renderHero();renderTable(z);renderDock(z);renderLog();
     {const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&E('stk').contains(ae))updRem(z);else renderStk(z)}
     if(!E('sum').contains(document.activeElement))renderSum();
   }
   function seatXY(p){const ps=P(),j=(ps.indexOf(p)-ps.indexOf(h.hero)+ps.length)%ps.length,a=Math.PI/2+j*2*Math.PI/ps.length;return [50+41*Math.cos(a),50+41.5*Math.sin(a)]}
+  // Hero's position, chosen right on the hand screen
+  function renderHero(){const x=E('hero');if(!x)return;
+    x.innerHTML=`<span class="lb" id="hl-herolb">Hero の位置</span><div class="hseg" role="group" aria-labelledby="hl-herolb" style="grid-template-columns:repeat(${h.n<=7?h.n:Math.ceil(h.n/2)},1fr)">${P().map(p=>`<button class="${h.hero===p?'on':''}" data-hl="sethero" data-p="${p}" aria-pressed="${h.hero===p}">${pname(p)}${h.hero===p?'<i>自分</i>':''}</button>`).join('')}</div>`}
   function renderTable(z){
     const seats=P().map(p=>{
       const [x,y]=seatXY(p),rem=remOf(z,p),a=z.acted[p];let bet='';
@@ -2191,7 +2201,8 @@ const HL=(()=>{
       case 'copy':{const t=shareText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){const ta=E('shareTa');ta.focus();ta.select();try{ok=document.execCommand('copy')}catch(e2){}}toast(ok?'コピーしました。LINEに貼り付けてください':'テキストを長押しでコピーしてください');break}
       case 'save':saveHand();break;
       case 'setn':{const n=+d.n;if(n===h.n)break;if(!await guardReset())break;const hs=h.stacks[h.hero];h.n=n;if(!P().includes(h.hero))h.hero=P().includes('BTN')?'BTN':'SB';h.stacks={};if(hs!=null)h.stacks[h.hero]=hs;h.profiles={};h.shown={};h.pids={};h.names={};touch();keep();renderS();break}
-      case 'sethero':{const p=d.p;if(p===h.hero)break;const a2=h.stacks[h.hero],b2=h.stacks[p];if(!h.actions.length){delete h.stacks[h.hero];delete h.stacks[p];if(a2!=null)h.stacks[p]=a2;if(b2!=null)h.stacks[h.hero]=b2}h.hero=p;touch();if(u.sheet==='seat')closeS();else renderS();break}
+      case 'sethero':{const p=d.p;if(p===h.hero)break;const a2=h.stacks[h.hero],b2=h.stacks[p];if(!h.actions.length){delete h.stacks[h.hero];delete h.stacks[p];if(a2!=null)h.stacks[p]=a2;if(b2!=null)h.stacks[h.hero]=b2}if(!h.hole.some(Boolean)&&h.shown[p]&&h.shown[p].some(Boolean)){h.hole=h.shown[p].slice();delete h.shown[p]}
+        h.hero=p;u.ed=null;touch();if(u.sheet==='seat')closeS();else if(u.sheet)renderS();rr();toast('Hero を '+pname(p)+' にしました');break}
       case 'antetype':{if(d.k===h.anteType)break;if(!await guardReset())break;h.anteType=d.k;if(d.k!=='none'&&!h.ante)h.ante=h.bb;touch();keep();renderS();break}
       case 'tag':{const p=u.seat,pr=h.profiles[p]=h.profiles[p]||{tags:[],note:''};pr.tags=pr.tags.includes(d.t)?pr.tags.filter(t=>t!==d.t):[...pr.tags,d.t];touch();el.classList.toggle('on');tagCount(el);break}
     }
