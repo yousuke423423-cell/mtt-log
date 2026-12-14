@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-14 21:09";
+window.MTT_BUILD="2026-12-14 21:18";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -751,6 +751,10 @@ button.rvi{width:100%;text-align:left;background:none;border:0;padding:0;color:i
 .ctg{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .ctg .chip{border-color:transparent}
 .ctg .del{min-width:40px;min-height:40px;display:grid;place-items:center}
+/* build stamp under the roster */
+.verln{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 0;font-size:12.5px;color:var(--muted)}
+.verln b{color:var(--ink);font-weight:800}
+.verln .btn{min-height:44px;padding:0 14px;font-size:13px;flex:none}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -1124,7 +1128,7 @@ function stackRow(i,label){
 
 /* ---------- roster ---------- */
 function renderRoster(){
-  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><div class="row"><button class="btn" data-a="bk-copy">データをコピー</button><button class="btn" data-a="bk-open">貼り付けて復元</button></div><p class="fine">プレイヤーの記録とハンドのログは、このブラウザの中だけに保存されます。コピーしたデータをメモ帳などに貼って保管できます。</p></section>`;
+  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><div class="row"><button class="btn" data-a="bk-copy">データをコピー</button><button class="btn" data-a="bk-open">貼り付けて復元</button></div><p class="fine">プレイヤーの記録とハンドのログは、このブラウザの中だけに保存されます。コピーしたデータをメモ帳などに貼って保管できます。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p>`;
   const q=ui.q.toLowerCase();
   const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName,(p.met||[]).map(e=>e.name)]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
   $('rlist').innerHTML=`<h2>プレイヤー名簿<span>${list.length}人</span></h2>`+(list.map(p=>{const i=seatOf(p.id);
@@ -1607,6 +1611,7 @@ document.addEventListener('click',async e=>{
     case 'left-1':if(s.pay.left>2){s.pay.left--;save();render()}break;
     case 'sp-def':spotDefaults();renderIcm();break;
     case 'bk-copy':{const t=JSON.stringify({...S,hands:HL.all()});let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}toast(ok?'コピーしました。メモ帳などに貼って保管してください':'コピーできませんでした');break}
+    case 'upd':fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==window.MTT_BUILD)location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash);else toast('最新の版です')}).catch(()=>toast('確認できませんでした（通信を確認）'));break;
     case 'bk-open':openSheet('bk');break;
     case 'bk-restore':{let j=null;try{j=JSON.parse($('bkTa').value)}catch(err){}if(!j||!j.players||!j.ses||!Array.isArray(j.ses.seats)){toast('データの形式が正しくありません');break}if(!await ask('今のデータを、貼り付けた内容で置き換えますか？','置き換える'))break;if(Array.isArray(j.hands))HL.restore(j.hands);delete j.hands;S=j;if(!Array.isArray(S.tags))S.tags=[];for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];if(!Array.isArray(p.notes))p.notes=[];
   const nid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),NC=['pre','post','time','phys','verb','etc'],gs=t=>{t=String(t||'');if(/フロップ|ターン|リバー|CB|ドンク|バレル|チェックレイズ/.test(t.replace(/プリフロップ/g,'')))return 'post';return /プリ|オープン|リンプ|3ベット|3bet|３ベット|スリーベット|4ベット|4bet|フォーベット|スチール|スクイーズ|プッシュ|オールイン|ショーブ|ディフェンス|コールドコール|アイソ|ブラインド|BBを守|BBから|SBから|ショート|バブル/i.test(t)?'pre':''};
