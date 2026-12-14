@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-14 21:18";
+window.MTT_BUILD="2026-12-14 21:56";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2147,6 +2147,19 @@ const HL=(()=>{
   }
   function start(x){h=x;dirty=false;u.view='edit';u.custom=false;u.redo=null;u.ed=null;u.fx=null;LS.set('assist.hdraft',{h,dirty});const r=E('rec');if(r)r.dataset.id='';render();$('main').scrollTop=0}
   async function guardLeave(msg){return !(h&&dirty&&h.actions.length)||await ask(msg,'進む')}
+  // Change blinds or ante and keep the hand: in BB view the BB numbers stay (chips are converted),
+  // in chip view the chip numbers stay. Whatever no longer fits is kept on screen, not deleted.
+  function reblind(apply){const old={actions:h.actions.slice(),street:h.street,sb:h.sb,bb:h.bb,ante:h.ante,anteType:h.anteType,stacks:{...h.stacks}};
+    apply();const k=h.bb/old.bb,sc=ui.unit==='bb'&&k!==1&&isFinite(k);
+    if(sc)for(const p in h.stacks)if(h.stacks[p]!=null)h.stacks[p]=Math.round(h.stacks[p]*k);
+    u.ed=null;u.custom=false;
+    if(!old.actions.length)return sc?'BB数はそのまま、点数を換算しました':'';
+    const acts=sc?old.actions.map(a=>a.to!=null?{...a,to:Math.round(a.to*k)}:{...a}):old.actions,f=fit([],0,acts);let st=f.st;
+    h.actions=f.acts;
+    if(!f.rest.length){while(st<old.street&&calc(h.actions,st).canAdvance)st++;h.street=st;u.redo=null;return sc?'変更しました（BB数はそのまま）':'変更しました（点数はそのまま）'}
+    h.street=st;const z=calc(),over=!z.next&&!z.canAdvance;
+    u.redo={id:h.id,k:st,acts:over?[]:f.rest.filter(x=>x.s>st),drop:f.rest.filter(x=>x.s===st),ref:f.rest,snap:old,done:over};
+    autoHold();return '変更しました。合わない入力は下に残しています'}
   async function guardReset(){if(!h.actions.length)return true;if(!await ask('入力済みのアクションをリセットして変更しますか？','リセットして変更'))return false;h.actions=[];h.street=0;return true}
   function setStack(p,v){if(v==null||!(v>=0))delete h.stacks[p];else h.stacks[p]=Math.round(v);touch()}
   function amtVal(){const v=parseFloat(E('amt')?.value);return isFinite(v)?(ui.unit==='bb'?v*h.bb:v):null}
@@ -2191,7 +2204,7 @@ const HL=(()=>{
         u.redo={id:h.id,k,acts:rm.filter(a=>a.s>k),ref:rm,snap:{actions:h.actions.slice(),street:h.street},done:false};
         h.actions=h.actions.filter(a=>a.s<k);h.street=k;u.custom=false;u.ed=null;touch();rr();
         toast('前の入力は下に残しています');break}
-      case 'hold-undo':{const r=hold();if(r){h.actions=r.snap.actions.slice();h.street=r.snap.street;u.redo=null;u.ed=null;u.custom=false;touch();rr();toast('直す前の状態に戻しました')}break}
+      case 'hold-undo':{const r=hold();if(r){h.actions=r.snap.actions.slice();h.street=r.snap.street;for(const k of ['sb','bb','ante','anteType'])if(r.snap[k]!==undefined)h[k]=r.snap[k];if(r.snap.stacks)h.stacks={...r.snap.stacks};u.redo=null;u.ed=null;u.custom=false;touch();rr();toast('直す前の状態に戻しました')}break}
       case 'hold-x':u.redo=null;renderLog();break;
       case 'aed':{const g=d.i.split(',').map(Number);if(u.ed&&u.ed.g[0]===g[0]){u.ed=null}else u.ed={g,i:g.length===1?g[0]:null};renderLog();showEd();break}
       case 'aed-p':if(u.ed){u.ed.i=+d.i;renderLog();showEd()}break;
@@ -2208,7 +2221,7 @@ const HL=(()=>{
       case 'setn':{const n=+d.n;if(n===h.n)break;if(!await guardReset())break;const hs=h.stacks[h.hero];h.n=n;if(!P().includes(h.hero))h.hero=P().includes('BTN')?'BTN':'SB';h.stacks={};if(hs!=null)h.stacks[h.hero]=hs;h.profiles={};h.shown={};h.pids={};h.names={};touch();keep();renderS();break}
       case 'sethero':{const p=d.p;if(p===h.hero)break;const a2=h.stacks[h.hero],b2=h.stacks[p];if(!h.actions.length){delete h.stacks[h.hero];delete h.stacks[p];if(a2!=null)h.stacks[p]=a2;if(b2!=null)h.stacks[h.hero]=b2}if(!h.hole.some(Boolean)&&h.shown[p]&&h.shown[p].some(Boolean)){h.hole=h.shown[p].slice();delete h.shown[p]}
         h.hero=p;u.ed=null;touch();if(u.sheet==='seat')closeS();else if(u.sheet)renderS();rr();toast('Hero を '+pname(p)+' にしました');break}
-      case 'antetype':{if(d.k===h.anteType)break;if(!await guardReset())break;h.anteType=d.k;if(d.k!=='none'&&!h.ante)h.ante=h.bb;touch();keep();renderS();break}
+      case 'antetype':{if(d.k===h.anteType)break;const m=reblind(()=>{h.anteType=d.k;if(d.k!=='none'&&!h.ante)h.ante=h.bb});touch();keep();renderS();if(m)toast(m);break}
       case 'tag':{const p=u.seat,pr=h.profiles[p]=h.profiles[p]||{tags:[],note:''};pr.tags=pr.tags.includes(d.t)?pr.tags.filter(t=>t!==d.t):[...pr.tags,d.t];touch();el.classList.toggle('on');tagCount(el);break}
     }
   });
@@ -2238,12 +2251,13 @@ const HL=(()=>{
     const key={'hl-fSb':'sb','hl-fBb':'bb','hl-fAnte':'ante'}[t.id];if(!key)return;
     const v=Math.max(0,Math.round(parseFloat(t.value)||0));if(v===h[key])return;
     if(key==='bb'&&v<=0){t.value=h.bb;return toast('BBは1以上で入力してください')}
-    if(!await guardReset()){t.value=h[key];return}
-    if(key==='bb'){const old=h.bb;if(h.sb===Math.round(old/2))h.sb=Math.round(v/2);if(h.ante===old)h.ante=v}
-    h[key]=v;touch();keep();renderS();
+    const m=reblind(()=>{if(key==='bb'){const old=h.bb;if(h.sb===Math.round(old/2))h.sb=Math.round(v/2);if(h.ante===old)h.ante=v}h[key]=v});
+    touch();keep();renderS();if(m)toast(m);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hl-amt'){e.preventDefault();document.querySelector('[data-hl="amt-ok"]').click()}if(e.key==='Enter'&&e.target.id==='hl-aedv'){e.preventDefault();document.querySelector('[data-hl="aed-amt"]').click()}if(e.key==='Escape'&&u.sheet)closeS()});
-  return {sesChanged(){const c=LS.get('assist.hctx',null);if(c)LS.set('assist.hctx',{n:c.n})},render:rr,editing:()=>u.view==='edit'&&!!h,bookmark,count:()=>hands.length,imported,all:()=>hands,
+  return {sesChanged(){const c=LS.get('assist.hctx',null);if(c)LS.set('assist.hctx',{n:c.n});
+      if(h&&isNew()&&!h.actions.length){const s=ses(),k=s.bb>0?s.bb/h.bb:1;if(s.bb>0){if(ui.unit==='bb'&&k!==1)for(const p in h.stacks)if(h.stacks[p]!=null)h.stacks[p]=Math.round(h.stacks[p]*k);
+        Object.assign(h,{name:s.name||'',level:s.level||'',sb:s.sb||0,bb:s.bb,ante:s.ante||0,anteType:(s.ante||0)>0?(h.anteType==='none'?'bba':h.anteType):'none'});LS.set('assist.hdraft',{h,dirty});if(u.view==='edit'&&E('rec'))rr()}}},render:rr,editing:()=>u.view==='edit'&&!!h,bookmark,count:()=>hands.length,imported,all:()=>hands,
     restore(a){hands=a.map(norm);store();h=null;dirty=false;u.view='list';LS.set('assist.hdraft',null)},
     withPlayer:pid=>hands.filter(x=>Object.values(x.pids||{}).includes(pid)),
     async open(id){const x=hands.find(v=>v.id===id);if(!x)return;if(h&&h.id!==x.id&&!await guardLeave('保存していない入力があります。このハンドを開きますか？'))return;ui.tab='log';start(norm(clone(x)))}};
