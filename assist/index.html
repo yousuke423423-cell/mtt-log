@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-14 21:56";
+window.MTT_BUILD="2026-12-15 13:36";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -755,6 +755,24 @@ button.rvi{width:100%;text-align:left;background:none;border:0;padding:0;color:i
 .verln{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 0;font-size:12.5px;color:var(--muted)}
 .verln b{color:var(--ink);font-weight:800}
 .verln .btn{min-height:44px;padding:0 14px;font-size:13px;flex:none}
+/* basic type classification */
+.tyb{margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
+.tyh{display:flex;flex-direction:column;gap:1px;font-size:14px;font-weight:800;color:var(--ink)}
+.tyh span{font-size:12px;font-weight:600;color:var(--muted)}
+.tyr{display:flex;flex-direction:column;gap:4px}
+.tyr .lb{font-size:12px;font-weight:800;color:var(--ink2)}
+.tys{display:grid;gap:5px}
+.tys button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:inherit;font-size:13.5px;font-weight:800;padding:0 2px;cursor:pointer}
+.tys button.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.tys button{position:relative;white-space:nowrap;font-size:13px}
+.tys button.on::after{content:"✓";position:absolute;top:1px;right:5px;font-size:10.5px;font-weight:900}
+.tyo{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:10px;background:var(--raise);font-size:13.5px;line-height:1.6;color:var(--ink)}
+.tyo b{font-size:15px;font-weight:900}
+.tyo i{font-style:normal;font-size:11px;font-weight:800;margin-right:7px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tyo.none{color:var(--muted);font-size:12.5px}
+.sm .tyo{margin-bottom:8px}
+.tgh{display:inline-grid;place-items:center;vertical-align:middle;margin-left:5px;padding:1px 4px;border-radius:6px;background:var(--ink);color:var(--surface);font-size:10.5px;font-weight:900;line-height:1.4}
+.seat .tgh{position:absolute;bottom:-15px;right:-9px;margin:0;border:2px solid var(--surface)}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -861,24 +879,52 @@ textarea.paper::placeholder{color:#8f887a}
 'use strict';
 const POS={2:['SB','BB'],3:['BTN','SB','BB'],4:['CO','BTN','SB','BB'],5:['HJ','CO','BTN','SB','BB'],6:['UTG','HJ','CO','BTN','SB','BB'],7:['UTG','LJ','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],9:['UTG','UTG+1','UTG+2','LJ','HJ','CO','BTN','SB','BB'],10:['UTG','UTG+1','UTG+2','MP','LJ','HJ','CO','BTN','SB','BB']};
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},RANKS='AKQJT98765432';
+// basic type classification: three rows with one choice each; stored as ordinary tags so older records keep working
+const TAX=[['参加の広さ',[['ニット（超タイト）','超タイト'],['タイト','タイト'],['ルース','ルース']]],['攻めの強さ',[['パッシブ','パッシブ'],['アグレッシブ','アグレッシブ'],['マニアック','マニアック']]],['強さ・経験',[['フィッシュ','フィッシュ'],['レクリエーショナル','レク'],['レギュラー','レギュラー'],['タフ','タフ']]]],TAXT=TAX.flatMap(g=>g[1].map(x=>x[0]));
+const TYI={
+  TAG:['TAG（タイトアグレッシブ）','手を絞り、参加したら攻める。','ベットやレイズは本物が多い。スチールは通りやすいが、反撃されたら強いと見る。'],
+  LAG:['LAG（ルースアグレッシブ）','広く参加して、攻め続ける。','強い手はコールで受ける。ブラフキャッチを広げ、こちらのブラフは減らす。'],
+  TP:['タイトパッシブ（ロック）','手は絞るが、自分からはあまり打たない。','スチールとCBで小さいポットを取る。ベットやレイズが来たら本物。'],
+  LP:['ルースパッシブ（コーリングステーション型）','広く参加して、コールが多い。','ブラフはしない。バリューを薄く、大きめに打つ。'],
+  NIT:['ニット（超タイト）','ごく強い手でしか参加しない。','ブラインドを積極的に奪う。参加してきたら強いので、無理に付き合わない。'],
+  MAN:['マニアック','ほとんどの手で打ってくる。','強い手で待ち、コールで受ける。こちらからのブラフは要らない。'],
+  T:['タイト','参加する手が少ない。','スチールを増やす。攻めの強さが分かったら、下の行も選ぶ。'],
+  L:['ルース','参加する手が多い。','バリューを広げる。攻めの強さが分かったら、下の行も選ぶ。'],
+  A:['アグレッシブ','ベットとレイズが多い。','コールで受ける範囲を広げる。参加の広さが分かったら、上の行も選ぶ。'],
+  P:['パッシブ','コールとチェックが多い。','ベットが来たら強い。こちらはバリュー中心で打つ。']
+};
+const TYS={'フィッシュ':'基本の誤りが多い。難しいことはせず、バリュー中心で取る。','レクリエーショナル':'楽しみで参加している。バリュー中心で、ブラフは控えめに。','レギュラー':'基本はできている。標準どおりに打ち、癖を探す。','タフ':'強くてバランスが良い。不要な大きい勝負は避け、有利な位置で戦う。'};
+function typeKey(tags){const has=t=>tags.includes(t),w=has('ニット（超タイト）')?'N':has('タイト')?'T':has('ルース')?'L':'',a=has('マニアック')?'M':has('アグレッシブ')?'A':has('パッシブ')?'P':'';
+  return a==='M'?'MAN':w==='N'?'NIT':w&&a?w+(a==='A'?'AG':'P'):w||a}
+function typeLine(tags){const i=TYI[typeKey(tags)],st=TAX[2][1].map(x=>x[0]).find(t=>tags.includes(t));
+  if(!i&&!st)return '';
+  return `<div class="tyo">${i?`<b>${i[0]}</b><span>${i[1]}</span><span><i>対策の目安</i>${i[2]}</span>`:''}${st?`<span><i>${st}</i>${TYS[st]}</span>`:''}</div>`}
+function typeBox(sel,attr){return `<div class="tyb"><div class="tyh">基本タイプ<span>行ごとに1つ。もう一度押すと外れます</span></div>${TAX.map(([n,o])=>`<div class="tyr"><span class="lb">${n}</span><div class="tys" role="group" aria-label="${n}" style="grid-template-columns:repeat(${o.length},1fr)">${o.map(([t,l])=>`<button class="${sel.includes(t)?'on':''}" ${attr}="tag" data-t="${t}" aria-pressed="${sel.includes(t)}">${l}</button>`).join('')}</div></div>`).join('')}${typeLine(sel)||'<div class="tyo none">分かった行だけ選べば十分です。タイプ名と対策の目安がここに出ます。</div>'}</div>`}
+// one choice per row: picking a tag clears the others of its row
+function taxToggle(tags,t){const g=TAX.find(x=>x[1].some(y=>y[0]===t))[1].map(y=>y[0]);return tags.includes(t)?tags.filter(x=>x!==t):[...tags.filter(x=>!g.includes(x)),t]}
 const TAGG=[
-  ['基本タイプ',['タイト','ルース','アグレッシブ','パッシブ','タフ','フィッシュ','レギュラー','レクリエーショナル','ニット（超タイト）','マニアック','コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','GTO寄り','エクスプロイト寄り','オンライン出身','経験が浅い','レンジ理解が浅い']],
-  ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','リンプから強い手','コールドコール多め','オープンサイズ大きい','オープンサイズに強さが出る','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
-  ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','3betへタフ','3betに降りる','3betにコール多め','3betサイズ大きい','3betポットで降りない','4bet多め','4betはほぼナッツ','4betに降りる','スクイーズ多め','コールド4betあり']],
-  ['ブラインド',['BBディフェンス広い','BBディフェンス狭い','BBから3bet多め','SBから3bet多め','SBコンプリート多め','スチールに降りやすい','スチールに3betで反撃','ブラインドを守らない']],
-  ['ショート・オールイン',['プッシュ広い','プッシュ狭い','リショブ多め','オールインにコール広い','オールインにコール狭い','1ペアでスタックを入れる','大きすぎるオールインにもコール','ショートで粘る','ショートでも降りる','休憩前に雑なオールイン','ストップ＆ゴーあり']],
-  ['ポストフロップ（攻め）',['CB多め','CB少ない','CBを打ちすぎる','ダブルバレル多め','トリプルバレルあり','1発で諦める','止まらずに打ち続ける','弱いペアでも打つ','ドンク多め','プローブ多め','チェックレイズ多め','チェックレイズ少ない','フロート多め','スロープレイ多め','ポジションで攻める','ターン・リバーのレイズは本物','3発打つ時は本物','マルチウェイでも大きく打つ']],
-  ['ポストフロップ（受け）',['コール多め','降りない','降りやすい','軽い圧力で降りる','CBに降りやすい','フロップでチェックフォールド多い','レイズに降りる','ターンで降りる','リバーで降りる','リバーでコールしすぎ','ヒーローコールあり','トップペアを降りられない','マルチウェイで降りない','弱いペアで2発コール','ショーダウンまで行きたがる','ドローを追う']],
-  ['ブラフ・バリュー',['バリュー寄り','ブラフ寄り','ブラフなし','バランスが取れている','ブラフ多め','ブラフ少ない','リバーのブラフ多め','リバーのブラフ少ない','ブラフのサイズが小さい','イライラした時だけブラフ','ブラフの筋が通らない','薄いバリューを打つ','バリューを取り逃す','ドローはセミブラフ','ドローはコール']],
-  ['ベットサイズ',['小さいベット多用','大きいベット多用','オーバーベットあり','ブロックベット多め','サイズで強さが分かる','強い手は大きい','強い手は小さい','ミニレイズは強い']],
-  ['ICM・大会状況',['バブルで固い','バブルで圧力をかける','ICMを気にしない','ペイジャンプを意識','ビッグスタックで圧力','ビッグスタックに弱い','入賞後に緩む','終盤に固い','Day1終盤に固くなる','再開直後に荒い','休憩後に固い','チップを増やそうと焦る','BB数で考えていない']],
+  ['プレースタイル',['コーリングステーション','ウィークタイト','タイトだが降りない','プリフロップだけ強気','教科書通り','素直（強い時だけ打つ）','トリッキー','GTO寄り','エクスプロイト寄り','オンライン出身','ライブ専門','経験が浅い','レンジ理解が浅い','アジャストが早い','アジャストしない','同じミスを繰り返す','結果に引きずられる','ポットの計算が速い']],
+  ['オープン・リンプ',['オープン広い','オープン狭い','EPでも広い','スチール多め','リンプ多め','オープンリンプ多め','リンプから強い手','リンプリレイズあり','リンプはレイズされると降りる','コールドコール多め','オープンサイズ大きい','オープンサイズが一定','オープンサイズに強さが出る','ミニレイズ多用','小さいレイズを乱発','アイソレート多め']],
+  ['ポジション',['ポジションを使う','BTN・COで広い','EPは本物','IPだとよく打つ','OOPで受け身','OOPでも攻める','ポジションに関係なく同じ','BvBで攻める','BvBで固い']],
+  ['3bet・4bet',['3bet多め','3bet少ない','3betはAA・KK級だけ','3betはバリューのみ','3betブラフあり','3betせずフラット','IPからの3bet多め','OOPからの3betは本物','3betサイズ小さい','3betサイズ大きい','3betへタフ','3betに降りる','3betにコール多め','3betに4betで反撃','3betポットで降りない','3betポットでCB多め','3betポットで諦めが早い','4bet多め','4betはほぼナッツ','4betに降りる','4betポットで降りない','スクイーズ多め','スクイーズに降りる','コールド4betあり']],
+  ['ブラインド',['BBディフェンス広い','BBディフェンス狭い','BBはどんな手でもコール','BBから3bet多め','BBからチェックレイズ多め','BBからドンク','SBから3bet多め','SBコンプリート多め','SBから広くプッシュ','スチールに降りやすい','スチールに3betで反撃','ブラインドを守らない']],
+  ['ショート・オールイン',['プッシュ広い','プッシュ狭い','プッシュはA持ちが多い','リショブ多め','リショブに降りる','オープンしてオールインに降りる','オールインにコール広い','オールインにコール狭い','1ペアでスタックを入れる','大きすぎるオールインにもコール','ショートで粘る','ショートでも降りる','20BB以下で固い','ショートでリンプ','休憩前に雑なオールイン','ストップ＆ゴーあり']],
+  ['スタックの大きさ',['ディープで緩い','ディープで固い','スタックが増えると荒い','スタックが減ると固い','スタックを守りたがる','カバーしている相手に攻める','カバーされると固い','自分のスタックを把握していない']],
+  ['ポストフロップ（攻め）',['CB多め','CB少ない','CBを打ちすぎる','小さく全部打つ（レンジベット）','IPで必ずCB','OOPでCBしない','ディレイCB多め','ダブルバレル多め','トリプルバレルあり','1発で諦める','止まらずに打ち続ける','ターンで大きくする','弱いペアでも打つ','ドンク多め','プローブ多め','チェックレイズ多め','チェックレイズ少ない','チェックレイズは強い手だけ','チェックレイズはドローが多い','フロート多め','スロープレイ多め','ポジションで攻める','リバーのチェックバック多め','ターン・リバーのレイズは本物','3発打つ時は本物','マルチウェイでも大きく打つ']],
+  ['ポストフロップ（受け）',['コール多め','降りない','降りやすい','軽い圧力で降りる','CBに降りやすい','フロップでチェックフォールド多い','小さいベットには必ずコール','レイズに降りる','レイズで反撃する','チェックレイズに降りる','ターンで降りる','リバーで降りる','リバーでコールしすぎ','オーバーベットに降りる','オーバーベットにコール','ヒーローコールあり','Aハイでコール','トップペアを降りられない','セカンドペアでコールダウン','マルチウェイで降りない','弱いペアで2発コール','ショーダウンまで行きたがる','ドローを追う']],
+  ['ボード・ドロー',['ウェットボードで大きく打つ','ドライボードで小さく打つ','Aハイボードで必ずCB','ローボードで攻める','ペアボードで降りない','モノトーンで固い','フラッシュ完成で止まる','ドロー完成で大きく打つ','ドローが外れると諦める','ドローでチェックレイズ','スケアカードで打つ','スケアカードで降りる']],
+  ['マルチウェイ',['マルチウェイで固い','マルチウェイでブラフ','マルチウェイでCB多め','マルチウェイで軽くコール']],
+  ['ブラフ・バリュー',['バリュー寄り','ブラフ寄り','ブラフなし','バランスが取れている','ブラフ多め','ブラフ少ない','リバーのブラフ多め','リバーのブラフ少ない','ブラフのサイズが小さい','ブロッカーでブラフ','ペアをブラフに変える','イライラした時だけブラフ','ブラフの筋が通らない','薄いバリューを打つ','バリューを取り逃す','トップペアで3発','2ペア以上しか大きく打たない','ナッツ級しかレイズしない','強い手でチェック（トラップ）','ドローはセミブラフ','ドローはコール']],
+  ['ベットサイズ',['小さいベット多用','大きいベット多用','ポットベット多用','最小ベット多用','オーバーベットあり','ブロックベット多め','サイズが一定','サイズで強さが分かる','強い手は大きい','強い手は小さい','ブラフは大きい','ブラフは小さい','ミニレイズは強い']],
+  ['ICM・大会状況',['バブルで固い','バブルで圧力をかける','バブルでコール広い','ICMを気にしない','ペイジャンプを意識','ショートが飛ぶのを待つ','ビッグスタックで圧力','ビッグスタックに弱い','チップリーダーに逆らわない','入賞後に緩む','終盤に固い','FTで固い','FTで攻める','Day1終盤に固くなる','再開直後に荒い','休憩後に固い','レイトレジ直後に荒い','リエントリー前提で荒い','最終エントリーで固い','バウンティを追う','バウンティでコール広い','チップを増やそうと焦る','BB数で考えていない']],
+  ['自分との関係',['自分に絡んでくる','自分を避ける','自分のレイズに降りる','自分のレイズに反撃する','自分をブラフ多めと見ている','自分を固いと見ている','自分のBBをよく狙う','自分の左にいる（後ろから打たれる）']],
   ['テンポ・雑さ',['スナップアクション','スナップコール','スナップチェック','スナップフォールド','スナップベット','強い時はスナップ','迷う時に長考','時間を使う','プレーが雑','サイズが雑','コールが雑','オールインが雑','待てずに雑になる','行動がパターン化']],
-  ['メンタル・しぐさ',['ティルト気味','負けた後に荒れる','勝った後に緩む','周りの目を気にする','会話が多い','お酒を飲んで楽しんでいる','チップの扱いがぎこちない','疲れが見える']]
-],TAGS=TAGG.flatMap(g=>g[1]);
+  ['メンタル・しぐさ',['ティルト気味','負けた後に荒れる','勝った後に緩む','周りの目を気にする','会話が多い','ハンドの話をよくする','ショーダウンで手を見せる','スマホをよく見る','集中が切れている','慎重で静か','お酒を飲んで楽しんでいる','チップの扱いがぎこちない','疲れが見える']]
+],TAGS=[...TAXT,...TAGG.flatMap(g=>g[1])];
 // groups open by themselves when they hold a chosen tag; attr is the action attribute of the caller (player record or hand log)
 function tagPicker(sel,attr,custom,closed){
   const grp=(name,list,first)=>{const n=list.filter(t=>sel.includes(t)).length;return `<details class="tg" ${first||n?'open':''}><summary>${name}<span class="n num">${n||''}</span></summary><div class="seg">${list.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" ${attr}="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></details>`};
-  return `<div class="tgs">${TAGG.map((g,i)=>grp(g[0],g[1],i===0&&!closed)).join('')}${custom&&custom.length?(attr==='data-a'?`<details class="tg" open><summary>自分で追加したタグ<span class="n num">${custom.filter(t=>sel.includes(t)).length||''}</span></summary><div class="seg">${custom.map(t=>`<span class="ctg"><button class="chip ${sel.includes(t)?'on':''}" data-a="tag" data-t="${esc(t)}">${esc(t)}</button><button class="del" data-a="tagdel" data-t="${esc(t)}" aria-label="タグ「${esc(t)}」を削除">✕</button></span>`).join('')}</div><div class="hint" style="padding:0 12px 10px">✕ を押すと、そのタグ自体を消せます。</div></details>`:grp('自分で追加したタグ',custom,false)):''}</div>`;
+  return `${typeBox(sel,attr)}<div class="tgs">${TAGG.map((g,i)=>grp(g[0],g[1],false)).join('')}${custom&&custom.length?(attr==='data-a'?`<details class="tg" open><summary>自分で追加したタグ<span class="n num">${custom.filter(t=>sel.includes(t)).length||''}</span></summary><div class="seg">${custom.map(t=>`<span class="ctg"><button class="chip ${sel.includes(t)?'on':''}" data-a="tag" data-t="${esc(t)}">${esc(t)}</button><button class="del" data-a="tagdel" data-t="${esc(t)}" aria-label="タグ「${esc(t)}」を削除">✕</button></span>`).join('')}</div><div class="hint" style="padding:0 12px 10px">✕ を押すと、そのタグ自体を消せます。</div></details>`:grp('自分で追加したタグ',custom,false)):''}</div>`;
 }
 function tagCount(el){const d=el.closest('details');if(d)d.querySelector('.n').textContent=d.querySelectorAll('.chip.on').length||''}
 const CNT=['オープン','リンプ','コール','3bet','3betに降り','CB','チェックレイズ','SD到達'],PRE=['オープン','リンプ','コール','3bet'];
@@ -996,9 +1042,9 @@ const ctext=c=>c?c[0]+SUIT[c[1]]:'?';
 function pc(c,cls=''){return c?`<span class="pc ${cls} s-${c[1]}"><b>${c[0]}</b><i>${SUIT[c[1]]}</i></span>`:`<span class="pc ${cls} empty">＋</span>`}
 function tm(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 const FISH='<span class="fsh" role="img" aria-label="フィッシュ"><svg viewBox="0 0 24 14" width="20" height="12" aria-hidden="true"><path d="M1 7c3-4.5 7-6 11-6 3 0 6 2 8 4l3-3v10l-3-3c-2 2-5 4-8 4-4 0-8-1.5-11-6z" fill="currentColor"/><circle cx="7" cy="6" r="1.3" class="eye"/></svg></span>';
-function typeCode(p,nf){return typeCode0(p)+(nf||!p.tags.includes('フィッシュ')?'':FISH)}
-function typeCode0(p){const t=p.tags.includes('タイト')?'T':p.tags.includes('ルース')?'L':'',a=p.tags.includes('アグレッシブ')?'A':p.tags.includes('パッシブ')?'P':'';
-  if(!t&&!a)return '';const code=t&&a?(a==='A'?t+'AG':t+'P'):(t||a);return `<span class="tc ${a==='A'?'agg':a==='P'?'pas':''}">${code}</span>`}
+const TOUGH='<span class="tgh" role="img" aria-label="タフ">強</span>';
+function typeCode(p,nf){return typeCode0(p)+(nf?'':p.tags.includes('フィッシュ')?FISH:p.tags.includes('タフ')?TOUGH:'')}
+function typeCode0(p){const k=typeKey(p.tags);if(!k)return '';return `<span class="tc ${['TAG','LAG','A','MAN'].includes(k)?'agg':['TP','LP','P'].includes(k)?'pas':''}">${k}</span>`}
 const hsOf=()=>{const s=ses();return s.hs>=1&&s.hs<=s.n?s.hs:1},sno=i=>((hsOf()-1+i)%ses().n)+1;
 const dname=(p,i)=>p.name||p.look||(i>0?'席'+sno(i):'名前なし');
 
@@ -1052,7 +1098,7 @@ function renderTable(){
     const p=st.pid&&S.players[st.pid];
     if(!p)return st.out?`<button class="seat empty out" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。空席"><span class="nm">席${sno(i)}</span><span class="st">空席</span></button>`:`<button class="seat empty" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。未登録。タップして登録"><span class="pp">${pos[i]||''}${d}</span><span class="nm">席${sno(i)}</span><span class="st">＋ 登録</span></button>`;
     const nn=p.notes.length+p.hands.length+p.reads.filter(r=>r.st!=='no').length;
-    return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p,1)}</span>${p.tags.includes('フィッシュ')?FISH:''}${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
+    return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p,1)}</span>${p.tags.includes('フィッシュ')?FISH:p.tags.includes('タフ')?TOUGH:''}${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
   }).join('');
   const seated=s.seats.filter(x=>x.pid).length;
   let html=`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
@@ -1167,7 +1213,7 @@ function playerHTML(){
   <details class="why" ${p.base?'open':''}><summary>普段の様子（テルを読むときの基準）</summary><input id="pBase" value="${esc(p.base||'')}" placeholder="例：いつもよくしゃべる。動きが多い" autocomplete="off" aria-label="普段の様子"></details>
   <div class="lab">頻度カウンター（タップで＋1）</div>
   <div class="cnts edit">${cntCell(p,'_seen',true)}${CNT.map(k=>cntCell(p,k,true)).join('')}</div>
-  <div class="lab">タイプ・傾向タグ（分類をタップで開く）</div>${tagPicker(p.tags,'data-a',[...new Set([...S.tags,...p.tags])].filter(t=>!TAGS.includes(t)))}
+  <div class="lab">タイプと傾向タグ</div>${tagPicker(p.tags,'data-a',[...new Set([...S.tags,...p.tags])].filter(t=>!TAGS.includes(t)))}
   <div class="qnote" style="margin-top:8px"><input id="newTag" placeholder="タグを自分で追加" autocomplete="off" aria-label="新しいタグ"><button class="btn" data-a="tagadd" style="flex:none">追加</button></div>
   <div class="lab">ショーダウンで見たハンド</div>
   <div class="row" style="align-items:flex-start"><div class="cards" style="flex:none"><button data-a="hcard" data-i="0" aria-label="カード1">${pc(hd.cards[0])}</button><button data-a="hcard" data-i="1" aria-label="カード2">${pc(hd.cards[1])}</button></div><select id="hPos" aria-label="ポジション" style="flex:0 0 96px"><option value="">位置</option>${POS[9].map(x=>`<option ${hd.pos===x?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -1190,7 +1236,7 @@ function sumHTML(){const p=S.players[ui.pid];if(!p)return shead('まとめ');
   const tg=TAGG.map(([g,l])=>{const a=l.filter(t=>p.tags.includes(t));return a.length?`<div class="smt"><span>${g}</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''}).join('')+(()=>{const a=p.tags.filter(t=>!TAGS.includes(t));return a.length?`<div class="smt"><span>自分のタグ</span><div>${a.map(t=>`<i class="tag">${esc(t)}</i>`).join('')}</div></div>`:''})();
   const tl=['time','phys','verb'].map(c=>{const h=rows(c);return h?`<div class="smsub">${TCL(c)}</div>${h}`:''}).join('');
   const nums=[p.seen?`見たハンド ${p.seen}`:''].concat(CNT.filter(k=>p.cnt[k]>0).map(k=>`${k} ${p.cnt[k]}${PRE.includes(k)&&p.seen?`（${Math.round(p.cnt[k]/p.seen*100)}%）`:''}`)).filter(Boolean);
-  const body=(p.gist?`<div class="smlead">${hdx(p.gist)}</div>`:'')+sec('タイプ・傾向',tg)+sec('プリフロップ',rows('pre'))+sec('ポストフロップ',rows('post'))+sec('テル',tl)+sec('その他',rows('etc'))+sec('ショーダウンで見たハンド',p.hands.map(x=>handHTML(x)).join(''))+sec('数えた回数',nums.length?`<div class="smn">${nums.map(x=>`<i class="tag num">${esc(x)}</i>`).join('')}</div>`:'')+sec('普段の様子',p.base?`<div class="rvb">${esc(p.base)}</div>`:'')+(()=>{const a=metOf(p);return sec('同卓の記録'+(a.length>1?'（'+a.length+'回）':''),a.map(e=>`<div class="met"><span class="num">${ymd(e.t)}</span><b>${esc(e.name||'（大会名なし）')}</b></div>`).join(''))})();
+  const body=(p.gist?`<div class="smlead">${hdx(p.gist)}</div>`:'')+sec('タイプ・傾向',typeLine(p.tags)+tg)+sec('プリフロップ',rows('pre'))+sec('ポストフロップ',rows('post'))+sec('テル',tl)+sec('その他',rows('etc'))+sec('ショーダウンで見たハンド',p.hands.map(x=>handHTML(x)).join(''))+sec('数えた回数',nums.length?`<div class="smn">${nums.map(x=>`<i class="tag num">${esc(x)}</i>`).join('')}</div>`:'')+sec('普段の様子',p.base?`<div class="rvb">${esc(p.base)}</div>`:'')+(()=>{const a=metOf(p);return sec('同卓の記録'+(a.length>1?'（'+a.length+'回）':''),a.map(e=>`<div class="met"><span class="num">${ymd(e.t)}</span><b>${esc(e.name||'（大会名なし）')}</b></div>`).join(''))})();
   return shead(esc(dname(p,i))+(i>0&&(p.name||p.look)?' ・ 席'+sno(i):'')+(pos?' ・ '+pos:''))+`<div class="smh">${typeCode(p)}${p.look&&p.name?`<span>${esc(p.look)}</span>`:''}</div>
   ${body||'<div class="hint">まだ情報がありません。卓の「書き足す」か「詳細・編集」から追加できます。</div>'}
   ${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}
@@ -1561,7 +1607,7 @@ document.addEventListener('click',async e=>{
     case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};ui.sel=k;save();if(ui.sheet==='move')closeSheet();else renderSheet();toast(b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました')}break}
     case 'unseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save()}closeSheet();toast('席を空席にしました。記録は名簿に残っています');break}
     case 'pdel':{if(!await ask('このプレイヤーの記録をすべて削除しますか？元に戻せません。','削除'))break;const i=seatOf(ui.pid);if(i>0)s.seats[i]={pid:null,stack:null};delete S.players[ui.pid];if(ui.sel===i)ui.sel=null;save();closeSheet();break}
-    case 'tag':{const p=S.players[ui.pid],t=d.t;p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
+    case 'tag':{const p=S.players[ui.pid],t=d.t;if(TAXT.includes(t)){p.tags=taxToggle(p.tags,t);touchP(p);el.closest('.tyb').outerHTML=typeBox(p.tags,'data-a');break}p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
     case 'tagdel':{const t=d.t,n=Object.values(S.players).filter(q=>q.tags.includes(t)).length;if(!await ask('タグ「'+t+'」を消しますか？'+(n?n+'人のプレイヤーから外れます。':'')+'元に戻せません。','消す'))break;S.tags=S.tags.filter(x=>x!==t);for(const q of Object.values(S.players))q.tags=q.tags.filter(x=>x!==t);save();const sh=$('sheet'),y=sh?sh.scrollTop:0;renderSheet();if(sh)sh.scrollTop=y;toast('タグ「'+t+'」を消しました');break}
     case 'tagadd':{const t=$('newTag').value.trim();if(!t)break;if(!TAGS.includes(t)&&!S.tags.includes(t))S.tags.push(t);const p=S.players[ui.pid];if(!p.tags.includes(t))p.tags.push(t);touchP(p);renderSheet();break}
     case 'cinc':case 'cdec':{const p=curP();if(!p)break;const k=d.k,dv=a==='cinc'?1:-1;if(k==='_seen')p.seen=Math.max(0,(p.seen||0)+dv);else p.cnt[k]=Math.max(0,(p.cnt[k]||0)+dv);touchP(p);refresh();break}
@@ -2116,7 +2162,7 @@ const HL=(()=>{
     ${isHero?'':`<div class="lab">公開されたカード</div><div class="cards"><button data-hl="shown" data-p="${p}" aria-label="公開されたカード1">${pc(sd[0])}</button><button data-hl="shown" data-p="${p}" aria-label="公開されたカード2">${pc(sd[1])}</button></div>
     <div class="lab">このハンドで気づいたこと</div>
     <textarea id="hl-sNote" rows="2" placeholder="例：リバーのブラフが少ない。3betに降りない。" aria-label="傾向メモ">${esc(pr.note||'')}</textarea>
-    <div class="lab">傾向タグ（分類をタップで開く）</div>${tagPicker(pr.tags||[],'data-hl',S.tags.filter(t=>!TAGS.includes(t)),true)}
+    <div class="lab">タイプと傾向タグ</div>${tagPicker(pr.tags||[],'data-hl',S.tags.filter(t=>!TAGS.includes(t)),true)}
     <button class="btn ghost" data-hl="sethero" data-p="${p}" style="width:100%;margin-top:16px">この席を Hero にする</button>`}`;
   }
   const boardRefs=i=>i<3?[['board',0],['board',1],['board',2]]:[['board',i]];
@@ -2222,7 +2268,7 @@ const HL=(()=>{
       case 'sethero':{const p=d.p;if(p===h.hero)break;const a2=h.stacks[h.hero],b2=h.stacks[p];if(!h.actions.length){delete h.stacks[h.hero];delete h.stacks[p];if(a2!=null)h.stacks[p]=a2;if(b2!=null)h.stacks[h.hero]=b2}if(!h.hole.some(Boolean)&&h.shown[p]&&h.shown[p].some(Boolean)){h.hole=h.shown[p].slice();delete h.shown[p]}
         h.hero=p;u.ed=null;touch();if(u.sheet==='seat')closeS();else if(u.sheet)renderS();rr();toast('Hero を '+pname(p)+' にしました');break}
       case 'antetype':{if(d.k===h.anteType)break;const m=reblind(()=>{h.anteType=d.k;if(d.k!=='none'&&!h.ante)h.ante=h.bb});touch();keep();renderS();if(m)toast(m);break}
-      case 'tag':{const p=u.seat,pr=h.profiles[p]=h.profiles[p]||{tags:[],note:''};pr.tags=pr.tags.includes(d.t)?pr.tags.filter(t=>t!==d.t):[...pr.tags,d.t];touch();el.classList.toggle('on');tagCount(el);break}
+      case 'tag':{const p=u.seat,pr=h.profiles[p]=h.profiles[p]||{tags:[],note:''};if(TAXT.includes(d.t)){pr.tags=taxToggle(pr.tags||[],d.t);touch();el.closest('.tyb').outerHTML=typeBox(pr.tags,'data-hl');break}pr.tags=pr.tags.includes(d.t)?pr.tags.filter(t=>t!==d.t):[...pr.tags,d.t];touch();el.classList.toggle('on');tagCount(el);break}
     }
   });
   document.addEventListener('input',e=>{
