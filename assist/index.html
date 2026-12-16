@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 22:00";
+window.MTT_BUILD="2026-12-16 22:13";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -957,14 +957,26 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .bk-rg{margin:0}
 .bk-rg button{flex:1;min-width:0}
 .bk-rt{display:flex;flex-direction:column}
-.bk-rt .rh,.bk-rt .rr{display:grid;grid-template-columns:minmax(56px,.9fr) 1fr 1.25fr .8fr;align-items:center;column-gap:8px}
-.bk-rt .rh{font-size:11px;font-weight:800;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
-.bk-rt .rh span:not(:first-child),.bk-rt .rr span{text-align:right}
-.bk-rt .rr{width:100%;min-height:48px;border-bottom:1px solid var(--hair);font:inherit;font-size:14px;font-weight:700;color:var(--ink);text-align:left}
+.bk-rt .rr{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;row-gap:2px;width:100%;min-height:54px;padding:8px 0;border-bottom:1px solid var(--hair);font:inherit;color:var(--ink);text-align:left}
 .bk-rt .rr:last-child{border-bottom:0}
-.bk-rt .rr b{font-weight:900}
-.bk-rt .rr .bkp{color:var(--ok)} .bk-rt .rr .bkn{color:var(--danger)}
+.bk-rt .rr b{font-size:15px;font-weight:900;overflow-wrap:anywhere;line-height:1.25}
+.bk-rt .rr .nv{font-size:15.5px;font-weight:900;white-space:nowrap;color:var(--ink)}
+.bk-rt .rr .nv.bkp{color:var(--ok)} .bk-rt .rr .nv.bkn{color:var(--danger)}
+.bk-rt .rr small{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--muted);line-height:1.45}
 .bk-rc h2 span{font-weight:600;letter-spacing:0;color:var(--muted)}
+.bk-rt .rr.on{background:var(--raise);box-shadow:inset 3px 0 0 var(--ink);padding-left:10px;padding-right:6px}
+.bk-rt .rr.on b::before{content:"✓ ";font-weight:900}
+.bk-fb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 6px 0 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:13.5px;font-weight:800;text-align:left}
+.bk-fb i{font-style:normal;flex:none;padding:6px 12px;border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:800}
+.bk-pz{display:flex;flex-direction:column}
+.bk-pz .pr{display:grid;grid-template-columns:minmax(84px,1.2fr) .7fr 1.3fr .7fr;align-items:center;column-gap:8px;row-gap:4px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:13.5px;font-weight:700;color:var(--ink)}
+.bk-pz .pr span{text-align:right;color:var(--ink2)}
+.bk-pz .pr .am{color:var(--ink);font-weight:900}
+.bk-pz .pr .am.bkp{color:var(--ok)} .bk-pz .pr .am.bkn{color:var(--danger)}
+.bk-pz .pr .bk-meter{grid-column:1/-1;height:6px}
+.bk-pz .pr.tot{border-bottom:0;padding:5px 0}
+.bk-pz .pr.tot:nth-last-child(3){border-top:1px solid var(--line);margin-top:2px;padding-top:9px}
+.bk-rt .rr small span{white-space:nowrap}
 @media (max-height:690px){.pk button{height:38px;font-size:17px}.pk{gap:5px}.pkrow{padding:4px}}
 @media (max-width:359px){.seat{width:56px}}
 @media (min-width:520px){.table{height:370px}.felt{inset:30px 60px 34px}}
@@ -2692,7 +2704,7 @@ const BK=(()=>{
   const KEY='assist.bank',E=id=>$('bk-'+id);
   const HEAD=['日付','大会名(シリーズ)','トーナメント名','エントリー費用','エントリー回数','通常プライズ','バウンティ','バウチャー','プライズ合計','収支','順位','メモ','地域','ゲーム種別'];
   const XHEAD=['大会ID','開催回','イベント番号','フライト','順位種別','記録ID','参加人数'];
-  let B=null;const u={sheet:null,f:null,imp:null,yr:'all',tip:null,rg:null};
+  let B=null;const u={sheet:null,f:null,imp:null,yr:'all',tip:null,rg:null,sr:null,srl:[]};
   const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   const int=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
   function norm(x){x=x&&typeof x==='object'?x:{};
@@ -2883,15 +2895,26 @@ const BK=(()=>{
   const RGN=r=>r||'未設定';
   function regions(){const a=[...new Set(D().tours.map(t=>t.region||''))],w=r=>r==='国内'?0:r==='海外'?1:r===''?9:2;return a.sort((x,y)=>w(x)-w(y)||(x<y?-1:1))}
   function render(){const d=D(),regs=regions();if(u.rg!=null&&!regs.includes(u.rg))u.rg=null;
-    const inR=new Set(d.tours.filter(t=>u.rg==null||(t.region||'')===u.rg).map(t=>t.id)),recs=d.recs.filter(r=>inR.has(r.tid));
-    const a=agg(recs),all=u.rg==null?a:agg(d.recs),mon=today().slice(0,7),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
+    if(u.sr!=null&&!d.tours.some(t=>t.series===u.sr))u.sr=null;
+    const inR=new Set(d.tours.filter(t=>u.rg==null||(t.region||'')===u.rg).map(t=>t.id)),recsR=d.recs.filter(r=>inR.has(r.tid));
+    const inS=new Set(d.tours.filter(t=>inR.has(t.id)&&(u.sr==null||t.series===u.sr)).map(t=>t.id)),recs=recsR.filter(r=>inS.has(r.tid)),flt=u.rg!=null||u.sr!=null;
+    const what=[u.sr!=null?(u.sr||'シリーズ未設定'):'',u.rg!=null?RGN(u.rg):''].filter(Boolean).join('・');
+    const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
     const yrs=[...new Set(recs.map(r=>r.date.slice(0,4)))].sort().reverse();if(u.yr!=='all'&&!yrs.includes(u.yr))u.yr='all';
     const st=(l,v,sub,cls)=>`<div class="bk-st"><span class="l">${l}</span><b class="num ${cls||''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
     const cfg=d.cfg,roll=cfg.roll0!=null?cfg.roll0+all.net:null,left=cfg.goal>0?cfg.goal-all.net:null,pr=cfg.goal>0?Math.max(0,Math.min(1,all.net/cfg.goal)):0;
     // by region: one line each, and the line itself switches the view
+    const rsub=a=>`<small class="num">${[a.tours+'大会',a.ent+'エントリー','投資 '+yen(a.inv),'ROI '+pct(a.roi)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small>`;
     const byR=regs.length>1?regs.map(r=>{const ids=new Set(d.tours.filter(t=>(t.region||'')===r).map(t=>t.id));return {r,a:agg(d.recs.filter(x=>ids.has(x.tid)))}}):[];
     const rgSeg=regs.length>1?`<div class="bk-yr bk-rg" role="group" aria-label="地域で絞る">${[[null,'すべて'],...regs.map(r=>[r,RGN(r)])].map(([v,l],i)=>`<button class="${u.rg===v?'on':''}" data-b="rg" data-i="${i-1}" aria-pressed="${u.rg===v}">${esc(l)}</button>`).join('')}</div>`:'';
-    const rgCard=byR.length&&u.rg==null?`<section class="card bk-rc"><h2>地域別<span>行を押すとその地域だけを表示</span></h2><div class="bk-rt" role="table"><div class="rh" role="row"><span>地域</span><span>大会 / エントリー</span><span>収支</span><span>ROI</span></div>${byR.map((x,i)=>`<button class="rr" role="row" data-b="rg" data-i="${i}"><b>${esc(RGN(x.r))}</b><span class="num">${x.a.tours} / ${x.a.ent}</span><span class="num ${sc(x.a.net)}">${sy(x.a.net)}</span><span class="num">${pct(x.a.roi)}</span></button>`).join('')}</div></section>`:'';
+    const rgCard=byR.length?`<section class="card bk-rc"><h2>地域別<span>行を押すとその地域だけを表示</span></h2><div class="bk-rt">${byR.map((x,i)=>`<button class="rr ${u.rg===x.r?'on':''}" data-b="rg" data-i="${u.rg===x.r?-1:i}" aria-pressed="${u.rg===x.r}"><b>${esc(RGN(x.r))}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}</button>`).join('')}</div></section>`:'';
+    const sm={};for(const r of recsR){const k=tour(r.tid).series;(sm[k]=sm[k]||[]).push(r)}
+    const byS=Object.keys(sm).map(k=>({k,a:agg(sm[k])})).sort((x,y)=>y.a.net-x.a.net||(x.k<y.k?-1:1));u.srl=byS.map(x=>x.k);
+    const srCard=byS.length>1||u.sr!=null?`<section class="card bk-rc bk-sc"><h2>シリーズ別<span>行を押すとそのシリーズだけを表示</span></h2><div class="bk-rt">${byS.map((x,i)=>`<button class="rr ${u.sr===x.k?'on':''}" data-b="sr" data-i="${u.sr===x.k?-1:i}" aria-pressed="${u.sr===x.k}"><b>${esc(x.k||'未設定')}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}</button>`).join('')}</div></section>`:'';
+    // what came back, by kind
+    const kinds=[['通常プライズ','prize'],['バウンティ','bounty'],['バウチャー','voucher']].map(([l,k])=>({l,v:recs.reduce((t,r)=>t+r[k],0),n:new Set(recs.filter(r=>r[k]>0).map(r=>r.tid)).size}));
+    const pzCard=recs.length?`<section class="card bk-rc bk-pc"><h2>回収の内訳<span>プライズの種類ごと</span></h2>${a.ret>0?`<div class="bk-pz">${kinds.map(x=>`<div class="pr"><b>${x.l}</b><span class="num">${x.n}大会</span><span class="num am">${yen(x.v)}</span><span class="num">${(x.v/a.ret*100).toFixed(1)}%</span><i class="bk-meter" role="img" aria-label="${x.l} ${(x.v/a.ret*100).toFixed(1)}%"><i style="width:${(x.v/a.ret*100).toFixed(1)}%"></i></i></div>`).join('')}<div class="pr tot"><b>回収額の合計</b><span></span><span class="num am">${yen(a.ret)}</span><span class="num">100%</span></div><div class="pr tot"><b>投資額</b><span></span><span class="num am">−${yen(a.inv)}</span><span></span></div><div class="pr tot"><b>収支</b><span></span><span class="num am ${sc(a.net)}">${sy(a.net)}</span><span></span></div></div>`:'<div class="bk-empty">この範囲では、まだ回収がありません。</div>'}</section>`:'';
+    const fltBar=u.sr!=null?`<button class="bk-fb" data-b="sr" data-i="-1">「${esc(u.sr||'シリーズ未設定')}」だけ表示中<i>解除</i></button>`:'';
     // history: newest tournament first, grouped by the month of its latest record
     const per={};for(const r of recs)(per[r.tid]=per[r.tid]||[]).push(r);
     const list=Object.keys(per).map(i=>({t:tour(i),rs:per[i].sort(byDate)})).sort((x,y)=>{const a1=x.rs[x.rs.length-1].date,b1=y.rs[y.rs.length-1].date;return a1<b1?1:a1>b1?-1:0});
@@ -2903,13 +2926,13 @@ const BK=(()=>{
       const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${back(r)?' ・ 回収 '+yen(back(r)):''}${r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':''):''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
       hist+=rs.length>1?`<div class="bk-t"><div class="bk-th"><span class="m"><b>${esc([t.series,t.name].filter(Boolean).join(' '))}</b><small>${rs.length}件の記録を1大会として集計${ev(t)} ${bad}</small></span><span class="n num ${sc(tn)}">${sy(tn)}</span></div>${rs.map(row).join('')}</div>`
         :`<div class="bk-t one">${row(rs[0]).replace('</small>',ev(t)+' '+bad+'</small>')}</div>`}
-    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${rgSeg}
-      <section class="card bk-hero"><span class="l">総収支${u.rg!=null?'（'+esc(RGN(u.rg))+'）':''}</span><b class="num ${sc(a.net)}" id="bk-net">${sy(a.net)}</b><small>回収 − 投資。${u.rg!=null?esc(RGN(u.rg))+'の記録の合計':'すべての記録の合計'}</small></section>
+    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${rgSeg}${fltBar}
+      <section class="card bk-hero"><span class="l">総収支${flt?'（'+esc(what)+'）':''}</span><b class="num ${sc(a.net)}" id="bk-net">${sy(a.net)}</b><small>回収 − 投資。${flt?esc(what)+'の記録の合計':'すべての記録の合計'}</small></section>
       <section class="bk-grid">${st('ROI',pct(a.roi),'総収支 ÷ 投資額')}${st('今月の収支',sy(mnet),(+mon.slice(5))+'月の記録日で集計',sc(mnet))}${st('投資額',yen(a.inv),'エントリー費用の合計')}${st('回収額',yen(a.ret),'プライズ＋バウンティ＋バウチャー')}${st('大会数 / エントリー数',a.tours+' / '+a.ent,'リエントリー込み')}${st('平均バイイン',a.avg==null?'—':yen(Math.round(a.avg)),'投資額 ÷ エントリー数')}${st('インマネ率',pct(a.itmR),'エントリー基準 ・ 入賞 '+a.itm+'大会')}${st('FT率（8位以内）',pct(a.ftR),'エントリー基準 ・ FT '+a.ft+'大会')}</section>
-      ${rgCard}
-      <button class="card bk-goal" data-b="goal"><span class="l">目標・バンクロール${u.rg!=null?'（全体）':''}<i>変更</i></span>${cfg.roll0==null&&!(cfg.goal>0)?'<small>開始時のバンクロールと目標額を入れると、ここに進み具合が出ます。</small>':`<span class="bk-g2v">${roll!=null?`<span><small>バンクロール</small><b class="num">${yen(roll)}</b></span>`:''}${cfg.goal>0?`<span><small>目標 ${sy(cfg.goal)}</small><b class="num">${left>0?'あと '+yen(left):'達成'}</b></span>`:''}</span>${cfg.goal>0?`<span class="bk-meter" role="img" aria-label="目標の${Math.round(pr*100)}%"><i style="width:${(pr*100).toFixed(1)}%"></i></span>`:''}`}</button>
+      <button class="card bk-goal" data-b="goal"><span class="l">目標・バンクロール${flt?'（全体）':''}<i>変更</i></span>${cfg.roll0==null&&!(cfg.goal>0)?'<small>開始時のバンクロールと目標額を入れると、ここに進み具合が出ます。</small>':`<span class="bk-g2v">${roll!=null?`<span><small>バンクロール</small><b class="num">${yen(roll)}</b></span>`:''}${cfg.goal>0?`<span><small>目標 ${sy(cfg.goal)}</small><b class="num">${left>0?'あと '+yen(left):'達成'}</b></span>`:''}</span>${cfg.goal>0?`<span class="bk-meter" role="img" aria-label="目標の${Math.round(pr*100)}%"><i style="width:${(pr*100).toFixed(1)}%"></i></span>`:''}`}</button>
       <section class="card bk-cc"><h2>累計収支<span>記録日ごと</span></h2><div class="mseg bk-yr" role="group" aria-label="グラフの期間">${[['all','全期間'],...yrs.map(y=>[y,y+'年'])].map(([v,l])=>`<button class="${u.yr===v?'on':''}" data-b="yr" data-v="${v}" aria-pressed="${u.yr===v}">${l}</button>`).join('')}</div>${chartHTML(recs)}</section>
-      <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${hist||`<div class="bk-empty">${u.rg!=null?'この地域の記録はありません。':'まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。'}</div>`}</section>`}
+      ${srCard}${rgCard}${pzCard}
+      <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${hist||`<div class="bk-empty">${flt?'この条件の記録はありません。':'まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。'}</div>`}</section>`}
   /* ----- sheets ----- */
   const sh=t=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-b="close">閉じる</button></div>`;
   function openS(n){u.sheet=n;E('scrim').hidden=false;renderS();E('sheet').scrollTop=0}
@@ -3004,6 +3027,7 @@ const BK=(()=>{
       case 'hand':{const i=d.id;closeS();HL.open(i);break}
       case 'yr':u.yr=d.v;render();break;
       case 'rg':{const i=+d.i,y=$('main').scrollTop;u.rg=i<0?null:regions()[i];render();$('main').scrollTop=el.closest('.bk-rc')?0:y;break}
+      case 'sr':{const i=+d.i;u.sr=i<0?null:u.srl[i];render();$('main').scrollTop=0;break}
       case 'goal':openS('goal');break;
       case 'goal-save':{const c=D().cfg,r=E('roll').value,g=E('goalv').value;c.roll0=r===''?null:Math.max(0,int(r));c.goal=g===''?null:Math.max(0,int(g));saveB();closeS();break}
       case 'menu':openS('menu');break;
