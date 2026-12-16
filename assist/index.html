@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 21:53";
+window.MTT_BUILD="2026-12-16 21:57";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2929,7 +2929,7 @@ const BK=(()=>{
         ${fld('大会名（シリーズ）',txt('series',f.series,'例 JOPT','bk-dl1'))}${fld('トーナメント名',txt('name',f.name,'例 Main Event','bk-dl2'))}
         <div class="g2">${fld('開催回（任意）',txt('edition',f.edition,'例 2026春'))}${fld('公式イベント番号（任意）',txt('evno',f.evno,'例 121'))}</div>
         <div class="bk-f"><span class="lb">国内 / 海外</span><div class="mseg" role="group" aria-label="国内か海外か">${['国内','海外',...(f.region&&!['国内','海外'].includes(f.region)?[f.region]:[])].map(v=>`<button class="${f.region===v?'on':''}" data-b="reg" data-v="${esc(v)}" aria-pressed="${f.region===v}">${esc(v)}</button>`).join('')}</div></div>
-        ${fld('ゲーム種別（任意）',txt('game',f.game,'例 NLH'))}</div>
+        <div class="bk-f"><span class="lb">種目</span><div class="mseg" role="group" aria-label="種目">${[...GAMES,...(f.game&&!GAMES.includes(f.game)?[f.game]:[])].map(v=>`<button class="${f.game===v?'on':''}" data-b="gm" data-v="${esc(v)}" aria-pressed="${f.game===v}">${esc(v)}</button>`).join('')}</div></div></div>
       ${fld('フライト・Day（任意）',txt('label',f.label,'例 Day 1A'))}
       <div class="g2">${fld('エントリー費用の合計（円）',num('cost',f.cost))}${fld('エントリー回数',num('n',f.n,'1'),'リエントリー込み。Day 2 など続きの記録は 0')}</div>
       <div class="g3">${fld('通常プライズ',num('prize',f.prize))}${fld('バウンティ',num('bounty',f.bounty))}${fld('バウチャー',num('voucher',f.voucher))}</div>
@@ -2972,8 +2972,11 @@ const BK=(()=>{
   function renderS(){const el=E('sheet');
     el.innerHTML=u.sheet==='rec'?recHTML():u.sheet==='goal'?goalHTML():u.sheet==='menu'?menuHTML():u.sheet==='exp'?expHTML():u.sheet==='imp'?impHTML():'';
     if(u.sheet==='exp'){const t=toCSV();E('expta').value=t;try{E('dl').href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}))}catch(e){E('dl').hidden=true}}}
-  const lastReg=()=>{const d=D(),r=d.recs.slice().sort(byDate).pop(),t=r&&tour(r.tid);return t&&['国内','海外'].includes(t.region)?t.region:'国内'};
-  const blankF=()=>({id:null,tid:'',date:today(),series:'',name:'',edition:'',evno:'',region:lastReg(),game:'',label:'',cost:'',n:1,prize:'',bounty:'',voucher:'',rank:'',rk:'final',field:'',memo:''});
+  const GAMES=['NLH','PLO','ミックス'];
+  // a new record starts with the region and game used last, so they are rarely touched
+  const lastT=()=>{const d=D(),r=d.recs.slice().sort(byDate).pop();return (r&&tour(r.tid))||{}};
+  const lastReg=()=>['国内','海外'].includes(lastT().region)?lastT().region:'国内';
+  const blankF=()=>({id:null,tid:'',date:today(),series:'',name:'',edition:'',evno:'',region:lastReg(),game:GAMES.includes(lastT().game)?lastT().game:'NLH',label:'',cost:'',n:1,prize:'',bounty:'',voucher:'',rank:'',rk:'final',field:'',memo:''});
   function formOf(r){const t=tour(r.tid);return {id:r.id,tid:r.tid,date:r.date,series:t.series,name:t.name,edition:t.edition,evno:t.evno,region:t.region,game:t.game,label:r.label,cost:r.cost,n:r.n,prize:r.prize||'',bounty:r.bounty||'',voucher:r.voucher||'',rank:r.rank||'',rk:r.rk,field:r.field||'',memo:r.memo}}
   function saveRec(){const f=u.f,d=D();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||''))return toast('日付を入れてください');
@@ -2991,6 +2994,7 @@ const BK=(()=>{
       case 'add':u.f=blankF();openS('rec');break;
       case 'rec':{const r=D().recs.find(x=>x.id===d.id);if(r){u.f=formOf(r);openS('rec')}break}
       case 'again':{const f=u.f;u.f={...blankF(),tid:f.tid,series:f.series,name:f.name,edition:f.edition,evno:f.evno,region:f.region,game:f.game,date:f.date};renderS();E('sheet').scrollTop=0;break}
+      case 'gm':u.f.game=u.f.game===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.game;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'reg':u.f.region=u.f.region===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.region;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'rk':u.f.rk=d.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break;
       case 'save':saveRec();break;
