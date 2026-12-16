@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 22:13";
+window.MTT_BUILD="2026-12-16 22:36";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -773,6 +773,8 @@ button.rvi{width:100%;text-align:left;background:none;border:0;padding:0;color:i
 .sm .tyo{margin-bottom:8px}
 .tgh{display:inline-grid;place-items:center;vertical-align:middle;margin-left:5px;padding:1px 4px;border-radius:6px;background:var(--ink);color:var(--surface);font-size:10.5px;font-weight:900;line-height:1.4}
 .seat .tgh{position:absolute;bottom:-15px;right:-9px;margin:0;border:2px solid var(--surface)}
+.bklast{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink2)}
+.bklast.old{color:var(--ink);padding:8px 10px;border-radius:10px;border:2px solid var(--warn);background:var(--warn-bg)}
 /* mental game */
 nav .in{grid-template-columns:repeat(5,1fr);gap:4px}
 nav button{font-size:13px;padding:0 2px}
@@ -966,8 +968,14 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .bk-rc h2 span{font-weight:600;letter-spacing:0;color:var(--muted)}
 .bk-rt .rr.on{background:var(--raise);box-shadow:inset 3px 0 0 var(--ink);padding-left:10px;padding-right:6px}
 .bk-rt .rr.on b::before{content:"✓ ";font-weight:900}
-.bk-fb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 6px 0 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:13.5px;font-weight:800;text-align:left}
-.bk-fb i{font-style:normal;flex:none;padding:6px 12px;border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:800}
+.bk-fb{display:flex;align-items:center;gap:6px;width:100%;min-height:50px;padding:3px 4px 3px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:13.5px;font-weight:800}
+.bk-fb span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.bk-fb button{flex:none;min-height:44px;padding:0 12px;border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800}
+.bk-warn{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:12px;border:2px solid var(--warn);background:var(--warn-bg);color:var(--ink);font-size:13px;font-weight:700;line-height:1.5}
+.bk-warn span{flex:1;min-width:0}
+.bk-warn .btn{flex:none;min-height:44px;background:var(--surface);border:1px solid var(--seatline);font-size:13px}
+.bk-pd{margin:0}
+.bk-pd button{flex:1;min-width:0}
 .bk-pz{display:flex;flex-direction:column}
 .bk-pz .pr{display:grid;grid-template-columns:minmax(84px,1.2fr) .7fr 1.3fr .7fr;align-items:center;column-gap:8px;row-gap:4px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:13.5px;font-weight:700;color:var(--ink)}
 .bk-pz .pr span{text-align:right;color:var(--ink2)}
@@ -1200,6 +1208,15 @@ function nextHand(){
   save();render();
 }
 
+/* ---------- backup ---------- */
+const bkText=()=>JSON.stringify({...S,hands:HL.all(),bank:BK.all()});
+function bkDays(){const t=LS.get('assist.bkat',null);return t>0?Math.max(0,Math.floor((Date.now()-t)/864e5)):null}
+function bkInfo(){const el=$('bkLast');if(!el)return;const n=bkDays(),t=LS.get('assist.bkat',null),dt=t?new Date(t):null;
+  el.textContent=n==null?'まだ一度もバックアップを取っていません。':'最後のバックアップ：'+(n===0?'今日':n+'日前')+'（'+dt.getFullYear()+'/'+(dt.getMonth()+1)+'/'+dt.getDate()+'）';el.classList.toggle('old',n==null||n>=14)}
+function bkMark(){LS.set('assist.bkat',Date.now());bkInfo()}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkFile'||!t.files||!t.files[0])return;const fr=new FileReader();
+  fr.onload=()=>{const a=$('bkTa');if(a){a.value=String(fr.result);toast('読み込みました。「復元する」を押してください')}};fr.onerror=()=>toast('ファイルを読めませんでした');fr.readAsText(t.files[0])});
+
 /* ---------- render ---------- */
 function render(){
   const ed=ui.tab==='log'&&HL.editing(),pl=ui.tab==='table';
@@ -1221,7 +1238,7 @@ function renderStatus(){
   if(p.left)c.push(`<div><small>残り${o.itm?' / ITM':''}</small><b>${fc(p.left)}${o.itm?' / '+fc(o.itm):''}</b></div>`);
   if(o.bubble)c.push(`<div><small>バブルまで</small><b>あと${o.bubble}人</b></div>`);
   else if(o.next)c.push(`<div><small>次の賞金 ${fm(o.next.amt)}</small><b>あと${o.next.need}人</b></div>`);
-  $('status').hidden=false;$('statusIn').innerHTML=c.join('');MT.chip();
+  $('status').hidden=ui.tab==='bank';$('statusIn').innerHTML=c.join('');MT.chip();
 }
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);const m=$('themeColor');if(m)m.content=t==='dark'?'#131314':'#ffffff'}
 applyTheme(document.documentElement.getAttribute('data-theme')||'light');
@@ -1310,7 +1327,8 @@ function stackRow(i,label){
 
 /* ---------- roster ---------- */
 function renderRoster(){
-  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><div class="row"><button class="btn" data-a="bk-copy">データをコピー</button><button class="btn" data-a="bk-open">貼り付けて復元</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。コピーしたデータをメモ帳などに貼って保管できます。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p>`;
+  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><p class="bklast" id="bkLast"></p><div class="row"><button class="btn pri" data-a="bk-file">ファイルに保存</button><button class="btn" data-a="bk-open">復元する</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-a="bk-copy">コピーして保存（メモ帳などに貼る）</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。機種変更やデータ消去に備えて、ときどきファイルに保存してください。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p>`;
+  bkInfo();
   const q=ui.q.toLowerCase();
   const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName,(p.met||[]).map(e=>e.name)]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
   $('rlist').innerHTML=`<h2>プレイヤー名簿<span>${list.length}人</span></h2>`+(list.map(p=>{const i=seatOf(p.id);
@@ -1323,7 +1341,7 @@ function closeSheet(){ui.sheet=null;ui.pk=null;$('scrim').hidden=true;render()}
 const shead=(t,back)=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-a="${back||'close'}">${back?'戻る':'閉じる'}</button></div>`;
 function renderSheet(){
   const el=$('sheet'),top=el.scrollTop;
-  el.innerHTML=ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('貼り付けて復元')+`<textarea id="bkTa" rows="6" placeholder="コピーしておいたデータを貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
+  el.innerHTML=ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
 }
@@ -1792,7 +1810,12 @@ document.addEventListener('click',async e=>{
     case 'newses':{if(!await ask('新しい大会を始めますか？席・賞金表・人数をリセットします。プレイヤーの記録は名簿に残ります。','新しい大会'))break;const o=s;S.ses=newSes(o.n);S.ses.sb=o.sb;S.ses.bb=o.bb;S.ses.ante=o.ante;ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};save();HL.sesChanged();renderSheet();toast('新しい大会を始めました');break}
     case 'left-1':if(s.pay.left>2){s.pay.left--;save();render()}break;
     case 'sp-def':spotDefaults();renderIcm();break;
-    case 'bk-copy':{const t=JSON.stringify({...S,hands:HL.all(),bank:BK.all()});let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}toast(ok?'コピーしました。メモ帳などに貼って保管してください':'コピーできませんでした');break}
+    case 'bk-copy':{const t=bkText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}if(ok)bkMark();toast(ok?'コピーしました。メモ帳などに貼って保管してください':'コピーできませんでした');break}
+    case 'bk-file':{const t=bkText(),dt=new Date(),name='mtt-assist-backup-'+dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+String(dt.getDate()).padStart(2,'0')+'.json';let shared=false;
+      // a phone gets its share sheet ("ファイルに保存"); elsewhere the file is downloaded
+      try{const f=new File([t],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});shared=true}}catch(err){if(err&&err.name==='AbortError')break}
+      if(!shared){const a=document.createElement('a'),u2=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.href=u2;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u2),5000)}
+      bkMark();toast('バックアップを書き出しました');if(ui.tab==='bank')BK.render();break}
     case 'upd':fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==window.MTT_BUILD)location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash);else toast('最新の版です')}).catch(()=>toast('確認できませんでした（通信を確認）'));break;
     case 'bk-open':openSheet('bk');break;
     case 'bk-restore':{let j=null;try{j=JSON.parse($('bkTa').value)}catch(err){}if(!j||!j.players||!j.ses||!Array.isArray(j.ses.seats)){toast('データの形式が正しくありません');break}if(!await ask('今のデータを、貼り付けた内容で置き換えますか？','置き換える'))break;if(Array.isArray(j.hands))HL.restore(j.hands);delete j.hands;if(j.bank&&typeof j.bank==='object')BK.restore(j.bank);delete j.bank;S=j;if(!Array.isArray(S.tags))S.tags=[];for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];if(!Array.isArray(p.notes))p.notes=[];
@@ -2724,8 +2747,8 @@ const BK=(()=>{
   const pct=x=>x==null?'—':(x<0?'−':'')+Math.abs(x).toFixed(1)+'%';
   // every figure of the dashboard, from records only
   function agg(recs){const t={};let inv=0,ret=0,ent=0;
-    for(const r of recs){inv+=r.cost;ret+=back(r);ent+=r.n;const o=t[r.tid]=t[r.tid]||{ret:0,rank:null};o.ret+=back(r);if(r.rank&&r.rk!=='prov')o.rank=o.rank==null?r.rank:Math.min(o.rank,r.rank)}
-    const k=Object.keys(t),itm=k.filter(i=>t[i].ret>0).length,ft=k.filter(i=>t[i].rank>=1&&t[i].rank<=8).length;
+    for(const r of recs){inv+=r.cost;ret+=back(r);ent+=r.n;const o=t[r.tid]=t[r.tid]||{ret:0,pv:0,rank:null};o.ret+=back(r);o.pv+=r.prize+r.voucher;if(r.rank&&r.rk!=='prov')o.rank=o.rank==null?r.rank:Math.min(o.rank,r.rank)}
+    const k=Object.keys(t),itm=k.filter(i=>t[i].pv>0).length,ft=k.filter(i=>t[i].rank>=1&&t[i].rank<=8).length;
     return {tours:k.length,ent,inv,ret,net:ret-inv,roi:inv>0?(ret-inv)/inv*100:null,avg:ent>0?inv/ent:null,itm,ft,itmR:ent>0?itm/ent*100:null,ftR:ent>0?ft/ent*100:null,per:t}}
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
@@ -2896,16 +2919,18 @@ const BK=(()=>{
   function regions(){const a=[...new Set(D().tours.map(t=>t.region||''))],w=r=>r==='国内'?0:r==='海外'?1:r===''?9:2;return a.sort((x,y)=>w(x)-w(y)||(x<y?-1:1))}
   function render(){const d=D(),regs=regions();if(u.rg!=null&&!regs.includes(u.rg))u.rg=null;
     if(u.sr!=null&&!d.tours.some(t=>t.series===u.sr))u.sr=null;
-    const inR=new Set(d.tours.filter(t=>u.rg==null||(t.region||'')===u.rg).map(t=>t.id)),recsR=d.recs.filter(r=>inR.has(r.tid));
-    const inS=new Set(d.tours.filter(t=>inR.has(t.id)&&(u.sr==null||t.series===u.sr)).map(t=>t.id)),recs=recsR.filter(r=>inS.has(r.tid)),flt=u.rg!=null||u.sr!=null;
-    const what=[u.sr!=null?(u.sr||'シリーズ未設定'):'',u.rg!=null?RGN(u.rg):''].filter(Boolean).join('・');
-    const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
-    const yrs=[...new Set(recs.map(r=>r.date.slice(0,4)))].sort().reverse();if(u.yr!=='all'&&!yrs.includes(u.yr))u.yr='all';
+    const yrs=[...new Set(d.recs.map(r=>r.date.slice(0,4)))].sort().reverse();if(u.yr!=='all'&&!yrs.includes(u.yr))u.yr='all';
+    const base=d.recs.filter(r=>u.yr==='all'||r.date.slice(0,4)===u.yr);
+    const inR=new Set(d.tours.filter(t=>u.rg==null||(t.region||'')===u.rg).map(t=>t.id)),recsR=base.filter(r=>inR.has(r.tid));
+    const inS=new Set(d.tours.filter(t=>inR.has(t.id)&&(u.sr==null||t.series===u.sr)).map(t=>t.id)),recs=recsR.filter(r=>inS.has(r.tid)),flt=u.rg!=null||u.sr!=null||u.yr!=='all';
+    const what=[u.yr!=='all'?u.yr+'年':'',u.sr!=null?(u.sr||'シリーズ未設定'):'',u.rg!=null?RGN(u.rg):''].filter(Boolean).join('・');
+    const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),monIn=u.yr==='all'||u.yr===mon.slice(0,4),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
     const st=(l,v,sub,cls)=>`<div class="bk-st"><span class="l">${l}</span><b class="num ${cls||''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
     const cfg=d.cfg,roll=cfg.roll0!=null?cfg.roll0+all.net:null,left=cfg.goal>0?cfg.goal-all.net:null,pr=cfg.goal>0?Math.max(0,Math.min(1,all.net/cfg.goal)):0;
     // by region: one line each, and the line itself switches the view
     const rsub=a=>`<small class="num">${[a.tours+'大会',a.ent+'エントリー','投資 '+yen(a.inv),'ROI '+pct(a.roi)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small>`;
-    const byR=regs.length>1?regs.map(r=>{const ids=new Set(d.tours.filter(t=>(t.region||'')===r).map(t=>t.id));return {r,a:agg(d.recs.filter(x=>ids.has(x.tid)))}}):[];
+    const byR=regs.length>1?regs.map(r=>{const ids=new Set(d.tours.filter(t=>(t.region||'')===r).map(t=>t.id));return {r,a:agg(base.filter(x=>ids.has(x.tid)))}}):[];
+    const pdSeg=yrs.length>1?`<div class="bk-yr bk-pd" role="group" aria-label="期間で絞る">${[['all','全期間'],...yrs.map(y=>[y,y+'年'])].map(([v,l])=>`<button class="${u.yr===v?'on':''}" data-b="yr" data-v="${v}" aria-pressed="${u.yr===v}">${l}</button>`).join('')}</div>`:'';
     const rgSeg=regs.length>1?`<div class="bk-yr bk-rg" role="group" aria-label="地域で絞る">${[[null,'すべて'],...regs.map(r=>[r,RGN(r)])].map(([v,l],i)=>`<button class="${u.rg===v?'on':''}" data-b="rg" data-i="${i-1}" aria-pressed="${u.rg===v}">${esc(l)}</button>`).join('')}</div>`:'';
     const rgCard=byR.length?`<section class="card bk-rc"><h2>地域別<span>行を押すとその地域だけを表示</span></h2><div class="bk-rt">${byR.map((x,i)=>`<button class="rr ${u.rg===x.r?'on':''}" data-b="rg" data-i="${u.rg===x.r?-1:i}" aria-pressed="${u.rg===x.r}"><b>${esc(RGN(x.r))}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}</button>`).join('')}</div></section>`:'';
     const sm={};for(const r of recsR){const k=tour(r.tid).series;(sm[k]=sm[k]||[]).push(r)}
@@ -2914,7 +2939,8 @@ const BK=(()=>{
     // what came back, by kind
     const kinds=[['通常プライズ','prize'],['バウンティ','bounty'],['バウチャー','voucher']].map(([l,k])=>({l,v:recs.reduce((t,r)=>t+r[k],0),n:new Set(recs.filter(r=>r[k]>0).map(r=>r.tid)).size}));
     const pzCard=recs.length?`<section class="card bk-rc bk-pc"><h2>回収の内訳<span>プライズの種類ごと</span></h2>${a.ret>0?`<div class="bk-pz">${kinds.map(x=>`<div class="pr"><b>${x.l}</b><span class="num">${x.n}大会</span><span class="num am">${yen(x.v)}</span><span class="num">${(x.v/a.ret*100).toFixed(1)}%</span><i class="bk-meter" role="img" aria-label="${x.l} ${(x.v/a.ret*100).toFixed(1)}%"><i style="width:${(x.v/a.ret*100).toFixed(1)}%"></i></i></div>`).join('')}<div class="pr tot"><b>回収額の合計</b><span></span><span class="num am">${yen(a.ret)}</span><span class="num">100%</span></div><div class="pr tot"><b>投資額</b><span></span><span class="num am">−${yen(a.inv)}</span><span></span></div><div class="pr tot"><b>収支</b><span></span><span class="num am ${sc(a.net)}">${sy(a.net)}</span><span></span></div></div>`:'<div class="bk-empty">この範囲では、まだ回収がありません。</div>'}</section>`:'';
-    const fltBar=u.sr!=null?`<button class="bk-fb" data-b="sr" data-i="-1">「${esc(u.sr||'シリーズ未設定')}」だけ表示中<i>解除</i></button>`:'';
+    const fltBar=u.sr!=null?`<div class="bk-fb"><span>「${esc(u.sr||'シリーズ未設定')}」だけ表示中</span><button data-b="sren">名前を直す</button><button data-b="sr" data-i="-1">解除</button></div>`:'';
+    const bd=typeof bkDays==='function'?bkDays():0,bkWarn=d.recs.length&&(bd==null||bd>=14)?`<div class="bk-warn"><span>${bd==null?'バックアップをまだ取っていません。収支はこの端末の中だけにあります。':'最後のバックアップから'+bd+'日たっています。'}</span><button class="btn" data-a="bk-file">ファイルに保存</button></div>`:'';
     // history: newest tournament first, grouped by the month of its latest record
     const per={};for(const r of recs)(per[r.tid]=per[r.tid]||[]).push(r);
     const list=Object.keys(per).map(i=>({t:tour(i),rs:per[i].sort(byDate)})).sort((x,y)=>{const a1=x.rs[x.rs.length-1].date,b1=y.rs[y.rs.length-1].date;return a1<b1?1:a1>b1?-1:0});
@@ -2922,15 +2948,15 @@ const BK=(()=>{
     const ev=t=>t.evno&&!(t.series+t.name).normalize('NFKC').includes('#'+t.evno)?' ・ #'+esc(t.evno):'';let hist='',curM='';
     for(const {t,rs} of list){const m=rs[rs.length-1].date.slice(0,7);
       if(m!==curM){curM=m;const mn=recs.filter(r=>r.date.slice(0,7)===m).reduce((s,r)=>s+netOf(r),0);hist+=`<div class="bk-mh"><span>${+m.slice(0,4)}年${+m.slice(5,7)}月</span><span class="num ${sc(mn)}">${sy(mn)}</span></div>`}
-      const tn=rs.reduce((s,r)=>s+netOf(r),0),o=a.per[t.id],bad=[o.ret>0?'<i class="bk-tg in">入賞</i>':'',o.rank?`<i class="bk-tg">最終 ${o.rank}位${fz(rs,o.rank)}</i>`:'',o.rank>=1&&o.rank<=8?'<i class="bk-tg in">FT</i>':''].join('');
+      const tn=rs.reduce((s,r)=>s+netOf(r),0),o=a.per[t.id],bad=[o.pv>0?'<i class="bk-tg in">入賞</i>':'',o.rank?`<i class="bk-tg">最終 ${o.rank}位${fz(rs,o.rank)}</i>`:'',o.rank>=1&&o.rank<=8?'<i class="bk-tg in">FT</i>':''].join('');
       const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${back(r)?' ・ 回収 '+yen(back(r)):''}${r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':''):''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
       hist+=rs.length>1?`<div class="bk-t"><div class="bk-th"><span class="m"><b>${esc([t.series,t.name].filter(Boolean).join(' '))}</b><small>${rs.length}件の記録を1大会として集計${ev(t)} ${bad}</small></span><span class="n num ${sc(tn)}">${sy(tn)}</span></div>${rs.map(row).join('')}</div>`
         :`<div class="bk-t one">${row(rs[0]).replace('</small>',ev(t)+' '+bad+'</small>')}</div>`}
-    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${rgSeg}${fltBar}
+    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${bkWarn}${pdSeg}${rgSeg}${fltBar}
       <section class="card bk-hero"><span class="l">総収支${flt?'（'+esc(what)+'）':''}</span><b class="num ${sc(a.net)}" id="bk-net">${sy(a.net)}</b><small>回収 − 投資。${flt?esc(what)+'の記録の合計':'すべての記録の合計'}</small></section>
-      <section class="bk-grid">${st('ROI',pct(a.roi),'総収支 ÷ 投資額')}${st('今月の収支',sy(mnet),(+mon.slice(5))+'月の記録日で集計',sc(mnet))}${st('投資額',yen(a.inv),'エントリー費用の合計')}${st('回収額',yen(a.ret),'プライズ＋バウンティ＋バウチャー')}${st('大会数 / エントリー数',a.tours+' / '+a.ent,'リエントリー込み')}${st('平均バイイン',a.avg==null?'—':yen(Math.round(a.avg)),'投資額 ÷ エントリー数')}${st('インマネ率',pct(a.itmR),'エントリー基準 ・ 入賞 '+a.itm+'大会')}${st('FT率（8位以内）',pct(a.ftR),'エントリー基準 ・ FT '+a.ft+'大会')}</section>
+      <section class="bk-grid">${st('ROI',pct(a.roi),'総収支 ÷ 投資額')}${monIn?st('今月の収支',sy(mnet),(+mon.slice(5))+'月の記録日で集計',sc(mnet)):st('今月の収支','—','今年以外を表示中')}${st('投資額',yen(a.inv),'エントリー費用の合計')}${st('回収額',yen(a.ret),'プライズ＋バウンティ＋バウチャー')}${st('大会数 / エントリー数',a.tours+' / '+a.ent,'リエントリー込み')}${st('平均バイイン',a.avg==null?'—':yen(Math.round(a.avg)),'投資額 ÷ エントリー数')}${st('インマネ率',pct(a.itmR),'エントリー基準 ・ 入賞 '+a.itm+'大会（バウンティのみは除く）')}${st('FT率（8位以内）',pct(a.ftR),'エントリー基準 ・ FT '+a.ft+'大会')}</section>
       <button class="card bk-goal" data-b="goal"><span class="l">目標・バンクロール${flt?'（全体）':''}<i>変更</i></span>${cfg.roll0==null&&!(cfg.goal>0)?'<small>開始時のバンクロールと目標額を入れると、ここに進み具合が出ます。</small>':`<span class="bk-g2v">${roll!=null?`<span><small>バンクロール</small><b class="num">${yen(roll)}</b></span>`:''}${cfg.goal>0?`<span><small>目標 ${sy(cfg.goal)}</small><b class="num">${left>0?'あと '+yen(left):'達成'}</b></span>`:''}</span>${cfg.goal>0?`<span class="bk-meter" role="img" aria-label="目標の${Math.round(pr*100)}%"><i style="width:${(pr*100).toFixed(1)}%"></i></span>`:''}`}</button>
-      <section class="card bk-cc"><h2>累計収支<span>記録日ごと</span></h2><div class="mseg bk-yr" role="group" aria-label="グラフの期間">${[['all','全期間'],...yrs.map(y=>[y,y+'年'])].map(([v,l])=>`<button class="${u.yr===v?'on':''}" data-b="yr" data-v="${v}" aria-pressed="${u.yr===v}">${l}</button>`).join('')}</div>${chartHTML(recs)}</section>
+      <section class="card bk-cc"><h2>累計収支<span>${u.yr==='all'?'全期間':u.yr+'年'} ・ 記録日ごと</span></h2>${chartHTML(recs)}</section>
       ${srCard}${rgCard}${pzCard}
       <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${hist||`<div class="bk-empty">${flt?'この条件の記録はありません。':'まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。'}</div>`}</section>`}
   /* ----- sheets ----- */
@@ -2967,7 +2993,7 @@ const BK=(()=>{
   function goalHTML(){const c=D().cfg;return sh('目標・バンクロール')+`${fld('開始時のバンクロール（円）',`<input class="num" type="number" inputmode="numeric" min="0" id="bk-roll" value="${c.roll0??''}" placeholder="例 1000000">`,'いまのバンクロール＝開始時の額＋総収支 として表示します。')}
       ${fld('目標の総収支（円）',`<input class="num" type="number" inputmode="numeric" min="0" id="bk-goalv" value="${c.goal??''}" placeholder="例 2000000">`)}
       <div class="bk-act"><button class="btn" data-b="close">キャンセル</button><button class="btn pri" data-b="goal-save">保存</button></div>`}
-  function menuHTML(){const n=D().recs.length;return sh('メニュー')+`<div class="bk-menu"><button class="btn" data-b="imp">旧データを取り込む<small>旧収支アプリのバックアップ（JSON）かCSV</small></button><button class="btn" data-b="exp" ${n?'':'disabled'}>CSVを書き出す<small>${n}件の記録</small></button><button class="btn" data-b="bkup">バックアップ<small>プレイヤー・ハンド・収支をまとめて保存／復元</small></button></div>`}
+  function menuHTML(){const n=D().recs.length;return sh('メニュー')+`<div class="bk-menu"><button class="btn" data-b="imp">旧データを取り込む<small>旧収支アプリのバックアップ（JSON）かCSV</small></button><button class="btn" data-b="exp" ${n?'':'disabled'}>CSVを書き出す<small>${n}件の記録</small></button><button class="btn" data-a="bk-file">バックアップをファイルに保存<small>プレイヤー・ハンド・収支を1つのファイルに</small></button><button class="btn" data-b="bkup">バックアップから復元<small>保存しておいたファイルを読み込みます</small></button></div>`}
   function expHTML(){return sh('CSVを書き出す')+`<p class="fine" style="margin:0 0 10px">旧アプリと同じ14列のあとに、大会ID・開催回・イベント番号・フライト・順位種別・記録IDを足しています。この形のまま取り込み直せます。</p>
       <div class="bk-act"><button class="btn" data-b="exp-copy">コピー</button><a class="btn pri" id="bk-dl" download="poker-results-${today()}.csv">ファイルに保存</a></div><textarea id="bk-expta" rows="8" readonly aria-label="CSVの内容"></textarea>`}
   function impHTML(){const m=u.imp;
@@ -2992,8 +3018,13 @@ const BK=(()=>{
       ${warn.length?`<div class="lab">金額の不一致（内訳の数字で取り込みます）</div><div class="bk-el">${warn.map(o=>`<div><b class="num">${o.line}${p.kind==='old'?'件目':'行目'}</b>${line(o)}：${esc(o.warn.join('、'))}</div>`).join('')}</div>`:''}
       ${pv.add?`<details class="bk-det" ${m.open?'open':''}><summary data-b="imp-open">追加する${pv.add}件を見る・直す</summary>${p.rows.filter(o=>o.act==='add').map(rowB).join('')}</details>`:''}
       <div class="bk-act"><button class="btn" data-b="imp-back">戻る</button><button class="btn pri" data-b="imp-go" ${pv.add+pv.over?'':'disabled'}>${pv.add+pv.over?`${pv.add}件を追加${pv.over?'・'+pv.over+'件を上書き':''}`:'追加するものはありません'}</button></div>`}
+  function srenHTML(){const d=D(),n=d.tours.filter(t=>t.series===u.sr).length,others=[...new Set(d.tours.map(t=>t.series))].filter(x=>x&&x!==u.sr);
+    return sh('シリーズ名を直す')+`${fld('大会名（シリーズ）',`<input type="text" id="bk-srn" value="${esc(u.sr||'')}" list="bk-dl4" autocomplete="off">`,'このシリーズの'+n+'大会すべてに反映します。すでにある名前にすると、そのシリーズにまとまります。')}
+      <datalist id="bk-dl4">${others.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+      ${others.length?`<div class="lab">すでにあるシリーズにまとめる</div><div class="bk-hl">${others.map(v=>`<button class="chip" data-b="sren-pick" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
+      <div class="bk-act"><button class="btn" data-b="close">キャンセル</button><button class="btn pri" data-b="sren-save">保存</button></div>`}
   function renderS(){const el=E('sheet');
-    el.innerHTML=u.sheet==='rec'?recHTML():u.sheet==='goal'?goalHTML():u.sheet==='menu'?menuHTML():u.sheet==='exp'?expHTML():u.sheet==='imp'?impHTML():'';
+    el.innerHTML=u.sheet==='sren'?srenHTML():u.sheet==='rec'?recHTML():u.sheet==='goal'?goalHTML():u.sheet==='menu'?menuHTML():u.sheet==='exp'?expHTML():u.sheet==='imp'?impHTML():'';
     if(u.sheet==='exp'){const t=toCSV();E('expta').value=t;try{E('dl').href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}))}catch(e){E('dl').hidden=true}}}
   const GAMES=['NLH','PLO','ミックス'];
   // a new record starts with the region and game used last, so they are rarely touched
@@ -3025,7 +3056,10 @@ const BK=(()=>{
       case 'save':saveRec();break;
       case 'del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;const x=D();x.recs=x.recs.filter(r=>r.id!==u.f.id);B=norm(x);saveB();closeS();toast('削除しました');break}
       case 'hand':{const i=d.id;closeS();HL.open(i);break}
-      case 'yr':u.yr=d.v;render();break;
+      case 'yr':{const y=$('main').scrollTop;u.yr=d.v;render();$('main').scrollTop=y;break}
+      case 'sren':openS('sren');break;
+      case 'sren-pick':E('srn').value=d.v;break;
+      case 'sren-save':{const v=E('srn').value.trim(),x=D(),old=u.sr;if(v===old){closeS();break}let n=0;for(const t of x.tours)if(t.series===old){t.series=v;n++}saveB();u.sr=v;closeS();toast(n+'大会のシリーズ名を直しました');break}
       case 'rg':{const i=+d.i,y=$('main').scrollTop;u.rg=i<0?null:regions()[i];render();$('main').scrollTop=el.closest('.bk-rc')?0:y;break}
       case 'sr':{const i=+d.i;u.sr=i<0?null:u.srl[i];render();$('main').scrollTop=0;break}
       case 'goal':openS('goal');break;
