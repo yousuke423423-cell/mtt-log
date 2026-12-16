@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 20:34";
+window.MTT_BUILD="2026-12-16 21:26";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2676,7 +2676,7 @@ const MT=(()=>{
 const BK=(()=>{
   const KEY='assist.bank',E=id=>$('bk-'+id);
   const HEAD=['日付','大会名(シリーズ)','トーナメント名','エントリー費用','エントリー回数','通常プライズ','バウンティ','バウチャー','プライズ合計','収支','順位','メモ','地域','ゲーム種別'];
-  const XHEAD=['大会ID','開催回','イベント番号','フライト','順位種別','記録ID'];
+  const XHEAD=['大会ID','開催回','イベント番号','フライト','順位種別','記録ID','参加人数'];
   let B=null;const u={sheet:null,f:null,imp:null,yr:'all',tip:null};
   const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   const int=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
@@ -2684,7 +2684,7 @@ const BK=(()=>{
     const b={v:1,tours:Array.isArray(x.tours)?x.tours:[],recs:Array.isArray(x.recs)?x.recs:[],cfg:{roll0:null,goal:null,...(x.cfg||{})}};
     b.tours=b.tours.filter(t=>t&&t.id).map(t=>({id:String(t.id),series:String(t.series||''),name:String(t.name||''),edition:String(t.edition||''),evno:String(t.evno||''),region:String(t.region||''),game:String(t.game||'')}));
     const ids=new Set(b.tours.map(t=>t.id));
-    b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',memo:String(r.memo||''),src:String(r.src||'')}));
+    b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',field:r.field>0?int(r.field):null,memo:String(r.memo||''),src:String(r.src||'')}));
     const used=new Set(b.recs.map(r=>r.tid));b.tours=b.tours.filter(t=>used.has(t.id));return b}
   const D=()=>B||(B=norm(LS.get(KEY,null)));
   const saveB=()=>LS.set(KEY,B);
@@ -2710,9 +2710,18 @@ const BK=(()=>{
     let m=s.match(/(?:Day|デイ)\s*([0-9]+)\s*([A-Za-z])?(?![A-Za-z0-9])(\s*(?:Turbo|Hyper|ターボ|ハイパー))?/i),label='',day=0;
     if(m){day=+m[1];label='Day '+m[1]+(m[2]?m[2].toUpperCase():'')+(m[3]?' '+m[3].trim():'')}
     else{m=s.match(/(?:Flight|フライト)\s*([A-Za-z0-9]+)(?![A-Za-z0-9])/i);if(m){day=1;label='Flight '+m[1].toUpperCase()}}
-    if(!m)return {base:s,label:'',day:0};
+    if(!m)return {base:String(name||'').trim(),label:'',day:0}; // nothing recognised: the name stays exactly as written
     const base=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').replace(/^[\s\-–—_:：/／・()（）]+|[\s\-–—_:：/／・()（）]+$/g,'');
     return {base:base||s,label,day}}
+  // "【JOPT 2026 Osaka #02】#01 NLH Main Event" -> edition "JOPT 2026 Osaka #02", name "#01 NLH Main Event"
+  function edOf(name){const m=String(name||'').match(/^\s*[【\[]([^】\]]+)[】\]]\s*(.+)$/);return m?{edition:m[1].trim(),name:m[2].trim()}:{edition:'',name:String(name||'').trim()}}
+  // one shape for every source (old sheet, old backup): the row as it will be saved, plus how it was recognised
+  function mkRow(line,v,srcKey){const e=edOf(v.name),sp=splitName(e.name),ret=v.prize+v.bounty+v.voucher;
+    const lab=v.label||sp.label,day=v.label?(+((v.label.match(/(\d+)/)||[])[1])||1):sp.day;
+    // a rank on a flight row that paid nothing is a place inside the flight (or a pass), not a final rank
+    const rk=v.rk||(v.rank&&lab&&ret===0?'prov':v.rkGuess||'final');
+    return {line,date:v.date,series:v.series,full:v.name,name:v.label?e.name:sp.base,label:lab,day,cost:v.cost,n:v.n,prize:v.prize,bounty:v.bounty,voucher:v.voucher,rank:v.rank,rk,field:v.field||null,memo:v.memo||'',region:v.region||'',game:v.game||'',
+      edition:v.edition||e.edition,evno:v.evno||evOf(e.name,v.memo),tid0:v.tid0||'',rid:v.rid||'',oid:v.oid||'',src:srcKey,warn:[]}}
   const evOf=(...a)=>{for(const s of a){const m=String(s||'').normalize('NFKC').match(/#\s*(\d{1,4})(?!\d)/);if(m)return m[1]}return ''};
   const dnum=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5;
   /* ----- CSV ----- */
@@ -2737,7 +2746,7 @@ const BK=(()=>{
   // read the old sheet into candidate records; nothing is saved here
   function readCSV(text){const rows=parseCSV(text),out={rows:[],errs:[],head:false};if(!rows.length)return out;
     const h=rows[0].map(x=>String(x).replace(/^﻿/,'').normalize('NFKC').replace(/\s+/g,'')),col=n=>h.indexOf(n.normalize('NFKC'));
-    const ix={date:col('日付'),series:col('大会名(シリーズ)'),name:col('トーナメント名'),cost:col('エントリー費用'),n:col('エントリー回数'),prize:col('通常プライズ'),bounty:col('バウンティ'),voucher:col('バウチャー'),total:col('プライズ合計'),net:col('収支'),rank:col('順位'),memo:col('メモ'),region:col('地域'),game:col('ゲーム種別'),tid:col('大会ID'),edition:col('開催回'),evno:col('イベント番号'),label:col('フライト'),rk:col('順位種別'),rid:col('記録ID')};
+    const ix={date:col('日付'),series:col('大会名(シリーズ)'),name:col('トーナメント名'),cost:col('エントリー費用'),n:col('エントリー回数'),prize:col('通常プライズ'),bounty:col('バウンティ'),voucher:col('バウチャー'),total:col('プライズ合計'),net:col('収支'),rank:col('順位'),memo:col('メモ'),region:col('地域'),game:col('ゲーム種別'),tid:col('大会ID'),edition:col('開催回'),evno:col('イベント番号'),label:col('フライト'),rk:col('順位種別'),rid:col('記録ID'),field:col('参加人数')};
     if(ix.date<0||ix.name<0||ix.cost<0){out.errs.push({line:1,why:'見出し行が見つかりません（日付・トーナメント名・エントリー費用が必要です）'});return out}
     out.head=true;const seen={};
     rows.slice(1).forEach((r,k)=>{const line=k+2,g=i=>i>=0&&i<r.length?String(r[i]).trim():'';
@@ -2748,23 +2757,38 @@ const BK=(()=>{
       for(const [k2,lab] of [['cost','エントリー費用'],['prize','通常プライズ'],['bounty','バウンティ'],['voucher','バウチャー']])if(!(nums[k2]>=0))bad.push(lab+'が数字ではありません');
       let n=g(ix.n)===''?1:money(g(ix.n));if(!(n>=0))bad.push('エントリー回数が数字ではありません');
       if(bad.length){out.errs.push({line,why:bad.join('、')});return}
-      const sp=splitName(name),rr=rankOf(g(ix.rank)),series=g(ix.series),memo=g(ix.memo);
+      const rr=rankOf(g(ix.rank)),series=g(ix.series),memo=g(ix.memo);
       const key=[date,series,name,nums.cost,n,nums.prize,nums.bounty,nums.voucher,g(ix.rank)].join('|');seen[key]=(seen[key]||0)+1;
-      const o={line,date,series,full:name,name:g(ix.label)?name:sp.base,label:g(ix.label)||sp.label,day:sp.day,cost:nums.cost,n,prize:nums.prize,bounty:nums.bounty,voucher:nums.voucher,rank:rr.rank,rk:g(ix.rk)==='暫定'?'prov':g(ix.rk)==='最終'?'final':rr.rk,memo,region:g(ix.region),game:g(ix.game),
-        edition:g(ix.edition),evno:g(ix.evno)||evOf(name,memo),tid0:g(ix.tid),rid:g(ix.rid),src:'csv:'+key+'#'+seen[key],warn:[]};
+      const fz=money(g(ix.field));
+      const o=mkRow(line,{date,series,name,label:g(ix.label),cost:nums.cost,n,prize:nums.prize,bounty:nums.bounty,voucher:nums.voucher,rank:rr.rank,rk:g(ix.rk)==='暫定'?'prov':g(ix.rk)==='最終'?'final':'',rkGuess:rr.rk,field:fz>0?fz:null,memo,region:g(ix.region),game:g(ix.game),edition:g(ix.edition),evno:g(ix.evno),tid0:g(ix.tid),rid:g(ix.rid)},'csv:'+key+'#'+seen[key]);
       // the sheet's own totals are only compared, never used
       const tot=money(g(ix.total)),net=money(g(ix.net)),ret=o.prize+o.bounty+o.voucher;
       if(g(ix.total)!==''&&tot===tot&&tot!==ret)o.warn.push('プライズ合計 '+fc(tot)+' ≠ 内訳の合計 '+fc(ret));
       if(g(ix.net)!==''&&net===net&&net!==ret-o.cost)o.warn.push('収支 '+sy(net)+' ≠ 計算 '+sy(ret-o.cost));
       out.rows.push(o)});
     return out}
+  // the old results app's own backup: {v, tournaments:[{id,date,series,name,entry,count,prize,bounty,voucher,rank,field,memo,region,game}], settings:{br,…}}
+  function readOld(j){const out={rows:[],errs:[],head:true,kind:'old',cfg:null};const a=Array.isArray(j&&j.tournaments)?j.tournaments:null;
+    if(!a){out.head=false;out.errs.push({line:1,why:'旧アプリのバックアップとして読めません（tournaments がありません）'});return out}
+    a.forEach((t,k)=>{const line=k+1,bad=[],date=dateOf(t&&t.date),name=String((t&&t.name)||'').trim(),nv=x=>x==null||x===''?0:Number(x);
+      if(!t||typeof t!=='object'){out.errs.push({line,why:'記録の形が正しくありません'});return}
+      if(!date)bad.push('日付が読めません「'+(t.date??'')+'」');if(!name)bad.push('トーナメント名が空です');
+      const v={cost:nv(t.entry),n:t.count==null||t.count===''?1:Number(t.count),prize:nv(t.prize),bounty:nv(t.bounty),voucher:nv(t.voucher)};
+      for(const [k2,lab] of [['cost','エントリー費用'],['n','エントリー回数'],['prize','プライズ'],['bounty','バウンティ'],['voucher','バウチャー']])if(!(v[k2]>=0))bad.push(lab+'が数字ではありません');
+      if(bad.length){out.errs.push({line,why:bad.join('、')});return}
+      for(const k2 in v)v[k2]=Math.round(v[k2]);
+      const body=[date,t.series||'',name,v.cost,v.n,v.prize,v.bounty,v.voucher,t.rank||''].join('|');
+      out.rows.push(mkRow(line,{...v,date,series:String(t.series||'').trim(),name,rank:t.rank>0?Math.round(t.rank):null,field:t.field>0?Math.round(t.field):null,memo:String(t.memo||''),region:String(t.region||''),game:String(t.game||''),oid:t.id!=null?String(t.id):''},'old:'+(t.id!=null?t.id:'x'+line)+':'+body))});
+    const st=j.settings;if(st&&typeof st==='object'&&st.br>0)out.cfg={roll0:Math.round(st.br)};
+    out.cash=Array.isArray(j.cash)?j.cash.length:0;return out}
   // decide for every row: already imported / possible duplicate / new, and which rows are flights of one tournament
   function plan(parsed){const d=D(),rows=parsed.rows,bySrc=new Map(d.recs.map(r=>[r.src,r])),byId=new Map(d.recs.map(r=>[r.id,r]));
     const tk=t=>nk(t.series)+'|'+nk(t.name);
     for(const o of rows){o.st='new';o.ex=null;
       const same=r=>r.date===o.date&&r.cost===o.cost&&r.n===o.n&&r.prize===o.prize&&r.bounty===o.bounty&&r.voucher===o.voucher&&(r.rank||null)===(o.rank||null);
-      const a=(o.rid&&byId.get(o.rid))||bySrc.get(o.src);
+      const a=(o.rid&&byId.get(o.rid))||bySrc.get(o.src),old=!a&&o.oid&&d.recs.find(r=>r.src.startsWith('old:'+o.oid+':'));
       if(a){o.ex=a;o.st=o.rid&&!same(a)?'dup':'done'}
+      else if(old){o.ex=old;o.st='dup'} // same record of the old app, changed there since it was imported
       else{const c=d.recs.find(r=>{const t=tour(r.tid);return r.date===o.date&&nk(t.series)===nk(o.series)&&nk(t.name+r.label)===nk(o.name+o.label)});
         if(c){o.ex=c;o.st=same(c)?'done':'dup'}}
       o.act=o.st==='new'?'add':'skip'}
@@ -2778,7 +2802,7 @@ const BK=(()=>{
     const hints=[];for(const o of rows){if(o.st==='done')continue;
       const near=rows.find(x=>x!==o&&nk(x.name)===nk(o.name)&&nk(x.series)!==nk(o.series)&&x.series&&Math.abs(dnum(x.date)-dnum(o.date))<=3);
       if(near&&!hints.some(hh=>hh.a===near&&hh.b===o))hints.push({a:o,b:near,sa:o.series,sb:near.series,to:''})}
-    return {rows,errs:parsed.errs,groups:groups.filter(g=>g.rows.length>1||g.tid),single:groups.filter(g=>g.rows.length===1&&!g.tid),hints}}
+    return {rows,errs:parsed.errs,groups:groups.filter(g=>g.rows.length>1||g.tid),single:groups.filter(g=>g.rows.length===1&&!g.tid),hints,kind:parsed.kind||'csv',cfg:parsed.cfg||null,cash:parsed.cash||0}}
   // what the totals will be once this plan is applied (shown before anything is saved)
   function preview(p){const d=D(),tmp=apply(p,true);return {file:agg(tmp.fileRecs),all:agg(tmp.recs),add:tmp.added,over:tmp.over}}
   function apply(p,dry){const d=dry?JSON.parse(JSON.stringify(D())):D(),fileRecs=[];let added=0,over=0;
@@ -2787,17 +2811,19 @@ const BK=(()=>{
     const tidFor=o=>{if(o.tid0&&d.tours.some(x=>x.id===o.tid0))return o.tid0;
       const g=o.g;if(g&&g.merge&&(g.rows.length>1||g.tid)){if(g.tid)return g.tid;if(!gt.has(g))gt.set(g,mk(o));const i=gt.get(g),t=d.tours.find(x=>x.id===i);if(!t.evno&&o.evno)t.evno=o.evno;return i}
       return mk(o)};
-    const fill=(r,o)=>Object.assign(r,{date:o.date,label:o.label,cost:o.cost,n:o.n,prize:o.prize,bounty:o.bounty,voucher:o.voucher,rank:o.rank,rk:o.rk,memo:o.memo});
+    const fill=(r,o)=>Object.assign(r,{date:o.date,label:o.label,cost:o.cost,n:o.n,prize:o.prize,bounty:o.bounty,voucher:o.voucher,rank:o.rank,rk:o.rk,field:o.field||null,memo:o.memo});
     for(const o of p.rows){
       if(o.act==='add'){const r=fill({id:id('r'),tid:tidFor(o),src:o.src},o);d.recs.push(r);fileRecs.push(r);added++}
-      else if(o.act==='over'&&o.ex){const r=d.recs.find(x=>x.id===o.ex.id);if(r){fill(r,o);const t=d.tours.find(x=>x.id===r.tid);if(t){t.series=o.series;t.name=o.name;if(o.evno)t.evno=o.evno;if(o.edition)t.edition=o.edition}fileRecs.push(r);over++}}
+      else if(o.act==='over'&&o.ex){const r=d.recs.find(x=>x.id===o.ex.id);if(r){fill(r,o);if(o.oid)r.src=o.src;const t=d.tours.find(x=>x.id===r.tid);if(t){t.series=o.series;t.name=o.name;if(o.evno)t.evno=o.evno;if(o.edition)t.edition=o.edition}fileRecs.push(r);over++}}
       else if(o.ex){const r=d.recs.find(x=>x.id===o.ex.id);if(r)fileRecs.push(r)}}
+    // the old app's bankroll is taken over only where none has been set here
+    if(p.cfg&&p.cfg.roll0>0&&d.cfg.roll0==null&&(added||over))d.cfg.roll0=p.cfg.roll0;
     if(!dry){B=norm(d);saveB()}
     return {recs:d.recs,fileRecs,added,over}}
   function toCSV(){const d=D(),q=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const lines=[HEAD.concat(XHEAD).join(',')];
     for(const r of d.recs.slice().sort(byDate)){const t=tour(r.tid);
-      lines.push([r.date,t.series,t.name+(r.label?' '+r.label:''),r.cost,r.n,r.prize,r.bounty,r.voucher,back(r),netOf(r),r.rank||'',r.memo,t.region,t.game,t.id,t.edition,t.evno,r.label,r.rank?(r.rk==='prov'?'暫定':'最終'):'',r.id].map(q).join(','))}
+      lines.push([r.date,t.series,t.name+(r.label?' '+r.label:''),r.cost,r.n,r.prize,r.bounty,r.voucher,back(r),netOf(r),r.rank||'',r.memo,t.region,t.game,t.id,t.edition,t.evno,r.label,r.rank?(r.rk==='prov'?'暫定':'最終'):'',r.id,r.field||''].map(q).join(','))}
     return '﻿'+lines.join('\r\n')+'\r\n'}
   /* ----- chart: cumulative result by record date ----- */
   function series(yr){const recs=D().recs.filter(r=>yr==='all'||r.date.slice(0,4)===yr).sort(byDate),pts=[];let c=0;
@@ -2827,11 +2853,12 @@ const BK=(()=>{
     // history: newest tournament first, grouped by the month of its latest record
     const per={};for(const r of d.recs)(per[r.tid]=per[r.tid]||[]).push(r);
     const list=Object.keys(per).map(i=>({t:tour(i),rs:per[i].sort(byDate)})).sort((x,y)=>{const a1=x.rs[x.rs.length-1].date,b1=y.rs[y.rs.length-1].date;return a1<b1?1:a1>b1?-1:0});
+    const fz=(rs,rank)=>{const r=rs.find(x=>x.rank===rank&&x.rk!=='prov'&&x.field);return r?' / '+fc(r.field)+'人':''};
     const ev=t=>t.evno&&!(t.series+t.name).normalize('NFKC').includes('#'+t.evno)?' ・ #'+esc(t.evno):'';let hist='',curM='';
     for(const {t,rs} of list){const m=rs[rs.length-1].date.slice(0,7);
       if(m!==curM){curM=m;const mn=d.recs.filter(r=>r.date.slice(0,7)===m).reduce((s,r)=>s+netOf(r),0);hist+=`<div class="bk-mh"><span>${+m.slice(0,4)}年${+m.slice(5,7)}月</span><span class="num ${sc(mn)}">${sy(mn)}</span></div>`}
-      const tn=rs.reduce((s,r)=>s+netOf(r),0),o=a.per[t.id],bad=[o.ret>0?'<i class="bk-tg in">入賞</i>':'',o.rank?`<i class="bk-tg">最終 ${o.rank}位</i>`:'',o.rank>=1&&o.rank<=8?'<i class="bk-tg in">FT</i>':''].join('');
-      const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${back(r)?' ・ 回収 '+yen(back(r)):''}${r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位':''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
+      const tn=rs.reduce((s,r)=>s+netOf(r),0),o=a.per[t.id],bad=[o.ret>0?'<i class="bk-tg in">入賞</i>':'',o.rank?`<i class="bk-tg">最終 ${o.rank}位${fz(rs,o.rank)}</i>`:'',o.rank>=1&&o.rank<=8?'<i class="bk-tg in">FT</i>':''].join('');
+      const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${back(r)?' ・ 回収 '+yen(back(r)):''}${r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':''):''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
       hist+=rs.length>1?`<div class="bk-t"><div class="bk-th"><span class="m"><b>${esc([t.series,t.name].filter(Boolean).join(' '))}</b><small>${rs.length}件の記録を1大会として集計${ev(t)} ${bad}</small></span><span class="n num ${sc(tn)}">${sy(tn)}</span></div>${rs.map(row).join('')}</div>`
         :`<div class="bk-t one">${row(rs[0]).replace('</small>',ev(t)+' '+bad+'</small>')}</div>`}
     $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>
@@ -2839,7 +2866,7 @@ const BK=(()=>{
       <section class="bk-grid">${st('ROI',pct(a.roi),'総収支 ÷ 投資額')}${st('今月の収支',sy(mnet),(+mon.slice(5))+'月の記録日で集計',sc(mnet))}${st('投資額',yen(a.inv),'エントリー費用の合計')}${st('回収額',yen(a.ret),'プライズ＋バウンティ＋バウチャー')}${st('大会数 / エントリー数',a.tours+' / '+a.ent,'リエントリー込み')}${st('平均バイイン',a.avg==null?'—':yen(Math.round(a.avg)),'投資額 ÷ エントリー数')}${st('インマネ率',pct(a.itmR),'エントリー基準 ・ 入賞 '+a.itm+'大会')}${st('FT率（8位以内）',pct(a.ftR),'エントリー基準 ・ FT '+a.ft+'大会')}</section>
       <button class="card bk-goal" data-b="goal"><span class="l">目標・バンクロール<i>変更</i></span>${cfg.roll0==null&&!(cfg.goal>0)?'<small>開始時のバンクロールと目標額を入れると、ここに進み具合が出ます。</small>':`<span class="bk-g2v">${roll!=null?`<span><small>バンクロール</small><b class="num">${yen(roll)}</b></span>`:''}${cfg.goal>0?`<span><small>目標 ${sy(cfg.goal)}</small><b class="num">${left>0?'あと '+yen(left):'達成'}</b></span>`:''}</span>${cfg.goal>0?`<span class="bk-meter" role="img" aria-label="目標の${Math.round(pr*100)}%"><i style="width:${(pr*100).toFixed(1)}%"></i></span>`:''}`}</button>
       <section class="card bk-cc"><h2>累計収支<span>記録日ごと</span></h2><div class="mseg bk-yr" role="group" aria-label="グラフの期間">${[['all','全期間'],...yrs.map(y=>[y,y+'年'])].map(([v,l])=>`<button class="${u.yr===v?'on':''}" data-b="yr" data-v="${v}" aria-pressed="${u.yr===v}">${l}</button>`).join('')}</div>${chartHTML()}</section>
-      <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${hist||'<div class="bk-empty">まだ記録がありません。「記録を追加」か、メニューの「CSVを取り込む」から始めてください。</div>'}</section>`}
+      <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${hist||'<div class="bk-empty">まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。</div>'}</section>`}
   /* ----- sheets ----- */
   const sh=t=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-b="close">閉じる</button></div>`;
   function openS(n){u.sheet=n;E('scrim').hidden=false;renderS();E('sheet').scrollTop=0}
@@ -2862,7 +2889,8 @@ const BK=(()=>{
       ${fld('フライト・Day（任意）',txt('label',f.label,'例 Day 1A'))}
       <div class="g2">${fld('エントリー費用の合計（円）',num('cost',f.cost))}${fld('エントリー回数',num('n',f.n,'1'),'リエントリー込み。Day 2 など続きの記録は 0')}</div>
       <div class="g3">${fld('通常プライズ',num('prize',f.prize))}${fld('バウンティ',num('bounty',f.bounty))}${fld('バウチャー',num('voucher',f.voucher))}</div>
-      <div class="g2">${fld('順位（任意）',num('rank',f.rank,''))}<div class="bk-f"><span class="lb">順位の種類</span><div class="mseg" role="group" aria-label="順位の種類">${[['final','最終順位'],['prov','暫定・通過']].map(([v,l])=>`<button class="${f.rk===v?'on':''}" data-b="rk" data-v="${v}" aria-pressed="${f.rk===v}">${l}</button>`).join('')}</div></div></div>
+      <div class="g2">${fld('順位（任意）',num('rank',f.rank,''))}${fld('参加人数（任意）',num('field',f.field,''))}</div>
+      <div class="g2"><div class="bk-f" style="grid-column:1/-1"><span class="lb">順位の種類</span><div class="mseg" role="group" aria-label="順位の種類">${[['final','最終順位'],['prov','暫定・通過']].map(([v,l])=>`<button class="${f.rk===v?'on':''}" data-b="rk" data-v="${v}" aria-pressed="${f.rk===v}">${l}</button>`).join('')}</div></div></div>
       ${fld('メモ（任意）',`<textarea rows="2" data-bf="memo">${esc(f.memo||'')}</textarea>`)}
       ${dl('bk-dl1',d.tours.map(t=>t.series))}${dl('bk-dl2',d.tours.map(t=>t.name))}
       <div class="bk-sum"><span>この収支＝回収 − 費用</span><b class="num ${sc(net)}" id="bk-fnet">${sy(net)}</b></div>
@@ -2872,13 +2900,13 @@ const BK=(()=>{
   function goalHTML(){const c=D().cfg;return sh('目標・バンクロール')+`${fld('開始時のバンクロール（円）',`<input class="num" type="number" inputmode="numeric" min="0" id="bk-roll" value="${c.roll0??''}" placeholder="例 1000000">`,'いまのバンクロール＝開始時の額＋総収支 として表示します。')}
       ${fld('目標の総収支（円）',`<input class="num" type="number" inputmode="numeric" min="0" id="bk-goalv" value="${c.goal??''}" placeholder="例 2000000">`)}
       <div class="bk-act"><button class="btn" data-b="close">キャンセル</button><button class="btn pri" data-b="goal-save">保存</button></div>`}
-  function menuHTML(){const n=D().recs.length;return sh('メニュー')+`<div class="bk-menu"><button class="btn" data-b="imp">CSVを取り込む<small>旧収支アプリの書き出しを読み込みます</small></button><button class="btn" data-b="exp" ${n?'':'disabled'}>CSVを書き出す<small>${n}件の記録</small></button><button class="btn" data-b="bkup">バックアップ<small>プレイヤー・ハンド・収支をまとめて保存／復元</small></button></div>`}
+  function menuHTML(){const n=D().recs.length;return sh('メニュー')+`<div class="bk-menu"><button class="btn" data-b="imp">旧データを取り込む<small>旧収支アプリのバックアップ（JSON）かCSV</small></button><button class="btn" data-b="exp" ${n?'':'disabled'}>CSVを書き出す<small>${n}件の記録</small></button><button class="btn" data-b="bkup">バックアップ<small>プレイヤー・ハンド・収支をまとめて保存／復元</small></button></div>`}
   function expHTML(){return sh('CSVを書き出す')+`<p class="fine" style="margin:0 0 10px">旧アプリと同じ14列のあとに、大会ID・開催回・イベント番号・フライト・順位種別・記録IDを足しています。この形のまま取り込み直せます。</p>
       <div class="bk-act"><button class="btn" data-b="exp-copy">コピー</button><a class="btn pri" id="bk-dl" download="poker-results-${today()}.csv">ファイルに保存</a></div><textarea id="bk-expta" rows="8" readonly aria-label="CSVの内容"></textarea>`}
   function impHTML(){const m=u.imp;
-    if(!m.plan)return sh('CSVを取り込む')+`<p class="fine" style="margin:0 0 10px">旧収支アプリのCSVを選ぶか、中身を貼り付けてください。保存する前に、追加される内容を確認できます。</p>
-      <label class="btn pri bk-file">CSVファイルを選ぶ<input type="file" id="bk-file" accept=".csv,text/csv,text/plain" hidden></label>
-      ${fld('または貼り付け',`<textarea id="bk-paste" rows="6" placeholder="日付,大会名(シリーズ),トーナメント名,…">${esc(m.text||'')}</textarea>`)}
+    if(!m.plan)return sh('旧データを取り込む')+`<p class="fine" style="margin:0 0 10px">旧収支アプリのバックアップ（poker_backup.json）かCSVを選ぶか、中身を貼り付けてください。保存する前に、追加される内容を確認できます。</p>
+      <label class="btn pri bk-file">ファイルを選ぶ（JSON・CSV）<input type="file" id="bk-file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden></label>
+      ${fld('または貼り付け',`<textarea id="bk-paste" rows="6" placeholder="バックアップの中身、またはCSV（日付,大会名(シリーズ),…）">${esc(m.text||'')}</textarea>`)}
       <div class="bk-act"><button class="btn" data-b="close">キャンセル</button><button class="btn pri" data-b="imp-read">読み取る</button></div>`;
     const p=m.plan,pv=preview(p),c=k=>p.rows.filter(o=>o.st===k).length,warn=p.rows.filter(o=>o.warn.length&&o.st!=='done');
     const line=o=>`${o.date.replace(/-/g,'/')}　${esc([o.series,o.name,o.label].filter(Boolean).join(' '))}`;
@@ -2889,25 +2917,26 @@ const BK=(()=>{
     return sh('取り込む内容の確認')+`
       <div class="bk-grid c3">${cnt('追加',pv.add)}${cnt('取込済み',c('done'))}${cnt('重複の候補',c('dup'),c('dup')?'at':'')}${cnt('統合の候補',p.groups.length+'組',p.groups.length?'at':'')}${cnt('エラーの行',p.errs.length,p.errs.length?'at':'')}${cnt('金額の不一致',warn.length,warn.length?'at':'')}</div>
       <div class="bk-box"><div class="bk-bh">このファイルの集計<small>取り込んだあとの数字です。旧アプリの数字と見比べてください</small></div><div class="bk-kv num"><span>大会数 / エントリー数</span><b>${pv.file.tours} / ${pv.file.ent}</b><span>投資 / 回収</span><b>${yen(pv.file.inv)} / ${yen(pv.file.ret)}</b><span>総収支 / ROI</span><b>${sy(pv.file.net)} / ${pct(pv.file.roi)}</b><span>インマネ率 / FT率</span><b>${pct(pv.file.itmR)} / ${pct(pv.file.ftR)}</b></div></div>
+      ${p.kind==='old'&&(p.cfg||p.cash)?`<p class="fine" style="margin:0 0 4px">${p.cfg&&D().cfg.roll0==null?'旧アプリのバンクロール '+yen(p.cfg.roll0)+' を「開始時のバンクロール」として引き継ぎます。':''}${p.cash?'キャッシュの記録 '+p.cash+'件は取り込みません。':''}</p>`:''}
       ${p.groups.length?`<div class="lab">フライトの統合候補（1大会にまとめる）</div>${p.groups.map((g,i)=>`<div class="bk-g"><div class="gh"><span><b>${esc([g.rows[0].series,g.rows[0].name].filter(Boolean).join(' '))}</b><small>${g.rows.map(o=>(o.label||'記録')+'（'+md(o.date)+'）').join(' ＋ ')}${g.tid?' ＋ 登録済みの大会':''}</small></span></div><div class="mseg">${[[1,'1大会にまとめる'],[0,'別々の大会にする']].map(([v,l])=>`<button class="${!!g.merge===!!v?'on':''}" data-b="imp-merge" data-i="${i}" data-v="${v}" aria-pressed="${!!g.merge===!!v}">${l}</button>`).join('')}</div></div>`).join('')}`:''}
       ${p.hints.length?`<div class="lab">シリーズ名の確認（同じ名前の大会が、近い日に別のシリーズ名で入っています）</div>${p.hints.map((hh,i)=>`<div class="bk-g"><div class="gh"><span><b>${esc(hh.a.name)}</b><small>${md(hh.a.date)}「${esc(hh.sa)}」／ ${md(hh.b.date)}「${esc(hh.sb)}」。日付が違うので別々の大会として取り込みます。</small></span></div><div class="mseg">${[['','そのまま'],['a','「'+hh.sa+'」に統一'],['b','「'+hh.sb+'」に統一']].map(([v,l])=>`<button class="${hh.to===v?'on':''}" data-b="imp-fix" data-i="${i}" data-v="${v}" aria-pressed="${hh.to===v}">${esc(l)}</button>`).join('')}</div></div>`).join('')}`:''}
       ${c('dup')?`<div class="lab">重複の候補（同じ日・同じ大会で、金額などが違う）</div>${p.rows.filter(o=>o.st==='dup').map(o=>`<div class="bk-g"><div class="gh"><span><b>${line(o)}</b><small class="num">登録済み ${sy(netOf(o.ex))} ／ CSV ${sy(o.prize+o.bounty+o.voucher-o.cost)}</small></span></div><div class="mseg">${[['skip','そのまま'],['over','上書き'],['add','別に追加']].map(([v,l])=>`<button class="${o.act===v?'on':''}" data-b="imp-act" data-l="${o.line}" data-v="${v}" aria-pressed="${o.act===v}">${l}</button>`).join('')}</div></div>`).join('')}`:''}
-      ${p.errs.length?`<div class="lab">読み取りエラー（この行は取り込みません）</div><div class="bk-el">${p.errs.map(e=>`<div><b class="num">${e.line}行目</b>${esc(e.why)}</div>`).join('')}</div>`:''}
-      ${warn.length?`<div class="lab">金額の不一致（内訳の数字で取り込みます）</div><div class="bk-el">${warn.map(o=>`<div><b class="num">${o.line}行目</b>${line(o)}：${esc(o.warn.join('、'))}</div>`).join('')}</div>`:''}
+      ${p.errs.length?`<div class="lab">読み取りエラー（この行は取り込みません）</div><div class="bk-el">${p.errs.map(e=>`<div><b class="num">${e.line}${p.kind==='old'?'件目':'行目'}</b>${esc(e.why)}</div>`).join('')}</div>`:''}
+      ${warn.length?`<div class="lab">金額の不一致（内訳の数字で取り込みます）</div><div class="bk-el">${warn.map(o=>`<div><b class="num">${o.line}${p.kind==='old'?'件目':'行目'}</b>${line(o)}：${esc(o.warn.join('、'))}</div>`).join('')}</div>`:''}
       ${pv.add?`<details class="bk-det" ${m.open?'open':''}><summary data-b="imp-open">追加する${pv.add}件を見る・直す</summary>${p.rows.filter(o=>o.act==='add').map(rowB).join('')}</details>`:''}
       <div class="bk-act"><button class="btn" data-b="imp-back">戻る</button><button class="btn pri" data-b="imp-go" ${pv.add+pv.over?'':'disabled'}>${pv.add+pv.over?`${pv.add}件を追加${pv.over?'・'+pv.over+'件を上書き':''}`:'追加するものはありません'}</button></div>`}
   function renderS(){const el=E('sheet');
     el.innerHTML=u.sheet==='rec'?recHTML():u.sheet==='goal'?goalHTML():u.sheet==='menu'?menuHTML():u.sheet==='exp'?expHTML():u.sheet==='imp'?impHTML():'';
     if(u.sheet==='exp'){const t=toCSV();E('expta').value=t;try{E('dl').href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}))}catch(e){E('dl').hidden=true}}}
-  const blankF=()=>({id:null,tid:'',date:today(),series:'',name:'',edition:'',evno:'',region:'',game:'',label:'',cost:'',n:1,prize:'',bounty:'',voucher:'',rank:'',rk:'final',memo:''});
-  function formOf(r){const t=tour(r.tid);return {id:r.id,tid:r.tid,date:r.date,series:t.series,name:t.name,edition:t.edition,evno:t.evno,region:t.region,game:t.game,label:r.label,cost:r.cost,n:r.n,prize:r.prize||'',bounty:r.bounty||'',voucher:r.voucher||'',rank:r.rank||'',rk:r.rk,memo:r.memo}}
+  const blankF=()=>({id:null,tid:'',date:today(),series:'',name:'',edition:'',evno:'',region:'',game:'',label:'',cost:'',n:1,prize:'',bounty:'',voucher:'',rank:'',rk:'final',field:'',memo:''});
+  function formOf(r){const t=tour(r.tid);return {id:r.id,tid:r.tid,date:r.date,series:t.series,name:t.name,edition:t.edition,evno:t.evno,region:t.region,game:t.game,label:r.label,cost:r.cost,n:r.n,prize:r.prize||'',bounty:r.bounty||'',voucher:r.voucher||'',rank:r.rank||'',rk:r.rk,field:r.field||'',memo:r.memo}}
   function saveRec(){const f=u.f,d=D();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||''))return toast('日付を入れてください');
     if(!String(f.name).trim()&&!String(f.series).trim())return toast('大会名かトーナメント名を入れてください');
     let t=f.tid&&tour(f.tid);if(!t){t={id:id('t')};d.tours.push(t)}
     Object.assign(t,{series:String(f.series).trim(),name:String(f.name).trim(),edition:String(f.edition).trim(),evno:String(f.evno).replace(/^#/,'').trim(),region:String(f.region).trim(),game:String(f.game).trim()});
     let r=f.id&&d.recs.find(x=>x.id===f.id);if(!r){r={id:id('r'),src:''};d.recs.push(r)}
-    Object.assign(r,{tid:t.id,date:f.date,label:String(f.label).trim(),cost:Math.max(0,int(f.cost)),n:f.n===''?1:Math.max(0,int(f.n)),prize:Math.max(0,int(f.prize)),bounty:Math.max(0,int(f.bounty)),voucher:Math.max(0,int(f.voucher)),rank:int(f.rank)>0?int(f.rank):null,rk:f.rk,memo:String(f.memo||'')});
+    Object.assign(r,{tid:t.id,date:f.date,label:String(f.label).trim(),cost:Math.max(0,int(f.cost)),n:f.n===''?1:Math.max(0,int(f.n)),prize:Math.max(0,int(f.prize)),bounty:Math.max(0,int(f.bounty)),voucher:Math.max(0,int(f.voucher)),rank:int(f.rank)>0?int(f.rank):null,rk:f.rk,field:int(f.field)>0?int(f.field):null,memo:String(f.memo||'')});
     B=norm(d);saveB();closeS();toast('保存しました')}
   /* ----- events ----- */
   document.addEventListener('click',async e=>{
@@ -2929,7 +2958,7 @@ const BK=(()=>{
       case 'exp':openS('exp');break;
       case 'exp-copy':{let ok=false;try{await navigator.clipboard.writeText(E('expta').value);ok=true}catch(err){}toast(ok?'コピーしました':'コピーできませんでした。下の欄から選んでコピーしてください');break}
       case 'imp':u.imp={text:'',plan:null};openS('imp');break;
-      case 'imp-read':{const t=E('paste').value;if(!t.trim()){toast('CSVを選ぶか、貼り付けてください');break}readInto(t);break}
+      case 'imp-read':{const t=E('paste').value;if(!t.trim()){toast('ファイルを選ぶか、貼り付けてください');break}readInto(t);break}
       case 'imp-back':u.imp.plan=null;renderS();break;
       case 'imp-merge':{const g=u.imp.plan.groups[+d.i];g.merge=d.v==='1';keepY();break}
       case 'imp-fix':{const hh=u.imp.plan.hints[+d.i];hh.to=d.v;hh.a.series=d.v==='b'?hh.sb:hh.sa;hh.b.series=d.v==='a'?hh.sa:hh.sb;u.imp.plan=replan(u.imp.plan);keepY();break}
@@ -2946,9 +2975,14 @@ const BK=(()=>{
   const keepY=()=>{const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y};
   function replan(old){const acts=new Map(old.rows.map(o=>[o.line,o.act])),mg=new Map(old.groups.map(g=>[g.rows.map(o=>o.line).join(','),g.merge]));
     for(const o of old.rows){delete o.g;o.day=o.label?(+((o.label.match(/(\d+)/)||[])[1])||1):0}
-    const p=plan({rows:old.rows,errs:old.errs});for(const o of p.rows)if(acts.has(o.line)&&o.st!=='done')o.act=o.st==='new'&&acts.get(o.line)==='skip'?'add':acts.get(o.line);
+    const p=plan({rows:old.rows,errs:old.errs,kind:old.kind,cfg:old.cfg,cash:old.cash});for(const o of p.rows)if(acts.has(o.line)&&o.st!=='done')o.act=o.st==='new'&&acts.get(o.line)==='skip'?'add':acts.get(o.line);
     for(const g of p.groups){const k=g.rows.map(o=>o.line).join(',');if(mg.has(k))g.merge=mg.get(k)}p.hints=old.hints;return p}
-  function readInto(text){const parsed=readCSV(text);
+  function readInto(text){const tx=String(text||'').replace(/^\uFEFF/,'').trim();let parsed;
+    if(tx[0]==='{'||tx[0]==='['){let j=null;try{j=JSON.parse(tx)}catch(e){}
+      if(!j){toast('JSONとして読めませんでした。全体をコピーできているか確認してください');return}
+      if(j.players&&j.ses){toast('これはMTT ASSISTのバックアップです。名簿の「貼り付けて復元」を使ってください');return}
+      parsed=readOld(j)}
+    else parsed=readCSV(text);
     if(!parsed.head||(!parsed.rows.length&&!parsed.errs.length)){toast(parsed.errs[0]?parsed.errs[0].why:'読み取れる行がありませんでした');return}
     u.imp={text,plan:plan(parsed),ed:null,open:false};renderS();E('sheet').scrollTop=0}
   document.addEventListener('change',e=>{const t=e.target;
@@ -2962,7 +2996,7 @@ const BK=(()=>{
     // for the hand log: the tournaments a hand can be tied to, and a one-line summary taken from the records
     options:cur=>recentTours().map(({t,last})=>({id:t.id,name:tname(t)+'（'+md(last)+'）'})).concat(cur&&!recentTours().some(x=>x.t.id===cur)&&tour(cur)?[{id:cur,name:tname(tour(cur))}]:[]),
     line(tid){const t=tour(tid);if(!t)return '';const rs=D().recs.filter(r=>r.tid===tid),a=agg(rs);return `${a.ent}エントリー ・ 費用 ${yen(a.inv)}${a.ret?' ・ 回収 '+yen(a.ret):''}`},
-    _t:{parseCSV,readCSV,plan,apply,agg,splitName,toCSV,norm,series}};
+    _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series}};
 })();
 
 render();if(HL.imported)toast(`MTT LOGのハンド ${HL.imported}件を引き継ぎました`);
