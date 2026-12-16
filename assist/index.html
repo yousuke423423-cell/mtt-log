@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 21:57";
+window.MTT_BUILD="2026-12-16 22:00";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2978,7 +2978,9 @@ const BK=(()=>{
   const lastReg=()=>['国内','海外'].includes(lastT().region)?lastT().region:'国内';
   const blankF=()=>({id:null,tid:'',date:today(),series:'',name:'',edition:'',evno:'',region:lastReg(),game:GAMES.includes(lastT().game)?lastT().game:'NLH',label:'',cost:'',n:1,prize:'',bounty:'',voucher:'',rank:'',rk:'final',field:'',memo:''});
   function formOf(r){const t=tour(r.tid);return {id:r.id,tid:r.tid,date:r.date,series:t.series,name:t.name,edition:t.edition,evno:t.evno,region:t.region,game:t.game,label:r.label,cost:r.cost,n:r.n,prize:r.prize||'',bounty:r.bounty||'',voucher:r.voucher||'',rank:r.rank||'',rk:r.rk,field:r.field||'',memo:r.memo}}
-  function saveRec(){const f=u.f,d=D();
+  // take every field from the screen itself: some browsers (the iPhone date wheel among them) change a value without telling the page
+  function syncF(){if(!u.f||u.sheet!=='rec')return;E('sheet').querySelectorAll('[data-bf]').forEach(i=>{if(i.dataset.bf!=='tid')u.f[i.dataset.bf]=i.value})}
+  function saveRec(){syncF();const f=u.f,d=D();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||''))return toast('日付を入れてください');
     if(!String(f.name).trim()&&!String(f.series).trim())return toast('大会名かトーナメント名を入れてください');
     let t=f.tid&&tour(f.tid);if(!t){t={id:id('t')};d.tours.push(t)}
@@ -2993,7 +2995,7 @@ const BK=(()=>{
       case 'close':closeS();break;
       case 'add':u.f=blankF();openS('rec');break;
       case 'rec':{const r=D().recs.find(x=>x.id===d.id);if(r){u.f=formOf(r);openS('rec')}break}
-      case 'again':{const f=u.f;u.f={...blankF(),tid:f.tid,series:f.series,name:f.name,edition:f.edition,evno:f.evno,region:f.region,game:f.game,date:f.date};renderS();E('sheet').scrollTop=0;break}
+      case 'again':{syncF();const f=u.f;u.f={...blankF(),tid:f.tid,series:f.series,name:f.name,edition:f.edition,evno:f.evno,region:f.region,game:f.game,date:f.date};renderS();E('sheet').scrollTop=0;break}
       case 'gm':u.f.game=u.f.game===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.game;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'reg':u.f.region=u.f.region===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.region;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'rk':u.f.rk=d.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break;
@@ -3038,8 +3040,8 @@ const BK=(()=>{
     u.imp={text,plan:plan(parsed),ed:null,open:false};renderS();E('sheet').scrollTop=0}
   document.addEventListener('change',e=>{const t=e.target;
     if(t.id==='bk-file'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>readInto(String(fr.result));fr.onerror=()=>toast('ファイルを読めませんでした');fr.readAsText(t.files[0])}
-    else if(t.dataset&&t.dataset.bf==='tid'&&u.f){const tt=tour(t.value);u.f.tid=t.value;if(tt)Object.assign(u.f,{series:tt.series,name:tt.name,edition:tt.edition,evno:tt.evno,region:tt.region,game:tt.game});keepY()}});
-  document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.bf||!u.f||t.dataset.bf==='tid')return;u.f[t.dataset.bf]=t.value;
+    else if(t.dataset&&t.dataset.bf==='tid'&&u.f){syncF();const tt=tour(t.value);u.f.tid=t.value;if(tt)Object.assign(u.f,{series:tt.series,name:tt.name,edition:tt.edition,evno:tt.evno,region:tt.region,game:tt.game});keepY()}});
+  for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target;if(!t.dataset||!t.dataset.bf||!u.f||t.dataset.bf==='tid')return;u.f[t.dataset.bf]=t.value;
     const o=E('fnet');if(o){const f=u.f,n=(int(f.prize)+int(f.bounty)+int(f.voucher))-int(f.cost);o.textContent=sy(n);o.className='num '+sc(n)}});
   for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{const c=e.target.closest&&e.target.closest('#bk-chart');if(c)point(e)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&u.sheet)closeS()});
