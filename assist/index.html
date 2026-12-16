@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-16 21:43";
+window.MTT_BUILD="2026-12-16 21:53";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -876,11 +876,15 @@ textarea.paper::placeholder{color:#8f887a}
 .bk-yr{margin-bottom:8px}
 .bk-chart{position:relative;touch-action:pan-y}
 .bk-chart svg{display:block;width:100%;height:auto;overflow:visible}
-.bk-chart .ax{stroke:var(--line);stroke-width:1}
+.bk-chart .ax{stroke:var(--muted);stroke-width:1}
+.bk-chart .gr{stroke:var(--line);stroke-width:1}
+.bk-chart .up{fill:var(--ok-bg)}
+.bk-chart .dn{fill:var(--danger-bg)}
+.bk-cn{margin:6px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
 .bk-chart .ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .bk-chart .dot{fill:var(--ink);stroke:var(--surface);stroke-width:2}
 .bk-chart .cr{stroke:var(--muted);stroke-width:1}
-.bk-chart .tk{font-size:10.5px;font-weight:600;fill:var(--muted);font-variant-numeric:tabular-nums}
+.bk-chart .tk{font-size:10.5px;font-weight:700;fill:var(--ink2);font-variant-numeric:tabular-nums}
 .bk-chart .val{font-size:13px;font-weight:900;fill:var(--ink);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .bk-ro{display:flex;flex-wrap:wrap;gap:2px 12px;min-height:22px;align-items:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .bk-ro b{font-weight:800;color:var(--ink2)}
@@ -2840,18 +2844,37 @@ const BK=(()=>{
   function series(yr,all){const recs=(all||D().recs).filter(r=>yr==='all'||r.date.slice(0,4)===yr).sort(byDate),pts=[];let c=0;
     for(const r of recs){c+=netOf(r);const l=pts[pts.length-1];if(l&&l.d===r.date){l.v=c;l.day+=netOf(r)}else pts.push({d:r.date,v:c,day:netOf(r)})}
     return pts}
-  function chartHTML(recs){const pts=series(u.yr,recs),W=320,H=150,L=8,R=8,T=20,Bm=22;
+  // amounts on the axis: short, in 万 where that reads better
+  const ax=v=>v===0?'0':(v<0?'−':'+')+(Math.abs(v)>=10000?(Math.abs(v)/10000).toLocaleString('en-US',{maximumFractionDigits:1})+'万':fc(Math.abs(v)));
+  function ticks(lo,hi){const span=hi-lo||1,raw=span/4,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(m=>m*p).find(x=>span/x<=5)||raw,out=[];
+    for(let v=Math.ceil(lo/step)*step;v<=hi+step*1e-6;v+=step)out.push(Math.round(v));return out.includes(0)?out:out.concat(0).sort((a,b)=>a-b)}
+  function chartHTML(recs){const pts=series(u.yr,recs),W=320,H=196,R=10,T=10,Bm=24;let L=40;
     if(!pts.length)return '<div class="bk-empty">記録を追加すると、ここに累計収支のグラフが出ます。</div>';
-    const x0=dnum(pts[0].d),x1=dnum(pts[pts.length-1].d),lo=Math.min(0,...pts.map(p=>p.v)),hi=Math.max(0,...pts.map(p=>p.v)),span=hi-lo||1;
-    const X=d=>x1===x0?W/2:L+(dnum(d)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/span*(H-T-Bm);
-    const path=pts.map((p,i)=>(i?'L':'M')+X(p.d).toFixed(1)+' '+Y(p.v).toFixed(1)).join(''),last=pts[pts.length-1],lx=X(last.d),ly=Y(last.v);
-    const rest=`<span>現在 <b>${sy(last.v)}</b></span><span>最高 <b>${sy(hi)}</b></span><span>最低 <b>${sy(lo)}</b></span>`;
-    u.geo={pts:pts.map(p=>({...p,x:X(p.d),y:Y(p.v)})),W,H,rest};
-    return `<div class="bk-ro num" id="bk-tip" aria-live="polite">${rest}</div><div class="bk-chart" id="bk-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="累計収支の推移。${pts[0].d} から ${last.d}、最後は ${sy(last.v)}">
-      <line class="ax" x1="${L}" x2="${W-R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}"/><text class="tk" x="${L}" y="${Y(0)<H/2?Y(0)+12:Y(0)-5}">¥0</text>
-      ${pts.length>1?`<path class="ln" d="${path}"/>`:''}<circle class="dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4.5"/>
-      <text class="tk" x="${L}" y="${H-5}">${pts[0].d.replace(/-/g,'/')}</text>${pts.length>1?`<text class="tk" x="${W-R}" y="${H-5}" text-anchor="end">${last.d.replace(/-/g,'/')}</text>`:''}
-      <g id="bk-cross" style="display:none"><line class="cr" y1="${T-8}" y2="${H-Bm+4}"/><circle class="dot" r="4.5"/></g></svg></div>`}
+    const last=pts[pts.length-1],d0=dnum(pts[0].d),d1=dnum(last.d),x0=d0-Math.max(1,(d1-d0)*.02),x1=d1===d0?d0+1:d1;
+    const vlo=Math.min(0,...pts.map(p=>p.v)),vhi=Math.max(0,...pts.map(p=>p.v)),tk=ticks(vlo,vhi),lo=Math.min(vlo,tk[0]),hi=Math.max(vhi,tk[tk.length-1]),span=hi-lo||1;
+    L=Math.max(L,Math.ceil(Math.max(...tk.map(v=>{const t=ax(v);return [...t].reduce((w,ch)=>w+(ch==='万'?11:ch===','||ch==='.'?3.5:6.6),0)})))+9); // room for the longest amount
+    const X=n=>L+(n-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/span*(H-T-Bm),f=n=>n.toFixed(1),z=Y(0);
+    // the result only moves on a record date, so the line is flat in between
+    let path='M'+f(X(x0))+' '+f(z);for(const p of pts)path+='H'+f(X(dnum(p.d)))+'V'+f(Y(p.v));
+    const area=path+'H'+f(X(x1))+'V'+f(z)+'Z';
+    // month marks (or year marks for a long span)
+    const a0=new Date(d0*864e5),b0=new Date(d1*864e5),months=(b0.getUTCFullYear()-a0.getUTCFullYear())*12+b0.getUTCMonth()-a0.getUTCMonth(),xt=[];
+    if(months>=1){const byYear=months>18,every=byYear?12:months>8?2:1;
+      for(let y=a0.getUTCFullYear(),m=a0.getUTCMonth();;){const n=Date.UTC(y,m,1)/864e5;if(n>x1)break;
+        if(n>=x0&&(byYear?m===0:(m%every===0)))xt.push({x:X(n),l:byYear?y+'年':(m+1)+'月'});
+        else if(n>=x0)xt.push({x:X(n),l:''});
+        m++;if(m>11){m=0;y++}}}
+    const rest=`<span>現在 <b>${sy(last.v)}</b></span><span>最高 <b>${sy(vhi)}</b></span><span>最低 <b>${sy(vlo)}</b></span>`;
+    u.geo={pts:pts.map(p=>({...p,x:X(dnum(p.d)),y:Y(p.v)})),W,H,rest};
+    return `<div class="bk-ro num" id="bk-tip" aria-live="polite">${rest}</div><div class="bk-chart" id="bk-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="累計収支の推移。${pts[0].d} から ${last.d}、現在 ${sy(last.v)}、最高 ${sy(vhi)}、最低 ${sy(vlo)}">
+      <defs><clipPath id="bk-up"><rect x="0" y="0" width="${W}" height="${f(z)}"/></clipPath><clipPath id="bk-dn"><rect x="0" y="${f(z)}" width="${W}" height="${f(H-z)}"/></clipPath></defs>
+      ${tk.map(v=>`<line class="${v===0?'ax':'gr'}" x1="${L}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${L-5}" y="${f(Y(v)+3.5)}" text-anchor="end">${ax(v)}</text>`).join('')}
+      ${xt.map(t=>`<line class="gr" x1="${f(t.x)}" x2="${f(t.x)}" y1="${H-Bm}" y2="${H-Bm+4}"/>${t.l?`<text class="tk" x="${f(t.x)}" y="${H-7}" text-anchor="${t.x>W-R-14?'end':t.x<L+10?'start':'middle'}">${t.l}</text>`:''}`).join('')}
+      ${!xt.some(t=>t.l)?`<text class="tk" x="${L}" y="${H-7}">${pts[0].d.replace(/-/g,'/')}</text>${d1>d0?`<text class="tk" x="${W-R}" y="${H-7}" text-anchor="end">${last.d.replace(/-/g,'/')}</text>`:''}`:''}
+      <path class="up" d="${area}" clip-path="url(#bk-up)"/><path class="dn" d="${area}" clip-path="url(#bk-dn)"/>
+      <path class="ln" d="${path}"/><circle class="dot" cx="${f(X(d1))}" cy="${f(Y(last.v))}" r="4.5"/>
+      <g id="bk-cross" style="display:none"><line class="cr" y1="${T}" y2="${H-Bm}"/><circle class="dot" r="4.5"/></g></svg></div>
+      <p class="bk-cn">金額は万円単位。線は記録のある日に動きます。グラフを押すと、その日の数字が上に出ます。</p>`}
   function point(ev){const g=u.geo,el=E('chart');if(!g||!el)return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*g.W;
     let b=g.pts[0];for(const p of g.pts)if(Math.abs(p.x-x)<Math.abs(b.x-x))b=p;
     const c=E('cross'),t=E('tip');c.style.display='';c.querySelector('line').setAttribute('x1',b.x);c.querySelector('line').setAttribute('x2',b.x);c.querySelector('circle').setAttribute('cx',b.x);c.querySelector('circle').setAttribute('cy',b.y);
