@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-20 14:18";
+window.MTT_BUILD="2026-12-20 14:32";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1035,6 +1035,7 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .bk-xr .n small{font-size:11px;font-weight:600;color:var(--muted)}
 .bk-mu{color:var(--muted);font-weight:600}
 .bk-xy{font-weight:700;color:var(--ink2)}
+.bk-sn{margin-top:10px}
 @media (max-height:690px){.pk button{height:38px;font-size:17px}.pk{gap:5px}.pkrow{padding:4px}}
 @media (max-width:359px){.seat{width:56px}}
 @media (min-width:520px){.table{height:370px}.felt{inset:30px 60px 34px}}
@@ -2810,6 +2811,14 @@ const BK=(()=>{
   const xsum=a=>a.reduce((t,x)=>t+x.amt,0);
   function tstat(t){const at=tripAt(),rs=D().recs.filter(r=>at(r.date)===t.id).sort(byDate),a=agg(rs),xs=expsOf(t.id),ex=xsum(xs);return {rs,a,ex,n:xs.length,real:a.net-ex}}
   const tnm=t=>t.name||'名前のない遠征';
+  // what a trip cost, shared between the series played on it by what was paid to enter them (by entries when nothing was paid);
+  // whole yen, and the parts always add up to the total
+  function split(t){const st=tstat(t),w={};for(const r of st.rs){const k=tour(r.tid).series,o=w[k]=w[k]||{c:0,n:0};o.c+=r.cost;o.n+=r.n}
+    const ks=Object.keys(w).sort(),by={};if(!ks.length||!st.ex)return {by,ex:st.ex};
+    const tc=ks.reduce((a,k)=>a+w[k].c,0),tn=ks.reduce((a,k)=>a+w[k].n,0),wt=k=>tc>0?w[k].c:tn>0?w[k].n:1,tot=ks.reduce((a,k)=>a+wt(k),0);let left=st.ex;
+    const fr=ks.map(k=>{const x=st.ex*wt(k)/tot,f=Math.floor(x);by[k]=f;left-=f;return {k,r:x-f}}).sort((a,b)=>b.r-a.r);
+    for(let i=0;i<left;i++)by[fr[i%fr.length].k]++;
+    return {by,ex:st.ex}}
   const k3=s=>`<div class="bk-k3"><span>大会収支<small>${s.a.tours}大会 ・ ${s.a.ent}エントリー</small></span><b class="num ${sc(s.a.net)}">${sy(s.a.net)}</b><span>経費<small>${s.n}件</small></span><b class="num">${s.ex?'−'+yen(s.ex):'¥0'}</b><i class="hr"></i><span class="t">実収支</span><b class="num t ${sc(s.real)}">${sy(s.real)}</b></div>`;
   const dl=dt=>+dt.slice(0,4)+'/'+md(dt);
   const rng=t=>{const n=dnum(t.to)-dnum(t.from)+1;return dl(t.from)+(n>1?'〜'+(t.to.slice(0,4)===t.from.slice(0,4)?md(t.to):dl(t.to)):'')+'（'+n+(n>1?'日間':'日')+'）'};
@@ -3012,11 +3021,12 @@ const BK=(()=>{
     const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),monIn=u.yr==='all'||u.yr===mon.slice(0,4),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
     const st=(l,v,sub,cls)=>`<div class="bk-st"><span class="l">${l}</span><b class="num ${cls||''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
     // trips in view and what they cost: an expense counts on the first day of its trip and is never split by series
-    const inY=t=>u.yr==='all'||t.from.slice(0,4)===u.yr,tIn=tripsS().filter(t=>inY(t)&&(u.rg==null||(t.region||'')===u.rg)).reverse(),tids=new Set(tIn.map(t=>t.id)),exIn=d.exps.filter(x=>tids.has(x.trip)),exSum=xsum(exIn),exN=new Set(exIn.map(x=>x.trip)).size,showR=exSum>0&&u.sr==null,real=a.net-exSum,cm=showR?u.cm:'t';
-    const exEv=tIn.map(t=>({d:t.from,n:-xsum(expsOf(t.id))})).filter(e=>e.n).reverse();
+    const inY=t=>u.yr==='all'||t.from.slice(0,4)===u.yr,tIn=tripsS().filter(t=>inY(t)&&(u.rg==null||(t.region||'')===u.rg)).reverse(),tids=new Set(tIn.map(t=>t.id)),exIn=d.exps.filter(x=>tids.has(x.trip)),exSum=xsum(exIn),sps=tIn.map(t=>({t,sp:split(t)})),sx={};for(const {sp} of sps)for(const k in sp.by)sx[k]=(sx[k]||0)+sp.by[k];
+    const exUse=u.sr==null?exSum:(sx[u.sr]||0),exN=u.sr==null?new Set(exIn.map(x=>x.trip)).size:sps.filter(o=>o.sp.by[u.sr]>0).length,showR=exUse>0,real=a.net-exUse,cm=showR?u.cm:'t';
+    const exEv=sps.map(({t,sp})=>({d:t.from,n:-(u.sr==null?sp.ex:(sp.by[u.sr]||0))})).filter(e=>e.n).reverse();
     const nw=nowTrip(),nowCard=nw?`<section class="card bk-now"><button class="bk-nh" data-b="trip" data-id="${nw.t.id}"><i class="bk-tg in">${nw.l}</i><b>${esc(tnm(nw.t))}</b><small class="num">${rng(nw.t)} ・ 押すと開きます</small></button>${k3(tstat(nw.t))}<button class="btn pri" data-b="trip" data-id="${nw.t.id}" data-x="1">経費を追加</button></section>`:'';
     const tripCard=`<section class="card bk-rc bk-tc"><h2>遠征別<span>右の金額は実収支（大会収支 − 経費）</span></h2>${tIn.length?`<div class="bk-rt">${tIn.map(t=>{const s=tstat(t);return `<button class="rr" data-b="trip" data-id="${t.id}"><b>${esc(tnm(t))}</b><span class="nv num ${sc(s.real)}">${sy(s.real)}</span><small class="num">${rng(t)}</small><small class="num">${['大会収支 '+sy(s.a.net),'経費 '+yen(s.ex)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small></button>`}).join('')}</div>`:`<p class="bk-tn">${d.trips.length?'この条件の遠征はありません。':'遠征ごとに交通費や宿泊費を入れると、経費を引いた実収支が出ます。期間内の日付の記録は、自動でその遠征に入ります。'}</p>`}<button class="btn bk-ta" data-b="trip-add">遠征を追加</button></section>`;
-    const realRow=showR?`<div class="bk-real"><span>実収支（経費込み）</span><b class="num ${sc(real)}" id="bk-real">${sy(real)}</b><small>経費 ${yen(exSum)}（遠征 ${exN}回分）を引いた額</small></div>`:u.sr!=null&&exSum>0?`<small class="bk-realn">シリーズで絞っている間は、経費と実収支を出しません。経費は遠征ごとに入れているためです。</small>`:'';
+    const realRow=showR?`<div class="bk-real"><span>実収支（経費込み）</span><b class="num ${sc(real)}" id="bk-real">${sy(real)}</b><small>${u.sr==null?`経費 ${yen(exUse)}（遠征 ${exN}回分）を引いた額`:`経費 ${yen(exUse)} を引いた額。遠征 ${exN}回の経費のうち、このシリーズの分です`}</small></div>`:'';
     const cfg=d.cfg,gnet=all.net-(cfg.exNet?xsum(d.exps):0),roll=cfg.roll0!=null?cfg.roll0+gnet:null,left=cfg.goal>0?cfg.goal-gnet:null,pr=cfg.goal>0?Math.max(0,Math.min(1,gnet/cfg.goal)):0,gl=[flt?'全体':'',cfg.exNet?'経費込み':''].filter(Boolean).join('・');
     // by region: one line each, and the line itself switches the view
     const rsub=a=>`<small class="num">${[a.tours+'大会',a.ent+'エントリー','投資 '+yen(a.inv),'ROI '+pct(a.roi)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small>`;
@@ -3025,8 +3035,8 @@ const BK=(()=>{
     const rgSeg=regs.length>1?`<div class="bk-yr bk-rg" role="group" aria-label="地域で絞る">${[[null,'すべて'],...regs.map(r=>[r,RGN(r)])].map(([v,l],i)=>`<button class="${u.rg===v?'on':''}" data-b="rg" data-i="${i-1}" aria-pressed="${u.rg===v}">${esc(l)}</button>`).join('')}</div>`:'';
     const rgCard=byR.length?`<section class="card bk-rc"><h2>地域別<span>行を押すとその地域だけを表示</span></h2><div class="bk-rt">${byR.map((x,i)=>`<button class="rr ${u.rg===x.r?'on':''}" data-b="rg" data-i="${u.rg===x.r?-1:i}" aria-pressed="${u.rg===x.r}"><b>${esc(RGN(x.r))}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}${x.ex>0?`<small class="num rx">経費 ${yen(x.ex)} ・ 実収支 <em class="${sc(x.a.net-x.ex)}">${sy(x.a.net-x.ex)}</em></small>`:''}</button>`).join('')}</div></section>`:'';
     const sm={};for(const r of recsR){const k=tour(r.tid).series;(sm[k]=sm[k]||[]).push(r)}
-    const byS=Object.keys(sm).map(k=>({k,a:agg(sm[k])})).sort((x,y)=>y.a.net-x.a.net||(x.k<y.k?-1:1));u.srl=byS.map(x=>x.k);
-    const srCard=byS.length>1||u.sr!=null?`<section class="card bk-rc bk-sc"><h2>シリーズ別<span>行を押すとそのシリーズだけを表示</span></h2><div class="bk-rt">${byS.map((x,i)=>`<button class="rr ${u.sr===x.k?'on':''}" data-b="sr" data-i="${u.sr===x.k?-1:i}" aria-pressed="${u.sr===x.k}"><b>${esc(x.k||'未設定')}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}</button>`).join('')}</div></section>`:'';
+    const byS=Object.keys(sm).map(k=>({k,a:agg(sm[k])})).sort((x,y)=>y.a.net-x.a.net||(x.k<y.k?-1:1));u.srl=byS.map(x=>x.k);const sxRest=exSum-byS.reduce((t,x)=>t+(sx[x.k]||0),0);
+    const srCard=byS.length>1||u.sr!=null?`<section class="card bk-rc bk-sc"><h2>シリーズ別<span>行を押すとそのシリーズだけを表示</span></h2><div class="bk-rt">${byS.map((x,i)=>`<button class="rr ${u.sr===x.k?'on':''}" data-b="sr" data-i="${u.sr===x.k?-1:i}" aria-pressed="${u.sr===x.k}"><b>${esc(x.k||'未設定')}</b><span class="nv num ${sc(x.a.net)}">${sy(x.a.net)}</span>${rsub(x.a)}${sx[x.k]>0?`<small class="num rx">経費 ${yen(sx[x.k])} ・ 実収支 <em class="${sc(x.a.net-sx[x.k])}">${sy(x.a.net-sx[x.k])}</em></small>`:''}</button>`).join('')}</div>${exSum>0?`<p class="bk-cn bk-sn">遠征の経費は、その遠征で出たシリーズへ、エントリー費用の割合で分けています。${sxRest>0?'この表に入らない経費が '+yen(sxRest)+' あります（大会記録のない遠征など）。':''}</p>`:''}</section>`:'';
     // by buy-in level: cost per entry of each tournament
     const BANDS=[[0,0,'無料・チケット'],[1,9999,'1万円未満'],[10000,29999,'1万〜3万円未満'],[30000,49999,'3万〜5万円未満'],[50000,99999,'5万〜10万円未満'],[100000,Infinity,'10万円以上']],bt={};
     {const g={};for(const r of recs)(g[r.tid]=g[r.tid]||[]).push(r);
@@ -3103,7 +3113,7 @@ const BK=(()=>{
   /* ----- trip sheet: every field is saved as it is typed, and only the parts that depend on it are redrawn,
      so a date wheel or a keyboard that is open is never taken away ----- */
   const tOv=t=>{const ov=D().trips.find(o=>o.id!==t.id&&o.from<=t.to&&t.from<=o.to);return ov?`<p class="bk-ov" role="status">期間が「${esc(tnm(ov))}」（${rng(ov)}）と重なっています。重なった日の記録は、先に始まる遠征に入ります。</p>`:''};
-  const tSum=(t,st)=>{const xs=expsOf(t.id),bk=KINDS.map(([k,l])=>({l,v:xsum(xs.filter(x=>x.kind===k))})).filter(o=>o.v>0);return `<div class="bk-bh">この遠征の収支<small class="num">${rng(t)}</small></div>${k3(st)}${bk.length?`<p class="bk-kb num">経費の内訳：${bk.map(o=>o.l+' '+yen(o.v)).join(' ・ ')}</p>`:''}`};
+  const tSum=(t,st)=>{const xs=expsOf(t.id),bk=KINDS.map(([k,l])=>({l,v:xsum(xs.filter(x=>x.kind===k))})).filter(o=>o.v>0);return `<div class="bk-bh">この遠征の収支<small class="num">${rng(t)}</small></div>${k3(st)}${bk.length?`<p class="bk-kb num">経費の内訳：${bk.map(o=>o.l+' '+yen(o.v)).join(' ・ ')}</p>`:''}${(sp=>Object.keys(sp.by).length>1?`<p class="bk-kb num">シリーズ別の経費：${Object.keys(sp.by).map(k=>esc(k||'未設定')+' '+yen(sp.by[k])).join(' ・ ')}<br><span class="bk-mu">エントリー費用の割合で分けています</span></p>`:'')(split(t))}`};
   function xfHTML(x,m,t){const f=xfx(x,t),on=!!(x.fx&&f);
     return `<div class="bk-xf" data-m="${m}">
       <div class="bk-f"><span class="lb">種類</span><div class="mseg" role="group" aria-label="経費の種類">${KINDS.map(([k,l])=>`<button class="${x.kind===k?'on':''}" data-b="xk" data-v="${k}" aria-pressed="${x.kind===k}">${l}</button>`).join('')}</div></div>
@@ -3286,7 +3296,7 @@ const BK=(()=>{
     // for the hand log: the tournaments a hand can be tied to, and a one-line summary taken from the records
     options:cur=>recentTours().map(({t,last})=>({id:t.id,name:tname(t)+'（'+md(last)+'）'})).concat(cur&&!recentTours().some(x=>x.t.id===cur)&&tour(cur)?[{id:cur,name:tname(tour(cur))}]:[]),
     line(tid){const t=tour(tid);if(!t)return '';const rs=D().recs.filter(r=>r.tid===tid),a=agg(rs);return `${a.ent}エントリー ・ 費用 ${yen(a.inv)}${a.ret?' ・ 回収 '+yen(a.ret):''}`},
-    _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series,tstat,xCSV,xval,nowTrip}};
+    _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series,tstat,xCSV,xval,nowTrip,split}};
 })();
 
 render();if(HL.imported)toast(`MTT LOGのハンド ${HL.imported}件を引き継ぎました`);
