@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-20 14:32";
+window.MTT_BUILD="2026-12-21 13:23";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2793,7 +2793,7 @@ const BK=(()=>{
     const ids=new Set(b.tours.map(t=>t.id));
     b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',field:r.field>0?int(r.field):null,memo:String(r.memo||''),src:String(r.src||''),fx:fxN(r.fx)}));
     // trips keep their own dates and expenses; an expense without its trip is dropped
-    b.trips=b.trips.filter(t=>t&&t.id&&okd(t.from)&&okd(t.to)).map(t=>({id:String(t.id),name:String(t.name||''),from:t.from<=t.to?t.from:t.to,to:t.from<=t.to?t.to:t.from,region:String(t.region||''),cur:String(t.cur||'').trim().toUpperCase().slice(0,6),rate:fnum(t.rate),memo:String(t.memo||'')}));
+    b.trips=b.trips.filter(t=>t&&t.id&&okd(t.from)&&okd(t.to)).map(t=>({id:String(t.id),name:String(t.name||''),from:t.from<=t.to?t.from:t.to,to:t.from<=t.to?t.to:t.from,region:String(t.region||''),cur:String(t.cur||'').trim().toUpperCase().slice(0,6),rate:fnum(t.rate),memo:String(t.memo||''),yr:/^\d{4}$/.test(t.yr||'')?t.yr:''})).map(t=>(t.yr&&(t.from.slice(0,4)===t.to.slice(0,4)||t.yr<t.from.slice(0,4)||t.yr>t.to.slice(0,4))?{...t,yr:''}:t));
     const tset=new Set(b.trips.map(t=>t.id));
     b.exps=b.exps.filter(e=>e&&e.id&&tset.has(e.trip)).map(e=>({id:String(e.id),trip:String(e.trip),kind:KIND[e.kind]?e.kind:'etc',amt:Math.max(0,int(e.amt)),memo:String(e.memo||''),fx:e.fx&&String(e.fx.cur||'').trim()&&fnum(e.fx.rate)>0?{cur:String(e.fx.cur).trim().toUpperCase().slice(0,6),rate:fnum(e.fx.rate),amt:fnum(e.fx.amt)}:null}));
     b.cfg.exNet=!!b.cfg.exNet;
@@ -2808,6 +2808,10 @@ const BK=(()=>{
   const trip=i=>D().trips.find(t=>t.id===i);
   const tripAt=()=>{const ts=tripsS();return dt=>{for(const t of ts)if(t.from<=dt&&dt<=t.to)return t.id;return ''}};
   const expsOf=i=>D().exps.filter(x=>x.trip===i);
+  // the year something is counted in when the view is cut down to one year: a trip that runs over New Year can be put whole into one of its years
+  const ty=t=>t.yr||t.from.slice(0,4);
+  const yrOf=()=>{const at=tripAt(),m={};for(const t of D().trips)if(t.yr)m[t.id]=t.yr;return r=>m[at(r.date)]||r.date.slice(0,4)};
+  const tyrs=t=>{const a=[];for(let y=+t.from.slice(0,4);y<=+t.to.slice(0,4);y++)a.push(String(y));return a};
   const xsum=a=>a.reduce((t,x)=>t+x.amt,0);
   function tstat(t){const at=tripAt(),rs=D().recs.filter(r=>at(r.date)===t.id).sort(byDate),a=agg(rs),xs=expsOf(t.id),ex=xsum(xs);return {rs,a,ex,n:xs.length,real:a.net-ex}}
   const tnm=t=>t.name||'名前のない遠征';
@@ -2977,7 +2981,7 @@ const BK=(()=>{
   const ax=v=>v===0?'0':(v<0?'−':'+')+(Math.abs(v)>=10000?(Math.abs(v)/10000).toLocaleString('en-US',{maximumFractionDigits:1})+'万':fc(Math.abs(v)));
   function ticks(lo,hi){const span=hi-lo||1,raw=span/4,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(m=>m*p).find(x=>span/x<=5)||raw,out=[];
     for(let v=Math.floor(lo/step+1e-9)*step;v<=Math.ceil(hi/step-1e-9)*step+step*1e-6;v+=step)out.push(Math.round(v));return out.includes(0)?out:out.concat(0).sort((a,b)=>a-b)}
-  function chartHTML(recs,ex){const pts=series(u.yr,recs,ex),W=320,H=196,R=10,T=10,Bm=24;let L=40;
+  function chartHTML(recs,ex){const pts=series('all',recs,ex),W=320,H=196,R=10,T=10,Bm=24;let L=40;
     if(!pts.length)return '<div class="bk-empty">記録を追加すると、ここに累計収支のグラフが出ます。</div>';
     const last=pts[pts.length-1],d0=dnum(pts[0].d),d1=dnum(last.d),x0=d0-Math.max(1,(d1-d0)*.02),x1=d1===d0?d0+1:d1;
     const vlo=Math.min(0,...pts.map(p=>p.v)),vhi=Math.max(0,...pts.map(p=>p.v)),tk=ticks(vlo,vhi),lo=Math.min(vlo,tk[0]),hi=Math.max(vhi,tk[tk.length-1]),span=hi-lo||1;
@@ -3013,19 +3017,19 @@ const BK=(()=>{
   function regions(){const a=[...new Set(D().tours.map(t=>t.region||''))],w=r=>r==='国内'?0:r==='海外'?1:r===''?9:2;return a.sort((x,y)=>w(x)-w(y)||(x<y?-1:1))}
   function render(){const d=D(),regs=regions();if(u.rg!=null&&!regs.includes(u.rg))u.rg=null;
     if(u.sr!=null&&!d.tours.some(t=>t.series===u.sr))u.sr=null;
-    const yrs=[...new Set(d.recs.map(r=>r.date.slice(0,4)))].sort().reverse();if(u.yr!=='all'&&!yrs.includes(u.yr))u.yr='all';
-    const base=d.recs.filter(r=>u.yr==='all'||r.date.slice(0,4)===u.yr);
+    const ry=yrOf(),yrs=[...new Set(d.recs.map(ry).concat(d.trips.filter(t=>expsOf(t.id).length).map(ty)))].sort().reverse();if(u.yr!=='all'&&!yrs.includes(u.yr))u.yr='all';
+    const base=d.recs.filter(r=>u.yr==='all'||ry(r)===u.yr);
     const inR=new Set(d.tours.filter(t=>u.rg==null||(t.region||'')===u.rg).map(t=>t.id)),recsR=base.filter(r=>inR.has(r.tid));
     const inS=new Set(d.tours.filter(t=>inR.has(t.id)&&(u.sr==null||t.series===u.sr)).map(t=>t.id)),recs=recsR.filter(r=>inS.has(r.tid)),flt=u.rg!=null||u.sr!=null||u.yr!=='all';
     const what=[u.yr!=='all'?u.yr+'年':'',u.sr!=null?(u.sr||'シリーズ未設定'):'',u.rg!=null?RGN(u.rg):''].filter(Boolean).join('・');
-    const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),monIn=u.yr==='all'||u.yr===mon.slice(0,4),mnet=recs.filter(r=>r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
+    const a=agg(recs),all=flt?agg(d.recs):a,mon=today().slice(0,7),monIn=u.yr==='all'||u.yr===mon.slice(0,4),mnet=d.recs.filter(r=>inS.has(r.tid)&&r.date.slice(0,7)===mon).reduce((s,r)=>s+netOf(r),0);
     const st=(l,v,sub,cls)=>`<div class="bk-st"><span class="l">${l}</span><b class="num ${cls||''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
     // trips in view and what they cost: an expense counts on the first day of its trip and is never split by series
-    const inY=t=>u.yr==='all'||t.from.slice(0,4)===u.yr,tIn=tripsS().filter(t=>inY(t)&&(u.rg==null||(t.region||'')===u.rg)).reverse(),tids=new Set(tIn.map(t=>t.id)),exIn=d.exps.filter(x=>tids.has(x.trip)),exSum=xsum(exIn),sps=tIn.map(t=>({t,sp:split(t)})),sx={};for(const {sp} of sps)for(const k in sp.by)sx[k]=(sx[k]||0)+sp.by[k];
+    const inY=t=>u.yr==='all'||ty(t)===u.yr,tIn=tripsS().filter(t=>inY(t)&&(u.rg==null||(t.region||'')===u.rg)).reverse(),tids=new Set(tIn.map(t=>t.id)),exIn=d.exps.filter(x=>tids.has(x.trip)),exSum=xsum(exIn),sps=tIn.map(t=>({t,sp:split(t)})),sx={};for(const {sp} of sps)for(const k in sp.by)sx[k]=(sx[k]||0)+sp.by[k];
     const exUse=u.sr==null?exSum:(sx[u.sr]||0),exN=u.sr==null?new Set(exIn.map(x=>x.trip)).size:sps.filter(o=>o.sp.by[u.sr]>0).length,showR=exUse>0,real=a.net-exUse,cm=showR?u.cm:'t';
     const exEv=sps.map(({t,sp})=>({d:t.from,n:-(u.sr==null?sp.ex:(sp.by[u.sr]||0))})).filter(e=>e.n).reverse();
-    const nw=nowTrip(),nowCard=nw?`<section class="card bk-now"><button class="bk-nh" data-b="trip" data-id="${nw.t.id}"><i class="bk-tg in">${nw.l}</i><b>${esc(tnm(nw.t))}</b><small class="num">${rng(nw.t)} ・ 押すと開きます</small></button>${k3(tstat(nw.t))}<button class="btn pri" data-b="trip" data-id="${nw.t.id}" data-x="1">経費を追加</button></section>`:'';
-    const tripCard=`<section class="card bk-rc bk-tc"><h2>遠征別<span>右の金額は実収支（大会収支 − 経費）</span></h2>${tIn.length?`<div class="bk-rt">${tIn.map(t=>{const s=tstat(t);return `<button class="rr" data-b="trip" data-id="${t.id}"><b>${esc(tnm(t))}</b><span class="nv num ${sc(s.real)}">${sy(s.real)}</span><small class="num">${rng(t)}</small><small class="num">${['大会収支 '+sy(s.a.net),'経費 '+yen(s.ex)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small></button>`}).join('')}</div>`:`<p class="bk-tn">${d.trips.length?'この条件の遠征はありません。':'遠征ごとに交通費や宿泊費を入れると、経費を引いた実収支が出ます。期間内の日付の記録は、自動でその遠征に入ります。'}</p>`}<button class="btn bk-ta" data-b="trip-add">遠征を追加</button></section>`;
+    const nw=nowTrip(),nowCard=nw?`<section class="card bk-now"><button class="bk-nh" data-b="trip" data-id="${nw.t.id}"><i class="bk-tg in">${nw.l}</i><b>${esc(tnm(nw.t))}</b><small class="num">${rng(nw.t)}${nw.t.yr?' ・ '+nw.t.yr+'年に集計':''} ・ 押すと開きます</small></button>${k3(tstat(nw.t))}<button class="btn pri" data-b="trip" data-id="${nw.t.id}" data-x="1">経費を追加</button></section>`:'';
+    const tripCard=`<section class="card bk-rc bk-tc"><h2>遠征別<span>右の金額は実収支（大会収支 − 経費）</span></h2>${tIn.length?`<div class="bk-rt">${tIn.map(t=>{const s=tstat(t);return `<button class="rr" data-b="trip" data-id="${t.id}"><b>${esc(tnm(t))}</b><span class="nv num ${sc(s.real)}">${sy(s.real)}</span><small class="num">${rng(t)}${t.yr?' ・ '+t.yr+'年に集計':''}</small><small class="num">${['大会収支 '+sy(s.a.net),'経費 '+yen(s.ex)].map(x=>`<span>${x}</span>`).join(' ・ ')}</small></button>`}).join('')}</div>`:`<p class="bk-tn">${d.trips.length?'この条件の遠征はありません。':'遠征ごとに交通費や宿泊費を入れると、経費を引いた実収支が出ます。期間内の日付の記録は、自動でその遠征に入ります。'}</p>`}<button class="btn bk-ta" data-b="trip-add">遠征を追加</button></section>`;
     const realRow=showR?`<div class="bk-real"><span>実収支（経費込み）</span><b class="num ${sc(real)}" id="bk-real">${sy(real)}</b><small>${u.sr==null?`経費 ${yen(exUse)}（遠征 ${exN}回分）を引いた額`:`経費 ${yen(exUse)} を引いた額。遠征 ${exN}回の経費のうち、このシリーズの分です`}</small></div>`:'';
     const cfg=d.cfg,gnet=all.net-(cfg.exNet?xsum(d.exps):0),roll=cfg.roll0!=null?cfg.roll0+gnet:null,left=cfg.goal>0?cfg.goal-gnet:null,pr=cfg.goal>0?Math.max(0,Math.min(1,gnet/cfg.goal)):0,gl=[flt?'全体':'',cfg.exNet?'経費込み':''].filter(Boolean).join('・');
     // by region: one line each, and the line itself switches the view
@@ -3080,7 +3084,7 @@ const BK=(()=>{
     const hands=f.id&&f.tid?HL.all().filter(h=>h.tid===f.tid):[];
     const dl=(i,a)=>`<datalist id="${i}">${[...new Set(a.filter(Boolean))].slice(0,60).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
     if(f.fxOn===undefined)f.fxOn=false;
-    const tn=dt=>{const i=d.trips.length&&okd(dt)?tripAt()(dt):'';return i?'遠征「'+tnm(trip(i))+'」に入ります':''};u.tn=tn;
+    const tn=dt=>{const i=d.trips.length&&okd(dt)?tripAt()(dt):'';const t=i&&trip(i);return t?'遠征「'+tnm(t)+'」に入ります'+(t.yr&&t.yr!==dt.slice(0,4)?'（'+t.yr+'年に集計）':''):''};u.tn=tn;
     return sh(f.id?'記録を直す':'記録を追加')+`
       ${fld('日付',`<input type="date" data-bf="date" value="${f.date}">`,d.trips.length?`<span id="bk-tripn">${esc(tn(f.date))}</span>`:'')}
       ${fld('大会',`<select data-bf="tid"><option value="">新しい大会</option>${recentTours().map(({t,last})=>`<option value="${t.id}" ${f.tid===t.id?'selected':''}>${esc(tname(t))}（${md(last)}）</option>`).join('')}</select>`,'別フライト・リエントリー・Day 2 は、同じ大会を選ぶと1大会として集計します。')}
@@ -3113,6 +3117,7 @@ const BK=(()=>{
   /* ----- trip sheet: every field is saved as it is typed, and only the parts that depend on it are redrawn,
      so a date wheel or a keyboard that is open is never taken away ----- */
   const tOv=t=>{const ov=D().trips.find(o=>o.id!==t.id&&o.from<=t.to&&t.from<=o.to);return ov?`<p class="bk-ov" role="status">期間が「${esc(tnm(ov))}」（${rng(ov)}）と重なっています。重なった日の記録は、先に始まる遠征に入ります。</p>`:''};
+  const tYr=t=>{const ys=tyrs(t);return ys.length>1?`<div class="bk-f"><span class="lb">年で絞るとき、どの年に入れるか</span><div class="mseg" role="group" aria-label="年で絞るとき、どの年に入れるか">${[['','日付どおり'],...ys.map(y=>[y,y+'年'])].map(([v,l])=>`<button class="${(t.yr||'')===v?'on':''}" data-b="tyr" data-v="${v}" aria-pressed="${(t.yr||'')===v}">${l}</button>`).join('')}</div><small>年を選ぶと、この遠征の大会記録と経費を、その年にまとめて数えます。グラフの日付と「今月の収支」は実際の日付のままです。</small></div>`:''};
   const tSum=(t,st)=>{const xs=expsOf(t.id),bk=KINDS.map(([k,l])=>({l,v:xsum(xs.filter(x=>x.kind===k))})).filter(o=>o.v>0);return `<div class="bk-bh">この遠征の収支<small class="num">${rng(t)}</small></div>${k3(st)}${bk.length?`<p class="bk-kb num">経費の内訳：${bk.map(o=>o.l+' '+yen(o.v)).join(' ・ ')}</p>`:''}${(sp=>Object.keys(sp.by).length>1?`<p class="bk-kb num">シリーズ別の経費：${Object.keys(sp.by).map(k=>esc(k||'未設定')+' '+yen(sp.by[k])).join(' ・ ')}<br><span class="bk-mu">エントリー費用の割合で分けています</span></p>`:'')(split(t))}`};
   function xfHTML(x,m,t){const f=xfx(x,t),on=!!(x.fx&&f);
     return `<div class="bk-xf" data-m="${m}">
@@ -3127,7 +3132,7 @@ const BK=(()=>{
       ${fld('遠征の名前（任意）',`<input type="text" data-tf="name" value="${esc(t.name)}" placeholder="例 JOPT 東京" autocomplete="off">`)}
       <div class="g2">${fld('開始日',`<input type="date" data-tf="from" value="${t.from}">`)}${fld('終了日',`<input type="date" data-tf="to" value="${t.to}">`)}</div>
       <p class="fine bk-tp">移動日も含めた期間にしてください。この期間の日付の記録が、自動でこの遠征に入ります。入力はその場で保存されます。</p>
-      <div id="bk-tov">${tOv(t)}</div>
+      <div id="bk-tov">${tOv(t)}</div><div id="bk-tyr">${tYr(t)}</div>
       <div class="bk-f"><span class="lb">国内 / 海外</span><div class="mseg" role="group" aria-label="国内か海外か">${['国内','海外'].map(v=>`<button class="${t.region===v?'on':''}" data-b="treg" data-v="${v}" aria-pressed="${t.region===v}">${v}</button>`).join('')}</div></div>
       ${os?`<div class="g2">${fld('現地通貨（任意）',`<input type="text" data-tf="cur" value="${esc(t.cur)}" placeholder="例 KRW" list="bk-dl6" autocomplete="off" autocapitalize="characters">`)}${fld('レート（1通貨＝何円）',`<input class="num" type="number" inputmode="decimal" min="0" step="any" data-tf="rate" value="${t.rate||''}" placeholder="例 0.11">`)}</div><datalist id="bk-dl6">${['USD','KRW','TWD','PHP','VND','EUR','HKD','THB'].map(v=>`<option value="${v}">`).join('')}</datalist>`:''}
       <div class="bk-box bk-ts" id="bk-tsum">${tSum(t,st)}</div>
@@ -3137,7 +3142,7 @@ const BK=(()=>{
       <div class="bk-act"><button class="btn dangerous" data-b="tdel">遠征を削除</button><button class="btn pri" data-b="close">閉じる</button></div>`}
   // one field of the open trip; true when something really changed
   function setT(k,v){const t=trip(u.tid);if(!t)return false;const o=t[k];
-    if(k==='from'||k==='to'){if(!okd(v))return false;t[k]=v;if(t.from>t.to){if(k==='from')t.to=v;else t.from=v}}
+    if(k==='from'||k==='to'){if(!okd(v))return false;t[k]=v;if(t.from>t.to){if(k==='from')t.to=v;else t.from=v}if(t.yr&&(tyrs(t).length<2||!tyrs(t).includes(t.yr)))t.yr=''}
     else if(k==='rate')t.rate=fnum(v);else if(k==='cur')t.cur=String(v).trim().toUpperCase().slice(0,6);else t[k]=String(v);
     if(t[k]===o)return false;u.ttouch=true;saveB();return true}
   // some browsers change a date without telling the page, so the fields are read again before anything else is done
@@ -3145,7 +3150,7 @@ const BK=(()=>{
     el.querySelectorAll('.bk-xf').forEach(b=>{const st=b.dataset.m==='ed'?u.xe:u.x;if(st)b.querySelectorAll('[data-xf]').forEach(i=>st[i.dataset.xf]=i.value)});return ch}
   function tripDyn(all){const t=trip(u.tid);if(!t||u.sheet!=='trip')return;const st=tstat(t),el=E('sheet');
     el.querySelectorAll('[data-tf=from],[data-tf=to]').forEach(i=>{if(i.value!==t[i.dataset.tf])i.value=t[i.dataset.tf]});
-    E('tov').innerHTML=tOv(t);E('tsum').innerHTML=tSum(t,st);E('trecs').innerHTML=tRecs(st);if(all)E('tx').innerHTML=tX(t)}
+    E('tov').innerHTML=tOv(t);E('tyr').innerHTML=tYr(t);E('tsum').innerHTML=tSum(t,st);E('trecs').innerHTML=tRecs(st);if(all)E('tx').innerHTML=tX(t)}
   // a trip opened by "add" and closed untouched leaves nothing behind
   function leaveTrip(){syncT();const t=trip(u.tid);if(t&&u.tnew===t.id&&!u.ttouch&&!expsOf(t.id).length){const x=D();x.trips=x.trips.filter(o=>o.id!==t.id)}saveB();u.tid=null;u.tnew=null;u.xe=null}
   function openTrip(i,focus){if(u.sheet==='trip')leaveTrip();const t=trip(i);if(!t)return;u.tid=i;u.xe=null;u.x={kind:u.x.kind,fx:!!(u.x.fx&&xfx({},t)),amt:'',memo:''};openS('trip');
@@ -3207,9 +3212,10 @@ const BK=(()=>{
       case 'add':u.f=blankF();openS('rec');break;
       case 'rec':{const r=D().recs.find(x=>x.id===d.id);if(r){if(u.sheet==='trip')leaveTrip();u.f=formOf(r);openS('rec')}break}
       case 'trip':openTrip(d.id,d.x==='1');break;
-      case 'trip-add':{if(u.sheet==='trip')leaveTrip();const x=D(),td=today(),at=x.recs.filter(r=>r.date===td).map(r=>tour(r.tid).region).find(v=>v==='国内'||v==='海外'),t={id:id('p'),name:'',from:td,to:td,region:at||lastReg(),cur:'',rate:0,memo:''};
+      case 'trip-add':{if(u.sheet==='trip')leaveTrip();const x=D(),td=today(),at=x.recs.filter(r=>r.date===td).map(r=>tour(r.tid).region).find(v=>v==='国内'||v==='海外'),t={id:id('p'),name:'',from:td,to:td,region:at||lastReg(),cur:'',rate:0,memo:'',yr:''};
         if(t.region==='海外'&&x.cfg.fx){t.cur=x.cfg.fx.cur;t.rate=x.cfg.fx.rate}x.trips.push(t);saveB();openTrip(t.id);u.tnew=t.id;u.ttouch=false;renderS();break}
       case 'treg':{syncT();const t=trip(u.tid);if(!t||t.region===d.v)break;t.region=d.v;if(d.v==='海外'&&!t.cur&&D().cfg.fx){t.cur=D().cfg.fx.cur;t.rate=D().cfg.fx.rate}u.ttouch=true;saveB();keepY();break}
+      case 'tyr':{syncT();const t=trip(u.tid);if(!t)break;t.yr=tyrs(t).includes(d.v)?d.v:'';u.ttouch=true;saveB();E('tyr').innerHTML=tYr(t);break}
       case 'xk':{const st=el.closest('.bk-xf').dataset.m==='ed'?u.xe:u.x;st.kind=d.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break}
       case 'xu':{syncT();const t=trip(u.tid),st=el.closest('.bk-xf').dataset.m==='ed'?u.xe:u.x,f=xfx(st,t),on=d.v==='1';if(!f||on===!!st.fx)break;
         if(st.amt!=='')st.amt=on?+(fnum(st.amt)/f.rate).toFixed(2):Math.round(fnum(st.amt)*f.rate);st.fx=on;keepY();break}
@@ -3296,7 +3302,7 @@ const BK=(()=>{
     // for the hand log: the tournaments a hand can be tied to, and a one-line summary taken from the records
     options:cur=>recentTours().map(({t,last})=>({id:t.id,name:tname(t)+'（'+md(last)+'）'})).concat(cur&&!recentTours().some(x=>x.t.id===cur)&&tour(cur)?[{id:cur,name:tname(tour(cur))}]:[]),
     line(tid){const t=tour(tid);if(!t)return '';const rs=D().recs.filter(r=>r.tid===tid),a=agg(rs);return `${a.ent}エントリー ・ 費用 ${yen(a.inv)}${a.ret?' ・ 回収 '+yen(a.ret):''}`},
-    _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series,tstat,xCSV,xval,nowTrip,split}};
+    _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series,tstat,xCSV,xval,nowTrip,split,yrOf}};
 })();
 
 render();if(HL.imported)toast(`MTT LOGのハンド ${HL.imported}件を引き継ぎました`);
