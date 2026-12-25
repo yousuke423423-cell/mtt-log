@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-21 18:29";
+window.MTT_BUILD="2026-12-25 15:40";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1048,6 +1048,45 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 @media (max-height:690px){.pk button{height:38px;font-size:17px}.pk{gap:5px}.pkrow{padding:4px}}
 @media (max-width:359px){.seat{width:56px}}
 @media (min-width:520px){.table{height:370px}.felt{inset:30px 60px 34px}}
+
+/* chip count */
+.status .in .ccb{min-width:0;min-height:44px;border:1px solid var(--seatline);border-radius:10px;padding:3px 9px;text-align:left;background:var(--surface);color:var(--ink)}
+.cchd{margin:-2px 0 10px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
+.ccadd{padding:12px 12px 10px;border-radius:14px;background:var(--raise);margin-bottom:14px}
+.ccadd .fine{margin:8px 0 0}
+.ccf{display:block;margin-bottom:10px}
+.ccf>span{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:4px}
+.ccadd .ccf input,.cced .ccf input{background:var(--surface)}
+.ccf.big input{font-size:24px;font-weight:800;min-height:56px;letter-spacing:-.01em}
+.ccadd .g2,.cced .g2{margin-bottom:0}
+.ccauto{margin:-4px 0 10px;font-size:12px;font-weight:600;color:var(--ink2);line-height:1.5}
+.cctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.cctop h4{margin:0;font-size:15px;font-weight:900}
+.ccun{display:flex;gap:4px}
+.ccun button{min-width:52px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--seatline);font-size:13px;font-weight:800;color:var(--muted);background:var(--surface)}
+.ccun button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.ccun button.on::before{content:'✓ '}
+.cc-chart .me{--c:var(--ink)}
+.cc-chart stop.s1{stop-opacity:.16}
+.cc-chart .av{fill:none;stroke:var(--muted);stroke-width:1.75;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round}
+.cc-chart .pt{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.cclg{display:flex;gap:16px;margin:6px 0 0;font-size:12px;font-weight:700;color:var(--ink2)}
+.cclg span{display:flex;align-items:center;gap:6px}
+.cclg i{display:block;width:22px;height:0;border-top:2px solid var(--ink)}
+.cclg i.a{border-top:2px dashed var(--muted)}
+.cclist{margin-top:14px}
+.ccr{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px;width:100%;min-height:54px;padding:7px 0;border-bottom:1px solid var(--hair);text-align:left;color:var(--ink)}
+.ccr .t{font-size:12px;font-weight:700;color:var(--muted);min-width:42px;line-height:1.35}
+.ccr .m{min-width:0;display:flex;flex-direction:column;gap:1px}
+.ccr .m b{font-size:16px;font-weight:900;line-height:1.3}
+.ccr .m b small{margin-left:7px;font-size:12px;font-weight:700;color:var(--ink2)}
+.ccr .m>small{font-size:12px;font-weight:600;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.ccr .d{font-size:13px;font-weight:800;white-space:nowrap}
+.cced{padding:10px;border-radius:12px;background:var(--raise);margin:6px 0}
+.shead .x{min-height:44px}
+.ccf.big input::placeholder{font-size:17px;font-weight:600;color:var(--faint);letter-spacing:0}
+#cc-tip{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
+#cc-tip span small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1293,7 +1332,7 @@ function render(){
 const band=x=>x==null||!(ses().bb>0)?'':x/ses().bb<=12?'d':x/ses().bb<=25?'w':'';
 function renderStatus(){
   const s=ses(),H=s.seats[0].stack,o=payInfo(),p=s.pay,c=[];
-  if(H!=null)c.push(`<div><small>スタック</small><b class="${band(H)}">${s.bb?nb(H)+'BB':fc(H)}</b></div>`);
+  c.push(`<button class="ccb" data-a="cc" aria-label="チップカウントを開く">${H!=null?`<small>スタック ›</small><b class="${band(H)}">${s.bb?nb(H)+'BB':fc(H)}</b>`:`<small>チップ</small><b>記録 ›</b>`}</button>`);
   if(H!=null&&s.avg>0)c.push(`<div><small>アベレージ比</small><b>${(H/s.avg).toFixed(2)}倍</b></div>`);
   if(p.left)c.push(`<div><small>残り${o.itm?' / ITM':''}</small><b>${fc(p.left)}${o.itm?' / '+fc(o.itm):''}</b></div>`);
   if(o.bubble)c.push(`<div><small>バブルまで</small><b>あと${o.bubble}人</b></div>`);
@@ -1399,9 +1438,76 @@ function renderRoster(){
 function openSheet(n){ui.sheet=n;$('scrim').hidden=false;renderSheet();$('sheet').scrollTop=0}
 function closeSheet(){ui.sheet=null;ui.pk=null;$('scrim').hidden=true;render()}
 const shead=(t,back)=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-a="${back||'close'}">${back?'戻る':'閉じる'}</button></div>`;
+/* ---------- chip count: the stack through the tournament in play. A record also sets the current stack, average and players
+   left, so the strip, the ICM tab and this log never disagree. The log belongs to the tournament: a new tournament starts a new one. ---------- */
+const CC={f:null,ed:null,geo:null,rest:'',touched:false};
+function ccList(){const s=ses();if(!Array.isArray(s.chips))s.chips=[];s.chips=s.chips.filter(e=>e&&isFinite(e.t)&&isFinite(e.st)&&e.st>=0);return s.chips}
+const ccHM=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const ccMD=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const ccK=v=>v>=1e6?trimNum(v/1e6)+'M':v>=1e4?trimNum(v/1e3)+'K':fc(v);
+const ccBbOf=e=>e.bb>0?e.bb:ses().bb;
+const ccBB=e=>{const b=ccBbOf(e);if(!(b>0))return '';const v=e.st/b;return (v<10?Math.round(v*100)/100:Math.round(v*10)/10)+'BB'};
+const ccPct=e=>e.avg>0?Math.round(e.st/e.avg*100)+'%':'—';
+const ccInt=v=>{v=String(v??'').trim();if(v==='')return null;const n=Math.round(parseFloat(v));return isFinite(n)&&n>=0?n:null};
+// chips in play, taken from the last time the average and the players left were both known
+function ccTotal(){const s=ses(),L=ccList();for(let i=L.length-1;i>=0;i--)if(L[i].avg>0&&L[i].left>0)return L[i].avg*L[i].left;return s.avg>0&&s.pay.left>0?s.avg*s.pay.left:null}
+function ccTicks(hi){const raw=(hi||1)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(x=>x*p).find(x=>hi/x<=5)||raw,out=[];for(let v=0;v<=Math.ceil(hi/step-1e-9)*step+step*1e-6;v+=step)out.push(v);return out}
+const ccRo=(cap,cells)=>`<p class="cap">${cap}</p>${cells.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}`;
+const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.length-1].t)?ccMD(e.t)+' ':'')+ccHM(e.t);
+const ccCells=e=>[['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ses().pay.entries>0?' / '+fc(ses().pay.entries):''):'—']];
+function ccChart(L,bbm){const n=L.length,W=320,H=200,R=14,T=14,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
+  const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
+  const X=i=>n===1?(Lg+W-R)/2:Lg+i/(n-1)*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
+  let pa='',pen=false;av.forEach((v,i)=>{if(v==null){pen=false;return}pa+=(pen?'L':'M')+f(X(i))+' '+f(Y(v));pen=true});
+  // the time of a record under its point, where there is room; a new day is named by its date
+  const xt=[];let pr=-99,pd='';const multi=ccMD(L[0].t)!==ccMD(L[n-1].t);
+  L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(nd&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
+  const last=L[n-1];CC.geo={W,pts:L.map((e,i)=>({i,x:X(i),y:Y(me[i])}))};
+  return `<div class="bk-chart cc-chart" id="cc-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="スタックの推移。${n}回の記録、いま ${fc(last.st)}点${last.avg>0?'、アベレージの'+ccPct(last):''}">
+    <defs><linearGradient id="cc-g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f(Y(Math.max(...me)))}" y2="${f(B+.01)}"><stop class="s1 me" offset="0"/><stop class="s0 me" offset="1"/></linearGradient></defs>
+    ${tk.map(v=>`<line class="${v===0?'ax':'gr'}" x1="${Lg}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${Lg-6}" y="${f(Y(v)+3.4)}" text-anchor="end">${lab(v)}</text>`).join('')}
+    ${xt.map(t=>`${t.nd?`<line class="mg" x1="${f(t.x)}" x2="${f(t.x)}" y1="${T}" y2="${B+4}"/>`:`<line class="mt" x1="${f(t.x)}" x2="${f(t.x)}" y1="${B}" y2="${B+3}"/>`}<text class="tk" x="${f(t.x)}" y="${H-6}" text-anchor="${t.an}">${t.l}</text>`).join('')}
+    ${n>1?`<path d="${pm}L${f(X(n-1))} ${f(B)}L${f(X(0))} ${f(B)}Z" fill="url(#cc-g)"/>`:''}${pa?`<path class="av" d="${pa}"/>`:''}${n>1?`<path class="ln me" d="${pm}"/>`:''}
+    ${n<=24?me.slice(0,-1).map((v,i)=>`<circle class="pt" cx="${f(X(i))}" cy="${f(Y(v))}" r="2.6"/>`).join(''):''}
+    <circle class="halo me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="9"/><circle class="dot me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="4"/>
+    <g id="cc-cross" style="display:none"><line class="cr" y1="${T}" y2="${B}"/><circle class="halo me" r="9"/><circle class="dot me" r="4"/></g></svg></div>
+    <div class="cclg"><span><i></i>自分</span>${pa?'<span><i class="a"></i>アベレージ</span>':''}</div>`}
+function ccPoint(ev){const g=CC.geo,el=$('cc-chart'),L=ccList();if(!g||!el||!L.length)return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*g.W;
+  let b=g.pts[0];for(const p of g.pts)if(Math.abs(p.x-x)<Math.abs(b.x-x))b=p;const e=L[b.i],c=$('cc-cross');if(!e)return;
+  c.style.display='';c.querySelector('line').setAttribute('x1',b.x);c.querySelector('line').setAttribute('x2',b.x);c.querySelectorAll('circle').forEach(o=>{o.setAttribute('cx',b.x);o.setAttribute('cy',b.y)});
+  $('cc-tip').innerHTML=ccRo(`<b>${ccWhen(e,L)}</b>${[e.lvl,e.note].filter(Boolean).map(x=>' ・ '+esc(x)).join('')}`,ccCells(e))}
+function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
+  return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('avg','アベレージ',d.avg)}${fl('left','残り人数',d.left)}</div>
+    <label class="ccf"><span>メモ</span><input type="text" data-cf="note" value="${esc(d.note||'')}" autocomplete="off"></label>
+    <div class="bk-act3"><button class="btn dangerous" data-a="cc-del">削除</button><button class="btn" data-a="cc-cancel">やめる</button><button class="btn pri" data-a="cc-save">保存</button></div></div>`}
+function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return '<div class="hint">スタックを記録すると、ここに推移のグラフと記録の一覧が出ます。</div>'}
+  const bbm=ui.unit==='bb'&&s.bb>0,last=L[n-1];CC.rest=ccRo(`${n}回の記録 ・ ${ccWhen(L[0],L)}${n>1?' 〜 '+ccWhen(last,L):''}`,ccCells(last));
+  return `<div class="cctop"><h4>スタックの推移</h4><div class="ccun" role="group" aria-label="グラフの単位">${[['chips','点数'],['bb','BB']].map(([v,l])=>`<button class="${(bbm?'bb':'chips')===v?'on':''}" data-a="cc-unit" data-u="${v}" aria-pressed="${(bbm?'bb':'chips')===v}"${v==='bb'&&!(s.bb>0)?' disabled':''}>${l}</button>`).join('')}</div></div>
+    <div class="bk-ro num" id="cc-tip" aria-live="polite">${CC.rest}</div>${ccChart(L,bbm)}
+    <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const p=L[i-1],dv=p?e.st-p.st:null;
+      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left):'',e.lvl?esc(e.lvl):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
+    <p class="fine">行を押すと、その場で直せます。「新しい大会」を始めると、この記録は消えます。</p>`}
+function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
+  return shead('チップカウント')+`<p class="cchd num">${esc([s.name||'大会名なし',s.level,fc(s.sb)+'/'+fc(s.bb)].filter(Boolean).join(' ・ '))}</p>
+    <div class="ccadd"><label class="ccf big"><span>今のスタック（点数）</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="st" value="${esc(f.st)}" placeholder="${H!=null?'前回 '+fc(H):'例 263000'}"></label>
+      <div class="g2">${fl('avg','アベレージ（任意）',f.avg,'例 170833')}${fl('left','残り人数（任意）',f.left,'例 84')}</div><p class="ccauto" id="ccAuto" hidden></p>
+      <label class="ccf"><span>メモ（任意）</span><input type="text" data-cf="note" value="${esc(f.note)}" placeholder="例 3rdブレイク" autocomplete="off"></label>
+      <button class="btn pri" data-a="cc-add" style="width:100%;min-height:52px">記録する</button>
+      <p class="fine">記録すると、上の帯のスタック・アベレージ・残り人数も同じ値になります。</p></div>
+    <div id="ccView">${ccView()}</div>`}
+// the fields are read again before anything is done with them: some browsers change a field without telling the page
+function ccSync(){const el=$('sheet');if(ui.sheet!=='chips'||!el)return;el.querySelectorAll('.ccadd [data-cf]').forEach(i=>{if(CC.f)CC.f[i.dataset.cf]=i.value});el.querySelectorAll('.cced [data-cf]').forEach(i=>{if(CC.ed)CC.ed[i.dataset.cf]=i.value})}
+function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.cf||ui.sheet!=='chips')return;
+  if(t.closest('.cced')){if(CC.ed)CC.ed[t.dataset.cf]=t.value;return}
+  CC.f[t.dataset.cf]=t.value;const a=$('ccAuto');
+  if(t.dataset.cf==='avg'){CC.touched=true;if(a)a.hidden=true}
+  // players left typed and the average not: the average follows from the chips in play
+  if(t.dataset.cf==='left'&&!CC.touched){const tot=ccTotal(),n=ccInt(t.value);if(tot>0&&n>0){const v=Math.round(tot/n);CC.f.avg=String(v);const i=$('sheet').querySelector('.ccadd [data-cf=avg]');if(i)i.value=v;if(a){a.hidden=false;a.textContent='アベレージは残り人数から計算しました（総チップ '+fc(tot)+'点 ÷ '+fc(n)+'人）。違うときは打ち直してください。'}}}});
+for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#cc-chart'))ccPoint(e)});
 function renderSheet(){
   const el=$('sheet'),top=el.scrollTop;
-  el.innerHTML=ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
+  el.innerHTML=ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
 }
@@ -1799,6 +1905,16 @@ document.addEventListener('click',async e=>{
     case 'spk':ui.spot.K=d.v;document.querySelectorAll('[data-a="spk"]').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));if(lastIcm)fillIcm(lastIcm);break;
     case 'close':closeSheet();break;
     case 'theme':{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(t);try{localStorage.setItem('assist.theme',t)}catch(err){}break}
+    case 'cc':CC.f={st:'',avg:s.avg>0?String(s.avg):'',left:s.pay.left>0?String(s.pay.left):'',note:''};CC.ed=null;CC.touched=false;openSheet('chips');break;
+    case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
+      const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
+      ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
+    case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
+    case 'cc-cancel':CC.ed=null;renderSheet();break;
+    case 'cc-save':{ccSync();const L=ccList(),e=L[CC.ed.i],st=ccInt(CC.ed.st);if(!e)break;if(st==null){toast('スタックを入れてください');break}
+      Object.assign(e,{st,avg:ccInt(CC.ed.avg)||null,left:ccInt(CC.ed.left)||null,note:String(CC.ed.note||'').trim()});if(CC.ed.i===L.length-1)ccNow(e);CC.ed=null;save();renderSheet();renderStatus();toast('直しました');break}
+    case 'cc-del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;ccSync();const L=ccList();L.splice(CC.ed.i,1);CC.ed=null;save();renderSheet();toast('削除しました');break}
+    case 'cc-unit':{ccSync();if(ui.unit!==d.u){ui.unit=d.u;LS.set('assist.unit',ui.unit)}render();renderSheet();break}
     case 'ses':openSheet('ses');break;
     case 'unit':if(ui.unit!==d.u){ui.unit=d.u;LS.set('assist.unit',ui.unit);render()}break;
     case 'next':nextHand();break;
@@ -1868,7 +1984,7 @@ document.addEventListener('click',async e=>{
     case 'pay-imp':{const rows=parsePay($('payPaste').value);if(!rows.length){toast('読み取れる行がありません（例：1位 3,000,000）');break}if(s.pay.rows.length&&!await ask(`今の賞金表を、読み取った${rows.length}行で置き換えますか？`,'置き換える'))break;s.pay.rows=rows;save();renderSheet();toast(rows.length+'行を取り込みました');break}
     case 'pay-log':{const c=LS.get('mtt.ctx',null);if(!c||!c.pay)break;if(s.pay.rows.length&&!await ask('今の賞金表を、MTT LOGの賞金表で置き換えますか？','置き換える'))break;s.pay=JSON.parse(JSON.stringify(c.pay));if(!s.avg&&c.avg)s.avg=c.avg;save();renderSheet();toast('MTT LOGから取り込みました');break}
     case 'retable':{if(!await ask('テーブルブレイクで卓を移りますか？全員が席から外れ、自分の席番号も選び直しになります。プレイヤーの記録は名簿に残ります。','卓を移る'))break;s.seats.forEach((x,i)=>{if(i>0){x.pid=null;x.stack=null;x.out=false}});s.btn=0;s.hs=null;ui.sel=null;save();closeSheet();toast('全席を空にしました');break}
-    case 'newses':{if(!await ask('新しい大会を始めますか？席・賞金表・人数をリセットします。プレイヤーの記録は名簿に残ります。','新しい大会'))break;const o=s;S.ses=newSes(o.n);S.ses.sb=o.sb;S.ses.bb=o.bb;S.ses.ante=o.ante;ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};save();HL.sesChanged();renderSheet();toast('新しい大会を始めました');break}
+    case 'newses':{if(!await ask('新しい大会を始めますか？席・賞金表・人数・チップの記録をリセットします。プレイヤーの記録は名簿に残ります。','新しい大会'))break;const o=s;S.ses=newSes(o.n);S.ses.sb=o.sb;S.ses.bb=o.bb;S.ses.ante=o.ante;ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};save();HL.sesChanged();renderSheet();toast('新しい大会を始めました');break}
     case 'left-1':if(s.pay.left>2){s.pay.left--;save();render()}break;
     case 'sp-def':spotDefaults();renderIcm();break;
     case 'bk-copy':{const t=bkText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}if(ok)bkMark();toast(ok?'コピーしました。メモ帳などに貼って保管してください':'コピーできませんでした');break}
