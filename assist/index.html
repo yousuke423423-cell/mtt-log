@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-25 15:40";
+window.MTT_BUILD="2026-12-25 21:38";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1075,6 +1075,13 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .cclg i{display:block;width:22px;height:0;border-top:2px solid var(--ink)}
 .cclg i.a{border-top:2px dashed var(--muted)}
 .cclist{margin-top:14px}
+.cc-chart .lv{font-size:9.5px;font-weight:700;fill:var(--ink2)}
+.cclv{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-bottom:10px}
+.cclv .ccf{margin-bottom:0}
+.cclv .btn{min-height:48px;padding:0 14px;white-space:nowrap;background:var(--surface)}
+.ccadd .g3{margin-bottom:0}
+.ccadd .g3 .ccf input{padding-left:10px;padding-right:8px}
+.ccadd .cclvn{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .ccr{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px;width:100%;min-height:54px;padding:7px 0;border-bottom:1px solid var(--hair);text-align:left;color:var(--ink)}
 .ccr .t{font-size:12px;font-weight:700;color:var(--muted);min-width:42px;line-height:1.35}
 .ccr .m{min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -1455,18 +1462,21 @@ function ccTicks(hi){const raw=(hi||1)/4,p=Math.pow(10,Math.floor(Math.log10(raw
 const ccRo=(cap,cells)=>`<p class="cap">${cap}</p>${cells.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}`;
 const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.length-1].t)?ccMD(e.t)+' ':'')+ccHM(e.t);
 const ccCells=e=>[['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ses().pay.entries>0?' / '+fc(ses().pay.entries):''):'—']];
-function ccChart(L,bbm){const n=L.length,W=320,H=200,R=14,T=14,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
+function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
   const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
   const X=i=>n===1?(Lg+W-R)/2:Lg+i/(n-1)*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
   let pa='',pen=false;av.forEach((v,i)=>{if(v==null){pen=false;return}pa+=(pen?'L':'M')+f(X(i))+' '+f(Y(v));pen=true});
   // the time of a record under its point, where there is room; a new day is named by its date
   const xt=[];let pr=-99,pd='';const multi=ccMD(L[0].t)!==ccMD(L[n-1].t);
   L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(nd&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
+  // where the level changes, its name on top
+  const lv=[];let pl=null,plr=-99;L.forEach((e,i)=>{const l=String(e.lvl||'');if(!l||l===pl){if(l)pl=l;return}pl=l;const w=l.length*5.4+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(x0>=plr+5){plr=x0+w;lv.push({x,l,an})}});
   const last=L[n-1];CC.geo={W,pts:L.map((e,i)=>({i,x:X(i),y:Y(me[i])}))};
   return `<div class="bk-chart cc-chart" id="cc-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="スタックの推移。${n}回の記録、いま ${fc(last.st)}点${last.avg>0?'、アベレージの'+ccPct(last):''}">
     <defs><linearGradient id="cc-g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f(Y(Math.max(...me)))}" y2="${f(B+.01)}"><stop class="s1 me" offset="0"/><stop class="s0 me" offset="1"/></linearGradient></defs>
     ${tk.map(v=>`<line class="${v===0?'ax':'gr'}" x1="${Lg}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${Lg-6}" y="${f(Y(v)+3.4)}" text-anchor="end">${lab(v)}</text>`).join('')}
     ${xt.map(t=>`${t.nd?`<line class="mg" x1="${f(t.x)}" x2="${f(t.x)}" y1="${T}" y2="${B+4}"/>`:`<line class="mt" x1="${f(t.x)}" x2="${f(t.x)}" y1="${B}" y2="${B+3}"/>`}<text class="tk" x="${f(t.x)}" y="${H-6}" text-anchor="${t.an}">${t.l}</text>`).join('')}
+    ${lv.map(t=>`<line class="mg" x1="${f(t.x)}" x2="${f(t.x)}" y1="${T-6}" y2="${B}"/><text class="lv" x="${f(t.x)}" y="${T-10}" text-anchor="${t.an}">${esc(t.l)}</text>`).join('')}
     ${n>1?`<path d="${pm}L${f(X(n-1))} ${f(B)}L${f(X(0))} ${f(B)}Z" fill="url(#cc-g)"/>`:''}${pa?`<path class="av" d="${pa}"/>`:''}${n>1?`<path class="ln me" d="${pm}"/>`:''}
     ${n<=24?me.slice(0,-1).map((v,i)=>`<circle class="pt" cx="${f(X(i))}" cy="${f(Y(v))}" r="2.6"/>`).join(''):''}
     <circle class="halo me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="9"/><circle class="dot me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="4"/>
@@ -1488,17 +1498,22 @@ function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return 
       return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left):'',e.lvl?esc(e.lvl):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
     <p class="fine">行を押すと、その場で直せます。「新しい大会」を始めると、この記録は消えます。</p>`}
 function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
-  return shead('チップカウント')+`<p class="cchd num">${esc([s.name||'大会名なし',s.level,fc(s.sb)+'/'+fc(s.bb)].filter(Boolean).join(' ・ '))}</p>
-    <div class="ccadd"><label class="ccf big"><span>今のスタック（点数）</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="st" value="${esc(f.st)}" placeholder="${H!=null?'前回 '+fc(H):'例 263000'}"></label>
+  const bl=(k,l,v)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cs="${k}" value="${v}"></label>`;
+  return shead('チップカウント')+`<p class="cchd">${esc(s.name||'大会名なし')}</p>
+    <div class="ccadd"><div class="cclv"><label class="ccf"><span>レベル</span><input type="text" data-cs="level" value="${esc(s.level||'')}" placeholder="例 Lv.16" autocomplete="off"></label><button class="btn" data-a="cc-lvnext">次のレベル</button></div>
+      <div class="g3">${bl('sb','SB',s.sb)}${bl('bb','BB',s.bb)}${bl('ante','アンティ',s.ante)}</div>
+      <p class="fine cclvn">レベルが上がったら、ここを直してからスタックを記録します。直した値はその場で保存され、「大会の設定」と同じ値になります。</p>
+      <label class="ccf big"><span>今のスタック（点数）</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="st" value="${esc(f.st)}" placeholder="${H!=null?'前回 '+fc(H):'例 263000'}"></label>
       <div class="g2">${fl('avg','アベレージ（任意）',f.avg,'例 170833')}${fl('left','残り人数（任意）',f.left,'例 84')}</div><p class="ccauto" id="ccAuto" hidden></p>
       <label class="ccf"><span>メモ（任意）</span><input type="text" data-cf="note" value="${esc(f.note)}" placeholder="例 3rdブレイク" autocomplete="off"></label>
       <button class="btn pri" data-a="cc-add" style="width:100%;min-height:52px">記録する</button>
       <p class="fine">記録すると、上の帯のスタック・アベレージ・残り人数も同じ値になります。</p></div>
     <div id="ccView">${ccView()}</div>`}
 // the fields are read again before anything is done with them: some browsers change a field without telling the page
-function ccSync(){const el=$('sheet');if(ui.sheet!=='chips'||!el)return;el.querySelectorAll('.ccadd [data-cf]').forEach(i=>{if(CC.f)CC.f[i.dataset.cf]=i.value});el.querySelectorAll('.cced [data-cf]').forEach(i=>{if(CC.ed)CC.ed[i.dataset.cf]=i.value})}
+function ccSes(k,v){const s=ses();if(k==='level'){v=String(v).trim();if(s.level===v)return false;s.level=v}else{const n=Math.round(parseFloat(v));if(k==='bb'){if(!(n>0)||s.bb===n)return false;s.bb=n}else{const m=n>0?n:0;if(s[k]===m)return false;s[k]=m}}return true}
+function ccSync(){const el=$('sheet');if(ui.sheet!=='chips'||!el)return;let ch=false;el.querySelectorAll('.ccadd [data-cs]').forEach(i=>{if(ccSes(i.dataset.cs,i.value))ch=true});if(ch){save();HL.sesChanged()}el.querySelectorAll('.ccadd [data-cf]').forEach(i=>{if(CC.f)CC.f[i.dataset.cf]=i.value});el.querySelectorAll('.cced [data-cf]').forEach(i=>{if(CC.ed)CC.ed[i.dataset.cf]=i.value})}
 function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left}
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.cf||ui.sheet!=='chips')return;
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||ui.sheet!=='chips')return;if(t.dataset.cs){if(ccSes(t.dataset.cs,t.value)){save();HL.sesChanged()}return}if(!t.dataset.cf)return;
   if(t.closest('.cced')){if(CC.ed)CC.ed[t.dataset.cf]=t.value;return}
   CC.f[t.dataset.cf]=t.value;const a=$('ccAuto');
   if(t.dataset.cf==='avg'){CC.touched=true;if(a)a.hidden=true}
@@ -1909,6 +1924,7 @@ document.addEventListener('click',async e=>{
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
+    case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
     case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
     case 'cc-cancel':CC.ed=null;renderSheet();break;
     case 'cc-save':{ccSync();const L=ccList(),e=L[CC.ed.i],st=ccInt(CC.ed.st);if(!e)break;if(st==null){toast('スタックを入れてください');break}
