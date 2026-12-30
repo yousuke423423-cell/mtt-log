@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 00:05";
+window.MTT_BUILD="2026-12-31 00:25";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1094,6 +1094,23 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccr .m>small{font-size:12px;font-weight:600;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
 .ccr .d{font-size:13px;font-weight:800;white-space:nowrap}
 .cced{padding:10px;border-radius:12px;background:var(--raise);margin:6px 0}
+/* the tournament in play */
+.lvb{margin:0 0 14px}
+.lvb>.btn{width:100%;min-height:52px}
+.lvb .fine{margin:6px 0 0}
+.lvb.on{padding:12px;border-radius:14px;border:2px solid var(--ink);background:var(--surface)}
+.lvh{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lvh small{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.05em}
+.lvh b{font-size:16px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.lvh span{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.lva{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:10px}
+.lva .btn{min-height:48px;padding:0 8px}
+.lvm{margin:0 0 12px}
+.lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
+.lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
+.lvsum span{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.lvsum b{font-size:20px;font-weight:900;white-space:nowrap}
+#sheet .ccf select,#sheet .ccf textarea{width:100%}
 /* tilt: what set it off, what was done */
 .chip.tk{min-height:44px;padding:0 12px;font-size:13px}
 .chip.tk.add{background:transparent;border-style:dashed;color:var(--muted)}
@@ -1529,7 +1546,7 @@ function ccTotal(){const s=ses(),L=ccList();for(let i=L.length-1;i>=0;i--)if(L[i
 function ccTicks(hi){const raw=(hi||1)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(x=>x*p).find(x=>hi/x<=5)||raw,out=[];for(let v=0;v<=Math.ceil(hi/step-1e-9)*step+step*1e-6;v+=step)out.push(v);return out}
 const ccRo=(cap,cells)=>`<p class="cap">${cap}</p>${cells.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}`;
 const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.length-1].t)?ccMD(e.t)+' ':'')+ccHM(e.t);
-const ccCells=e=>[['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ses().pay.entries>0?' / '+fc(ses().pay.entries):''):'—']];
+const ccCells=(e,ent)=>{if(ent===undefined)ent=ses().pay.entries;return [['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ent>0?' / '+fc(ent):''):'—']]};
 function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
   const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
   const X=i=>n===1?(Lg+W-R)/2:Lg+i/(n-1)*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
@@ -1539,7 +1556,7 @@ function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L
   L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(nd&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
   // where the level changes, its name on top
   const lv=[];let pl=null,plr=-99;L.forEach((e,i)=>{const l=String(e.lvl||'');if(!l||l===pl){if(l)pl=l;return}pl=l;const w=l.length*5.4+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(x0>=plr+5){plr=x0+w;lv.push({x,l,an})}});
-  const last=L[n-1];CC.geo={W,pts:L.map((e,i)=>({i,x:X(i),y:Y(me[i])}))};
+  const last=L[n-1];CC.geo={W,L,ent:CC.ent,pts:L.map((e,i)=>({i,x:X(i),y:Y(me[i])}))};
   return `<div class="bk-chart cc-chart" id="cc-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="スタックの推移。${n}回の記録、いま ${fc(last.st)}点${last.avg>0?'、アベレージの'+ccPct(last):''}">
     <defs><linearGradient id="cc-g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f(Y(Math.max(...me)))}" y2="${f(B+.01)}"><stop class="s1 me" offset="0"/><stop class="s0 me" offset="1"/></linearGradient></defs>
     ${tk.map(v=>`<line class="${v===0?'ax':'gr'}" x1="${Lg}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${Lg-6}" y="${f(Y(v)+3.4)}" text-anchor="end">${lab(v)}</text>`).join('')}
@@ -1550,16 +1567,46 @@ function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L
     <circle class="halo me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="9"/><circle class="dot me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="4"/>
     <g id="cc-cross" style="display:none"><line class="cr" y1="${T}" y2="${B}"/><circle class="halo me" r="9"/><circle class="dot me" r="4"/></g></svg></div>
     <div class="cclg"><span><i></i>自分</span>${pa?'<span><i class="a"></i>アベレージ</span>':''}</div>`}
-function ccPoint(ev){const g=CC.geo,el=$('cc-chart'),L=ccList();if(!g||!el||!L.length)return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*g.W;
+function ccPoint(ev){const g=CC.geo,el=$('cc-chart'),L=g&&g.L;if(!g||!el||!L||!L.length||!$('cc-tip'))return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*g.W;
   let b=g.pts[0];for(const p of g.pts)if(Math.abs(p.x-x)<Math.abs(b.x-x))b=p;const e=L[b.i],c=$('cc-cross');if(!e)return;
   c.style.display='';c.querySelector('line').setAttribute('x1',b.x);c.querySelector('line').setAttribute('x2',b.x);c.querySelectorAll('circle').forEach(o=>{o.setAttribute('cx',b.x);o.setAttribute('cy',b.y)});
-  $('cc-tip').innerHTML=ccRo(`<b>${ccWhen(e,L)}</b>${[e.lvl,e.note].filter(Boolean).map(x=>' ・ '+esc(x)).join('')}`,ccCells(e))}
+  $('cc-tip').innerHTML=ccRo(`<b>${ccWhen(e,L)}</b>${[e.lvl,e.note].filter(Boolean).map(x=>' ・ '+esc(x)).join('')}`,ccCells(e,g.ent))}
+// the stack through a tournament that has ended, for its note sheet in the results
+function ccOld(L){CC.ent=0;const n=L.length,last=L[n-1];return `<div class="lab">スタックの推移</div><div class="bk-ro num" id="cc-tip">${ccRo(`${n}回の記録 ・ ${ccWhen(L[0],L)} 〜 ${ccWhen(last,L)}`,ccCells(last,0))}</div>${ccChart(L,false)}<div style="height:12px"></div>`}
+/* ---------- the tournament in play: one start, one end. Starting makes the results record and ties hands and the chip log to it;
+   ending writes the result and the note there and leaves the chip log with the tournament. ---------- */
+function liveInfo(){const s=ses();if(!s.live||!s.rid)return null;const i=BK.live.info(s.rid);if(!i){s.live=false;return null}return i}
+function liveBlock(){const s=ses(),i=liveInfo();
+  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">大会を終える</button></div></div>`;
+  return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会を始める</button><p class="fine">名前と費用を入れて始めると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。</p></div>`}
+const lvFld=(k,l,v,ph,num)=>`<label class="ccf"><span>${l}</span><input ${num?'class="num" type="number" inputmode="numeric" min="0"':'type="text" autocomplete="off"'} data-lv="${k}" value="${esc(v??'')}" placeholder="${ph||''}"${k==='series'?' list="lv-dl1"':k==='name'?' list="lv-dl2"':''}></label>`;
+function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),nm=BK.live.names(),dl=(i,a)=>`<datalist id="${i}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
+  return shead('大会を始める')+`<div class="ccun lvm" role="group" aria-label="新しい大会か、続きか">${[['new','新しい大会'],['cont','続き（Day 2・別フライト）']].map(([v,l])=>`<button class="${f.mode===v?'on':''}" data-a="lv-mode" data-v="${v}" aria-pressed="${f.mode===v}"${v==='cont'&&!op.length?' disabled':''}>${l}</button>`).join('')}</div>
+    ${f.mode==='cont'?`<label class="ccf"><span>どの大会の続きか</span><select data-lv="tid">${op.map(o=>`<option value="${o.id}" ${o.id===f.tid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>${lvFld('label','フライト・Day',f.label,'例 Day 2')}`
+      :`${lvFld('series','大会名（シリーズ）',f.series,'例 JOPT')}${lvFld('name','トーナメント名',f.name,'例 Main Event')}${lvFld('label','フライト・Day（任意）',f.label,'例 Day 1A')}${dl('lv-dl1',nm.series)}${dl('lv-dl2',nm.name)}`}
+    <div class="g2">${lvFld('cost','今回払った費用（円）',f.cost,'例 50000',1)}${lvFld('start','開始スタック（任意）',f.start,'例 30000',1)}</div>
+    <p class="fine" style="margin:0 0 12px">${f.mode==='cont'?'Day 2 など費用がない続きは、費用を 0 のままにします。チップの記録は、その大会の続きから始まります。':'リエントリーの費用は、あとから「リエントリー」を押すたびに足されます。'}卓の席と賞金表はリセットされます。プレイヤーの記録は名簿に残ります。</p>
+    <button class="btn pri" data-a="lv-go" style="width:100%;min-height:52px">始める</button>`}
+function lvNet(f,i){return ccInt(f.prize||0)+ccInt(f.bounty||0)+ccInt(f.voucher||0)-i.cost}
+function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('大会を終える');const net=lvNet(f,i),bad=((S.mental||{}).log||[]).filter(e=>e.t>=(s.t0||0)&&e.g!=='A'),top=k=>{const o={};for(const e of bad)for(const x of (e[k]||[]))o[x]=(o[x]||0)+1;return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([x,n])=>x+'（'+n+'回）').join('、')};
+  return shead('大会を終える')+`<div class="lvb on"><div class="lvh"><small>${esc(i.date.replace(/-/g,'/'))}</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div></div>
+    <div class="ccun lvm" role="group" aria-label="終わったか、続きがあるか">${[[0,'ここで終わり'],[1,'通過した（続きがある）']].map(([v,l])=>`<button class="${!!f.prov===!!v?'on':''}" data-a="lv-prov" data-v="${v}" aria-pressed="${!!f.prov===!!v}">${l}</button>`).join('')}</div>
+    <div class="g2">${lvFld('rank',f.prov?'通過時の順位（任意）':'順位（任意）',f.rank,'例 12',1)}${lvFld('field','参加人数（任意）',f.field,'例 287',1)}</div>
+    <div class="g3">${lvFld('prize','通常プライズ',f.prize,'0',1)}${lvFld('bounty','バウンティ',f.bounty,'0',1)}${lvFld('voucher','バウチャー',f.voucher,'0',1)}</div>
+    <div class="lvsum"><span>この大会の収支＝回収 − 費用</span><b class="num ${net>0?'bkp':net<0?'bkn':''}" id="lvNet">${net>0?'+':net<0?'−':''}¥${fc(Math.abs(net))}</b></div>
+    ${bad.length?`<div class="hint" style="margin:0 0 12px">この大会中の崩れの記録：${bad.length}件${top('trg')?'<br>きっかけ：'+esc(top('trg')):''}${top('act')?'<br>やってしまった行動：'+esc(top('act')):''}</div>`:''}
+    <label class="ccf"><span>振り返り・学んだこと（任意）</span><textarea rows="5" data-lv="note" placeholder="例 バブルで守りすぎた。次はBTNからのオープンを広げる。">${esc(f.note||'')}</textarea></label>
+    <p class="fine" style="margin:0 0 12px">保存すると、結果と振り返りが収支の記録に入り、スタックの推移（${ccList().length}回の記録）もこの大会に残ります。</p>
+    <button class="btn pri" data-a="lv-save" style="width:100%;min-height:52px">保存して終える</button>`}
+function lvSync(){const el=$('sheet');if(!ui.lv||!el||(ui.sheet!=='lvstart'&&ui.sheet!=='lvend'))return;el.querySelectorAll('[data-lv]').forEach(i=>{ui.lv[i.dataset.lv]=i.value})}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.lv||!ui.lv)return;ui.lv[t.dataset.lv]=t.value;
+  if(ui.sheet==='lvend'){const i=liveInfo(),o=$('lvNet');if(i&&o){const n=lvNet(ui.lv,i);o.textContent=(n>0?'+':n<0?'−':'')+'¥'+fc(Math.abs(n));o.className='num '+(n>0?'bkp':n<0?'bkn':'')}}});
 function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
   return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('avg','アベレージ',d.avg)}${fl('left','残り人数',d.left)}</div>
     <label class="ccf"><span>メモ</span><input type="text" data-cf="note" value="${esc(d.note||'')}" autocomplete="off"></label>
     <div class="bk-act3"><button class="btn dangerous" data-a="cc-del">削除</button><button class="btn" data-a="cc-cancel">やめる</button><button class="btn pri" data-a="cc-save">保存</button></div></div>`}
 function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return '<div class="hint">スタックを記録すると、ここに推移のグラフと記録の一覧が出ます。</div>'}
-  const bbm=ui.unit==='bb'&&s.bb>0,last=L[n-1];CC.rest=ccRo(`${n}回の記録 ・ ${ccWhen(L[0],L)}${n>1?' 〜 '+ccWhen(last,L):''}`,ccCells(last));
+  const bbm=ui.unit==='bb'&&s.bb>0,last=L[n-1];CC.ent=undefined;CC.rest=ccRo(`${n}回の記録 ・ ${ccWhen(L[0],L)}${n>1?' 〜 '+ccWhen(last,L):''}`,ccCells(last));
   return `<div class="cctop"><h4>スタックの推移</h4><div class="ccun" role="group" aria-label="グラフの単位">${[['chips','点数'],['bb','BB']].map(([v,l])=>`<button class="${(bbm?'bb':'chips')===v?'on':''}" data-a="cc-unit" data-u="${v}" aria-pressed="${(bbm?'bb':'chips')===v}"${v==='bb'&&!(s.bb>0)?' disabled':''}>${l}</button>`).join('')}</div></div>
     <div class="bk-ro num" id="cc-tip" aria-live="polite">${CC.rest}</div>${ccChart(L,bbm)}
     <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const p=L[i-1],dv=p?e.st-p.st:null;
@@ -1567,7 +1614,7 @@ function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return 
     <p class="fine">行を押すと、その場で直せます。「新しい大会」を始めると、この記録は消えます。</p>`}
 function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
   const bl=(k,l,v)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cs="${k}" value="${v}"></label>`;
-  return shead('チップカウント')+`<p class="cchd">${esc(s.name||'大会名なし')}</p>
+  return shead('チップカウント')+`<p class="cchd">${esc(s.name||'大会名なし')}</p>${liveBlock()}
     <div class="ccadd"><div class="cclv"><label class="ccf"><span>レベル</span><input type="text" data-cs="level" value="${esc(s.level||'')}" placeholder="例 Lv.16" autocomplete="off"></label><button class="btn" data-a="cc-lvnext">次のレベル</button></div>
       <div class="g3">${bl('sb','SB',s.sb)}${bl('bb','BB',s.bb)}${bl('ante','アンティ',s.ante)}</div>
       <p class="fine cclvn">レベルが上がったら、ここを直してからスタックを記録します。直した値はその場で保存され、「大会の設定」と同じ値になります。</p>
@@ -1590,7 +1637,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||ui.sheet!=
 for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#cc-chart'))ccPoint(e)});
 function renderSheet(){
   const el=$('sheet'),top=el.scrollTop;
-  el.innerHTML=ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
+  el.innerHTML=ui.sheet==='lvstart'?lvStartHTML():ui.sheet==='lvend'?lvEndHTML():ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
 }
@@ -1703,7 +1750,7 @@ function updPaySum(){const el=$('paySum');if(el)el.textContent=payLines().join('
 function sesHTML(){
   const s=ses(),p=s.pay,log=LS.get('mtt.ctx',null),canImp=log&&log.pay&&Array.isArray(log.pay.rows)&&log.pay.rows.length;
   const row=(r,i)=>`<div class="payrow"><input class="num" type="number" inputmode="numeric" min="1" data-pr="${i}" data-k="from" value="${r.from??''}" aria-label="順位（から）"><span>〜</span><input class="num" type="number" inputmode="numeric" min="1" data-pr="${i}" data-k="to" value="${r.to??''}" placeholder="${r.from??''}" aria-label="順位（まで）"><span>位</span><label class="inl"><input class="num" type="number" inputmode="numeric" min="0" data-pr="${i}" data-k="amt" value="${r.amt??''}" placeholder="賞金額" aria-label="賞金額"><span id="payh${i}">${r.amt?fm(r.amt):''}</span></label><button class="del" data-a="pay-del" data-i="${i}" aria-label="この行を削除">✕</button></div>`;
-  return shead('大会の設定')+`
+  return shead('大会の設定')+`${liveBlock()}
   <div class="g2 caps" style="grid-template-columns:1.7fr 1fr"><span>大会名</span><span>ブラインドレベル</span></div><div class="g2" style="grid-template-columns:1.7fr 1fr"><input id="sName" value="${esc(s.name)}" placeholder="例：JOPT Main" autocomplete="off" aria-label="大会名"><input id="sLevel" value="${esc(s.level)}" placeholder="Lv.16" autocomplete="off" aria-label="ブラインドレベル"></div>
   <div class="lab">収支の大会（選ぶと、これから記録するハンドが自動でつながります）</div><select id="sTid" aria-label="収支の大会"><option value="">選ばない</option>${BK.options(s.tid).map(o=>`<option value="${o.id}" ${s.tid===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>${s.tid&&BK.line(s.tid)?`<p class="fine num" style="margin-top:4px">収支の記録から：${esc(BK.line(s.tid))}</p>`:''}
   <div class="lab">ブラインド（点数）</div>
@@ -1994,6 +2041,22 @@ document.addEventListener('click',async e=>{
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
+    case 'lv-start':{const nm=String(s.name||'').trim();ui.lv={mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:nm,label:'',cost:s.buyin>0?String(s.buyin):'',start:s.start>0?String(s.start):''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
+    case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'&&!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||''}renderSheet();break}
+    case 'lv-go':{lvSync();const f=ui.lv,cont=f.mode==='cont',cost=ccInt(f.cost)||0,start=ccInt(f.start)||0;
+      if(cont?!f.tid:!(String(f.series).trim()||String(f.name).trim())){toast(cont?'続きの大会を選んでください':'大会名かトーナメント名を入れてください');break}
+      const o=s,same=cont&&o.tid===f.tid,r=BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0?1:0}),inf=BK.live.info(r.rid),old=same?ccList().slice():cont?BK.live.chips(f.tid):[];
+      S.ses=newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost;n.start=start;n.t0=Date.now();n.chips=old;
+      if(start>0){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:cont?'続き':'開始'});n.seats[0].stack=start}
+      ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
+      if(ui.tab==='bank')BK.render();toast('「'+inf.name+'」を始めました。収支に記録を作りました');break}
+    case 'lv-re':{const i=liveInfo();if(!i)break;if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
+      BK.live.entry(s.rid,s.buyin||0);if(s.start>0){const e={t:Date.now(),st:s.start,avg:null,left:null,bb:s.bb,lvl:s.level||'',note:'リエントリー'};ccList().push(e);ccNow(e)}save();renderSheet();renderStatus();if(ui.tab==='bank')BK.render();toast('リエントリーを記録しました（'+(i.n+1)+'エントリー目）');break}
+    case 'lv-end':{const i=liveInfo();if(!i)break;ui.lv={prov:false,rank:'',field:s.pay.entries>0?String(s.pay.entries):'',prize:'',bounty:'',voucher:'',note:i.note||''};ui.lvBack=ui.sheet;openSheet('lvend');break}
+    case 'lv-prov':{lvSync();ui.lv.prov=d.v==='1';renderSheet();break}
+    case 'lv-save':{lvSync();const f=ui.lv,i=liveInfo();if(!i){closeSheet();break}
+      BK.live.end(s.rid,{prize:ccInt(f.prize)||0,bounty:ccInt(f.bounty)||0,voucher:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
+      s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました。続きは「大会を始める」→「続き」から':'お疲れさまでした。結果を収支に記録しました');break}
     case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
     case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
     case 'cc-cancel':CC.ed=null;renderSheet();break;
@@ -3030,7 +3093,7 @@ const BK=(()=>{
   const fxN=f=>f&&typeof f==='object'&&String(f.cur||'').trim()&&fnum(f.rate)>0?{cur:String(f.cur).trim().toUpperCase().slice(0,6),rate:fnum(f.rate),cost:fnum(f.cost),prize:fnum(f.prize),bounty:fnum(f.bounty),voucher:fnum(f.voucher)}:null;
   function norm(x){x=x&&typeof x==='object'?x:{};
     const b={v:1,tours:Array.isArray(x.tours)?x.tours:[],recs:Array.isArray(x.recs)?x.recs:[],trips:Array.isArray(x.trips)?x.trips:[],exps:Array.isArray(x.exps)?x.exps:[],cfg:{roll0:null,goal:null,fx:null,exNet:false,...(x.cfg||{})}};
-    b.tours=b.tours.filter(t=>t&&t.id).map(t=>({id:String(t.id),series:String(t.series||''),name:String(t.name||''),edition:String(t.edition||''),evno:String(t.evno||''),region:String(t.region||''),game:String(t.game||''),note:String(t.note||'')}));
+    b.tours=b.tours.filter(t=>t&&t.id).map(t=>({id:String(t.id),series:String(t.series||''),name:String(t.name||''),edition:String(t.edition||''),evno:String(t.evno||''),region:String(t.region||''),game:String(t.game||''),note:String(t.note||''),chips:Array.isArray(t.chips)?t.chips.filter(e=>e&&isFinite(e.t)&&isFinite(e.st)).slice(-400):[]}));
     const ids=new Set(b.tours.map(t=>t.id));
     b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',field:r.field>0?int(r.field):null,memo:String(r.memo||''),src:String(r.src||''),fx:fxN(r.fx)}));
     // trips keep their own dates and expenses; an expense without its trip is dropped
@@ -3434,6 +3497,7 @@ const BK=(()=>{
   const tRecsOf=i=>D().recs.filter(r=>r.tid===i).sort(byDate);
   function tnoteHTML(){const t=tour(u.nt),rs=t?tRecsOf(t.id):[];if(!t||!rs.length)return sh('振り返り');const net=rs.reduce((a,r)=>a+netOf(r),0);
     return sh('振り返り')+`<div class="bk-box bk-ntb"><b>${esc(tname(t))}</b><small class="num">${tSpan(rs)} ・ 収支 <em class="${sc(net)}">${sy(net)}</em></small></div>
+      ${(t.chips||[]).length>1&&typeof ccOld==='function'?ccOld(t.chips):''}
       ${fld('学んだこと・振り返り',`<textarea rows="9" data-nf="note" placeholder="例 バブルで守りすぎた。次はBTNからのオープンを広げる。">${esc(t.note||'')}</textarea>`,'入力はその場で保存されます。'+(rs.length>1?'同じ大会の記録すべてに、この内容がつきます。':''))}
       <div class="bk-act">${u.ntBack?'<button class="btn" data-b="tnotes">一覧へ戻る</button>':`<button class="btn" data-b="rec" data-id="${rs[rs.length-1].id}">記録を開く</button>`}<button class="btn pri" data-b="close">閉じる</button></div>`}
   function tnotesHTML(){const L=(u.ntl||[]).map(i=>tour(i)).filter(t=>t&&t.note);
@@ -3559,7 +3623,21 @@ const BK=(()=>{
     else if(t.dataset.xf){const b=t.closest('.bk-xf'),st=b.dataset.m==='ed'?u.xe:u.x;if(!st)return;st[t.dataset.xf]=t.value;const y=b.querySelector('.bk-xy');if(y)y.textContent=xy(st,trip(u.tid))}});
   for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{const c=e.target.closest&&e.target.closest('#bk-chart');if(c)point(e)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&u.sheet)closeS()});
-  return {render,all:()=>D(),restore(x){B=norm(x);saveB()},
+  /* ----- the tournament being played: started, re-entered and ended from the table side, kept here as an ordinary record ----- */
+  const live={
+    // a new tournament, or one more record (another flight, Day 2) of an existing one; returns the ids to hold on to
+    start(o){const d=D();let t=o.tid&&tour(o.tid);if(!t){t={id:id('t'),series:String(o.series||'').trim(),name:String(o.name||'').trim(),edition:'',evno:'',region:lastReg(),game:GAMES.includes(lastT().game)?lastT().game:'NLH',note:'',chips:[]};d.tours.push(t)}
+      const r={id:id('r'),tid:t.id,date:today(),label:String(o.label||'').trim(),cost:Math.max(0,int(o.cost)),n:Math.max(0,int(o.n)),prize:0,bounty:0,voucher:0,rank:null,rk:'final',field:null,memo:'',src:'',fx:null};
+      d.recs.push(r);B=norm(d);saveB();return {tid:t.id,rid:r.id}},
+    entry(rid,cost){const r=D().recs.find(x=>x.id===rid);if(!r)return false;r.n+=1;r.cost+=Math.max(0,int(cost));saveB();return true},
+    end(rid,o){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return false;const t=tour(r.tid);
+      Object.assign(r,{prize:Math.max(0,int(o.prize)),bounty:Math.max(0,int(o.bounty)),voucher:Math.max(0,int(o.voucher)),rank:int(o.rank)>0?int(o.rank):null,rk:o.prov?'prov':'final',field:int(o.field)>0?int(o.field):null});
+      t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;B=norm(d);saveB();return true},
+    info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid);return {tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
+    chips(tid){const t=tour(tid);return t&&Array.isArray(t.chips)?t.chips.slice():[]},
+    names(){const d=D();return {series:[...new Set(d.tours.map(t=>t.series).filter(Boolean))].slice(0,60),name:[...new Set(d.tours.map(t=>t.name).filter(Boolean))].slice(0,60)}}
+  };
+  return {live,render,all:()=>D(),restore(x){B=norm(x);saveB()},
     // for the hand log: the tournaments a hand can be tied to, and a one-line summary taken from the records
     options:cur=>recentTours().map(({t,last})=>({id:t.id,name:tname(t)+'（'+md(last)+'）'})).concat(cur&&!recentTours().some(x=>x.t.id===cur)&&tour(cur)?[{id:cur,name:tname(tour(cur))}]:[]),
     line(tid){const t=tour(tid);if(!t)return '';const rs=D().recs.filter(r=>r.tid===tid),a=agg(rs);return `${a.ent}エントリー ・ 費用 ${yen(a.inv)}${a.ret?' ・ 回収 '+yen(a.ret):''}`},
