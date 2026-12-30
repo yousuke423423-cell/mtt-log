@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-25 21:38";
+window.MTT_BUILD="2026-12-30 17:35";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1090,6 +1090,19 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccr .m>small{font-size:12px;font-weight:600;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
 .ccr .d{font-size:13px;font-weight:800;white-space:nowrap}
 .cced{padding:10px;border-radius:12px;background:var(--raise);margin:6px 0}
+/* moving a player on the table */
+.mvbar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:2px solid var(--ink);background:var(--surface);margin-bottom:8px}
+.mvbar div{flex:1;min-width:0}
+.mvbar b{display:block;font-size:14px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.mvbar span{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--ink2);line-height:1.45}
+.mvbar .mini{min-height:44px;padding:0 14px;font-size:13px}
+.seat.mvt{border:2px dashed var(--ink);box-shadow:0 0 0 3px var(--ring);opacity:1;color:var(--ink)}
+.seat.mvt .st{font-size:10.5px;font-weight:800;color:var(--ink)}
+.seat.mvt.empty .nm{font-size:12px;font-weight:700;color:var(--ink2)}
+.seat.mvs{opacity:.5;border:2px solid var(--ink)}
+.seat.mvs .st{font-size:10.5px;font-weight:800}
+.seat.mvx{opacity:.4}
+.pact .mini{min-height:44px;padding:0 6px}
 .shead .x{min-height:44px}
 .ccf.big input::placeholder{font-size:17px;font-weight:600;color:var(--faint);letter-spacing:0}
 #cc-tip{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
@@ -1325,6 +1338,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkFile'||!t.f
 
 /* ---------- render ---------- */
 function render(){
+  if(ui.mv&&!(ui.tab==='table'&&ui.pv==='table'))ui.mv=null; // leaving the table ends a move
   const ed=ui.tab==='log'&&HL.editing(),pl=ui.tab==='table';
   for(const t of ['table','log','icm','range','mental','bank'])$('tb-'+t).classList.toggle('on',ui.tab===t);
   $('vSub').hidden=!pl;$('vTable').hidden=!(pl&&ui.pv==='table');$('vRoster').hidden=!(pl&&ui.pv==='roster');
@@ -1351,16 +1365,21 @@ applyTheme(document.documentElement.getAttribute('data-theme')||'light');
 function seatXY(i){const n=ses().n,a=Math.PI/2+i*2*Math.PI/n;return [50+40.5*Math.cos(a),50+41.5*Math.sin(a)]}
 function renderTable(){
   const s=ses(),pos=positions(),bs=btnSeat();
+  if(ui.mv&&seatOf(ui.mv)<1)ui.mv=null;
+  const mvI=ui.mv?seatOf(ui.mv):-1,mvP=ui.mv&&S.players[ui.mv];
   const seats=s.seats.map((st,i)=>{
     const [x,y]=seatXY(i),d=i===bs&&pos[i]?'<span class="dealer">D</span>':'',sn=`<span class="sn num" aria-hidden="true">${sno(i)}</span>`;
-    if(i===0)return `<button class="seat hero ${ui.sel===0?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="0" aria-label="席${sno(0)}。自分">${sn}<span class="pp">${pos[0]||''}${d}</span><span class="nm">Hero</span>${st.stack!=null?`<span class="st num ${ui.sel===0?'':''}">${fb(st.stack)}</span>`:''}</button>`;
+    if(ui.mv&&i>0){const q=st.pid&&S.players[st.pid];
+      if(i===mvI)return `<button class="seat mvs" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。移す人。押すとやめます">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(q,i))}</span><span class="st">移す人</span></button>`;
+      return `<button class="seat mvt${q?'':' empty'}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。${q?esc(dname(q,i))+'と入れ替える':'ここへ移す'}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${q?esc(dname(q,i)):'席'+sno(i)}</span><span class="st">${q?'⇄ 入替':'ここへ'}</span></button>`}
+    if(i===0)return `<button class="seat hero ${ui.mv?'mvx':''} ${ui.sel===0?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="0" aria-label="席${sno(0)}。自分">${sn}<span class="pp">${pos[0]||''}${d}</span><span class="nm">Hero</span>${st.stack!=null?`<span class="st num ${ui.sel===0?'':''}">${fb(st.stack)}</span>`:''}</button>`;
     const p=st.pid&&S.players[st.pid];
     if(!p)return st.out?`<button class="seat empty out" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。空席"><span class="nm">席${sno(i)}</span><span class="st">空席</span></button>`:`<button class="seat empty" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}" aria-label="席${sno(i)}。未登録。タップして登録"><span class="pp">${pos[i]||''}${d}</span><span class="nm">席${sno(i)}</span><span class="st">＋ 登録</span></button>`;
     const nn=p.notes.length+p.hands.length+p.reads.filter(r=>r.st!=='no').length;
     return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p,1)}</span>${p.tags.includes('フィッシュ')?FISH:p.tags.includes('タフ')?TOUGH:''}${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
   }).join('');
   const seated=s.seats.filter(x=>x.pid).length;
-  let html=`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
+  let html=(ui.mv?`<div class="mvbar" role="status"><div><b>${esc(dname(mvP,mvI))}（席${sno(mvI)}）をどの席へ？</b><span>卓の席を押してください。人がいる席を押すと、2人の席が入れ替わります。</span></div><button class="mini navy" data-a="mvcancel">やめる</button></div>`:'')+`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
   <div class="table"><div class="felt"></div><div class="center"><div class="a">${esc(s.level||'TABLE')}</div><div class="b num">${fc(s.sb)} / ${fc(s.bb)}</div><div class="c num">${s.ante?'Ante '+fc(s.ante)+' ・ ':''}${occSeats().length}人</div></div>${(()=>{const n=s.n,a=Math.PI/2+(((1-hsOf()+n)%n)-.5)*2*Math.PI/n;return `<div class="dlr" style="left:${50+25*Math.cos(a)}%;top:${50+27*Math.sin(a)}%">ディーラー</div>`})()}${seats}</div>
   <div class="tset"><label class="${s.hs?'':'need'}"><span>自分の席番号</span><select id="hsSel">${s.hs?'':'<option value="" selected>選ぶ</option>'}${Array.from({length:s.n},(_,k)=>`<option value="${k+1}" ${s.hs===k+1?'selected':''}>席${k+1}</option>`).join('')}</select></label><label><span>BTN（ボタン）の席</span><select id="btnSel">${occSeats().sort((a,b)=>sno(a)-sno(b)).map(i=>{const q=s.seats[i].pid&&S.players[s.seats[i].pid];return `<option value="${i}" ${i===bs?'selected':''}>席${sno(i)}${i===0?'（自分）':q&&(q.name||q.look)?' '+esc(q.name||q.look):''}</option>`}).join('')}</select></label></div>
   <div class="tbrk"><button class="mini" data-a="retable">テーブルブレイク（卓を移る）</button></div>
@@ -1414,7 +1433,7 @@ function panelHTML(){
   const pos=positions()[i]||'';
   return `<section class="card" id="panel"><div class="phead"><div class="w"><div class="pname">${esc(dname(p,i))} ${typeCode(p)}</div><div class="psub">${['席'+sno(i),pos,metOf(p).length>1?'同卓'+metOf(p).length+'回目':'',p.name&&p.look?esc(p.look):'',s.seats[i].stack!=null?fb(s.seats[i].stack):''].filter(Boolean).join(' ・ ')}</div></div><button class="mini blue" data-a="detail" data-pid="${p.id}">詳細・編集</button></div>
   <button class="btn psb" data-a="psum" data-pid="${p.id}">まとめを見る</button>
-  <div class="pact" role="group" aria-label="この席の操作"><button class="mini" data-a="preseat" data-pid="${p.id}">入れ替える</button><button class="mini" data-a="pmove" data-pid="${p.id}">席を移す</button><button class="mini" data-a="pout" data-pid="${p.id}">飛んだ</button></div>
+  <div class="pact" role="group" aria-label="この席の操作"><button class="mini" data-a="pmove" data-pid="${p.id}">席を移す・入替</button><button class="mini" data-a="preseat" data-pid="${p.id}">別の人にする</button><button class="mini" data-a="pout" data-pid="${p.id}">飛んだ</button></div>
   ${p.gist?`<div class="gist">${esc(p.gist)}</div>`:''}
   ${readsView(p)}
   <div class="pnl">書き足す</div>
@@ -1584,6 +1603,8 @@ function reditHTML(){const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===ui.ri
   <button class="btn pri" data-a="resave" style="width:100%;min-height:52px;margin-top:18px">保存する</button>
   <button class="btn dangerous" data-a="redel" style="width:100%;margin-top:10px">この記録を削除</button>`}
 function reBack(){if(ui.rback==='sum')openSheet('sum');else closeSheet()}
+// the player of seat i goes to seat k; whoever sits there comes back to seat i, each with their stack
+function moveSeat(i,k){const s=ses(),a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};return b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました'}
 function moveHTML(){const p=S.players[ui.pid],i=p?seatOf(p.id):-1;if(!p||i<1)return shead('席を移す');
   return shead(esc(dname(p,i))+' を別の席へ')+`<div class="seg">${ses().seats.map((x,k)=>k>0&&k!==i?k:0).filter(Boolean).sort((a,b)=>sno(a)-sno(b)).map(k=>`<button class="chip" data-a="mvseat" data-i="${k}">席${sno(k)}${ses().seats[k].pid?' ⇄':''}</button>`).join('')}</div><div class="hint" style="margin-top:8px">今は席${sno(i)}です。⇄ の席には登録済みの人がいて、選ぶと2人の席が入れ替わります。</div>`}
 function assignHTML(){
@@ -1934,14 +1955,18 @@ document.addEventListener('click',async e=>{
     case 'ses':openSheet('ses');break;
     case 'unit':if(ui.unit!==d.u){ui.unit=d.u;LS.set('assist.unit',ui.unit);render()}break;
     case 'next':nextHand();break;
-    case 'seat':{const i=+d.i;if(i>0&&!s.seats[i].pid){ui.seat=i;ui.aq='';openSheet('assign');break}ui.sel=ui.sel===i&&el.classList.contains('seat')?null:i;ui.tab='table';ui.pv='table';render();if(el.classList.contains('li'))$('main').scrollTop=0;break}
+    case 'seat':{const i=+d.i;
+      if(ui.mv){const from=seatOf(ui.mv);if(i===0){toast('自分の席は、下の「自分の席番号」で変えられます');break}if(i===from||from<1){ui.mv=null;render();break}
+        const msg=moveSeat(from,i);ui.mv=null;ui.sel=i;save();render();toast(msg);break}
+      if(i>0&&!s.seats[i].pid){ui.seat=i;ui.aq='';openSheet('assign');break}ui.sel=ui.sel===i&&el.classList.contains('seat')?null:i;ui.tab='table';ui.pv='table';render();if(el.classList.contains('li'))$('main').scrollTop=0;break}
     case 'seatout':{const x=s.seats[ui.seat];if(x&&ui.seat>0&&!x.pid){x.out=!x.out;save();closeSheet();toast('席'+sno(ui.seat)+(x.out?'を空席にしました':'の空席を取り消しました'))}break}
     case 'newp':{const p=newPlayer();s.seats[ui.seat].pid=p.id;s.seats[ui.seat].stack=null;s.seats[ui.seat].out=false;ui.sel=ui.seat;touchP(p);ui.pid=p.id;ui.hd={cards:['',''],pos:'',line:''};openSheet('player');break}
     case 'sitp':{s.seats[ui.seat].pid=d.pid;s.seats[ui.seat].stack=null;s.seats[ui.seat].out=false;ui.sel=ui.seat;touchP(S.players[d.pid]);closeSheet();break}
     case 'sit':{const i=+d.i;s.seats[i].pid=ui.pid;s.seats[i].stack=null;s.seats[i].out=false;ui.sel=i;touchP(S.players[ui.pid]);renderSheet();toast('席'+sno(i)+'に座らせました');break}
     case 'detail':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');break;
     case 'reseat':case 'preseat':{if(d.pid)ui.pid=d.pid;const i=seatOf(ui.pid);if(i>0){ui.seat=i;ui.aq='';openSheet('assign')}break}
-    case 'pmove':ui.pid=d.pid;openSheet('move');break;
+    case 'pmove':if(seatOf(d.pid)>0){ui.pid=d.pid;ui.mv=d.pid;ui.tab='table';ui.pv='table';render();$('main').scrollTop=0}break;
+    case 'mvcancel':ui.mv=null;render();break;
     case 'rfix':ui.rback=ui.sheet==='sum'?'sum':'';ui.pid=d.pid;ui.rid=d.id;openSheet('redit');break;
     case 'resave':{const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===ui.rid);if(!r){closeSheet();break}const tx=$('reTx'),cm=$('reCm'),ct=$('reCat');
       if(tx){const v=tx.value.replace(/[ \t\n　]+$/,'');if(!v.trim()){toast('内容が空です。消すときは「削除」を押します');tx.focus();break}r.text=v}
@@ -1951,7 +1976,7 @@ document.addEventListener('click',async e=>{
     case 'metdel':{const p=S.players[ui.pid];if(!p)break;metInit();p.met=p.met.filter(e=>String(e.t)!==d.t);touchP(p);renderSheet();break}
     case 'psum':if(d.pid)ui.pid=d.pid;openSheet('sum');break;
     case 'pout':{const q=S.players[d.pid],i=seatOf(d.pid);if(!q||i<1)break;if(!await ask('席'+sno(i)+'の「'+dname(q,i)+'」を空席にしますか？記録は名簿に残ります。','空席にする'))break;s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save();render();toast('席'+sno(i)+'を空席にしました');break}
-    case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const a=s.seats[i],b=s.seats[k];s.seats[k]={pid:a.pid,stack:a.stack};s.seats[i]=b.pid?{pid:b.pid,stack:b.stack}:{pid:null,stack:null,out:!!b.out};ui.sel=k;save();if(ui.sheet==='move')closeSheet();else renderSheet();toast(b.pid?'席'+sno(i)+'と席'+sno(k)+'を入れ替えました':'席'+sno(k)+'へ移しました')}break}
+    case 'mvseat':{const i=seatOf(ui.pid),k=+d.i;if(i>0&&k>0&&k!==i&&s.seats[k]){const msg=moveSeat(i,k);ui.sel=k;save();if(ui.sheet==='move')closeSheet();else renderSheet();toast(msg)}break}
     case 'unseat':{const i=seatOf(ui.pid);if(i>0){s.seats[i]={pid:null,stack:null,out:true};if(ui.sel===i)ui.sel=null;save()}closeSheet();toast('席を空席にしました。記録は名簿に残っています');break}
     case 'pdel':{if(!await ask('このプレイヤーの記録をすべて削除しますか？元に戻せません。','削除'))break;const i=seatOf(ui.pid);if(i>0)s.seats[i]={pid:null,stack:null};delete S.players[ui.pid];if(ui.sel===i)ui.sel=null;save();closeSheet();break}
     case 'tag':{const p=S.players[ui.pid],t=d.t;if(TAXT.includes(t)){p.tags=taxToggle(p.tags,t);touchP(p);el.closest('.tyb').outerHTML=typeBox(p.tags,'data-a');break}p.tags=p.tags.includes(t)?p.tags.filter(x=>x!==t):[...p.tags,t];touchP(p);el.classList.toggle('on');tagCount(el);break}
