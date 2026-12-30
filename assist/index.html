@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-30 23:38";
+window.MTT_BUILD="2026-12-31 00:05";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -24,6 +24,8 @@ try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.se
   }).catch(function(){})}
   window.addEventListener('load',check);document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
+// lets the app open with no connection (sw.js keeps a copy of what was last fetched; the network is still asked first)
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 </script>
 <style>
 :root{
@@ -755,6 +757,8 @@ button.rvi{width:100%;text-align:left;background:none;border:0;padding:0;color:i
 .verln{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 0;font-size:12.5px;color:var(--muted)}
 .verln b{color:var(--ink);font-weight:800}
 .verln .btn{min-height:44px;padding:0 14px;font-size:13px;flex:none}
+.offst{margin:6px 2px 0;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.5}
+.offst:empty{display:none}
 /* basic type classification */
 .tyb{margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
 .tyh{display:flex;flex-direction:column;gap:1px;font-size:14px;font-weight:800;color:var(--ink)}
@@ -1377,6 +1381,10 @@ function bkMark(){LS.set('assist.bkat',Date.now());bkInfo()}
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkFile'||!t.files||!t.files[0])return;const fr=new FileReader();
   fr.onload=()=>{const a=$('bkTa');if(a){a.value=String(fr.result);toast('読み込みました。「復元する」を押してください')}};fr.onerror=()=>toast('ファイルを読めませんでした');fr.readAsText(t.files[0])});
 
+// says whether a copy of the app is kept on this device, so that it opens with no connection
+function offInfo(){const el=$('offst');if(!el)return;
+  if(!('serviceWorker' in navigator)||!window.caches){el.textContent=location.protocol==='file:'?'':'このブラウザでは、通信なしで開く機能を使えません。';return}
+  caches.open('mtt-assist-v1').then(c=>c.match(new URL('./',location.href).href)).then(r=>{el.textContent=r?'通信がなくても開けます（この端末に保存済み）。':'通信なしで開く準備中です。通信のある場所で、もう一度開いてください。'}).catch(()=>{el.textContent=''})}
 /* ---------- render ---------- */
 function render(){
   if(ui.mv&&!(ui.tab==='table'&&ui.pv==='table'))ui.mv=null; // leaving the table ends a move
@@ -1493,8 +1501,8 @@ function stackRow(i,label){
 
 /* ---------- roster ---------- */
 function renderRoster(){
-  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><p class="bklast" id="bkLast"></p><div class="row"><button class="btn pri" data-a="bk-file">ファイルに保存</button><button class="btn" data-a="bk-open">復元する</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-a="bk-copy">コピーして保存（メモ帳などに貼る）</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。機種変更やデータ消去に備えて、ときどきファイルに保存してください。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p>`;
-  bkInfo();
+  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><p class="bklast" id="bkLast"></p><div class="row"><button class="btn pri" data-a="bk-file">ファイルに保存</button><button class="btn" data-a="bk-open">復元する</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-a="bk-copy">コピーして保存（メモ帳などに貼る）</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。機種変更やデータ消去に備えて、ときどきファイルに保存してください。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p><p class="offst" id="offst" role="status"></p>`;
+  bkInfo();offInfo();
   const q=ui.q.toLowerCase();
   const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName,(p.met||[]).map(e=>e.name)]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
   $('rlist').innerHTML=`<h2>プレイヤー名簿<span>${list.length}人</span></h2>`+(list.map(p=>{const i=seatOf(p.id);
