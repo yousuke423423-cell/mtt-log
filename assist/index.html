@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-30 23:22";
+window.MTT_BUILD="2026-12-30 23:38";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1090,6 +1090,29 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccr .m>small{font-size:12px;font-weight:600;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
 .ccr .d{font-size:13px;font-weight:800;white-space:nowrap}
 .cced{padding:10px;border-radius:12px;background:var(--raise);margin:6px 0}
+/* tilt: what set it off, what was done */
+.chip.tk{min-height:44px;padding:0 12px;font-size:13px}
+.chip.tk.add{background:transparent;border-style:dashed;color:var(--muted)}
+.mkadd{display:flex;gap:6px;margin-top:6px}
+.mkadd input{flex:1;min-width:0}
+.mkadd .btn{flex:none;min-height:48px;padding:0 16px}
+.mpat h2{margin-bottom:4px}
+.mflow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mflow li{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:var(--raise);font-size:13px;line-height:1.35}
+.mflow li span{font-weight:700;color:var(--ink2);overflow-wrap:anywhere}
+.mflow li i{font-style:normal;color:var(--muted);font-weight:800}
+.mflow li b{font-weight:900;color:var(--ink);overflow-wrap:anywhere}
+.mflow li em{font-style:normal;font-weight:800;font-size:12px;color:var(--muted);white-space:nowrap}
+.mrec{margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
+.mrec small{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.05em}
+.mrec b{font-size:15px;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+.mwarn{margin:0 0 12px;padding:11px 13px;border-radius:12px;border:2px solid var(--danger);background:var(--danger-bg);color:var(--ink)}
+.mwarn b{display:block;font-size:13px;font-weight:900}
+.mwarn ul{list-style:none;margin:6px 0 6px;padding:0;display:flex;flex-direction:column;gap:3px}
+.mwarn li{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:900;line-height:1.4}
+.mwarn li span{font-size:13px;font-weight:800;white-space:nowrap}
+.mwarn>span{display:block;font-size:12.5px;font-weight:700;line-height:1.5}
+#vMental .li .b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 /* the note of a tournament */
 .bk-nt{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:44px;padding:6px 0 10px 46px;text-align:left;font:inherit;color:var(--ink2)}
 .bk-t:not(.one) .bk-nt{padding-left:56px;border-top:1px dashed var(--hair);padding-top:9px}
@@ -2715,13 +2738,21 @@ const MT=(()=>{
   const TYN=Object.fromEntries(TY);
   // starter sentences; they are meant to be replaced by the player's own
   const SAY={runbad:'短期の結果は運。自分が動かせるのは、次の判断の質だけ。',injustice:'不公平に見えるのは記憶の偏り。相手のミスは、長い目で見れば自分の利益。',hatelose:'正しい判断で負けるのは、負けではない。評価するのは判断。',entitle:'うまい方が毎回勝つゲームではない。優位は長期でしか表れない。',revenge:'狙うのは相手ではなく期待値。特定の相手に固執すると読まれる。',desperate:'取り返す必要はない。今のスタックで最善手を選ぶだけ。',mistake:'ミスは情報。直すのはあとでログで。今は次のハンド。',fear:'怖いのは、賞金が大きい場面だから。感覚で縮こまらず、数字で判断する。',tired:'疲れは判断を雑にする。難しい場面は時間を使い、際どい手は降りる。',bored:'待つのも仕事。相手を1人決めて観察し、記録する。',cocky:'勝っているときほど標準どおり。余計な勝負を増やさない。',distract:'スマホを伏せる。次の1周は、全員のアクションを追う。'};
+  // what set the tilt off, and what was done because of it: picked by tap, the player's own words can be added
+  const TRG=['大きなポットを落とした','降ろされた','バッドビート','クーラー','ショートになった','カードが来ない','自分のミスに気づいた','相手の言動'];
+  const ACT=['ライト3ベット','広いオープン','無理なブラフ','軽いコール','オールインを急いだ','早打ち','降りすぎた'];
+  const KD={trg:{base:TRG,name:'きっかけ'},act:{base:ACT,name:'行動'}};
+  const kdList=k=>KD[k].base.concat(M().cfg[k].filter(x=>!KD[k].base.includes(x)));
+  const cnt=(L,k)=>{const o={};for(const e of L)for(const x of (e[k]||[]))o[x]=(o[x]||0)+1;return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  // which action followed which trigger, over every record that has both
+  const flows=L=>{const o={};for(const e of L)for(const a of (e.trg||[]))for(const b of (e.act||[]))o[a+'\u0001'+b]=(o[a+'\u0001'+b]||0)+1;return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[...k.split('\u0001'),n])};
   const GDEF={A:'相手のレンジを考えて打てている',B:'自分の手だけを見ている。惰性で打っている',C:'取り返そうとしている。早打ち、雑な判断'};
   const FLOOR='レンジ表にない手は開けない\n際どい判断は降りる\n大きなブラフはしない\n判断の前に3秒おく';
   const EFF={2:['効いた','✓'],1:['少し','△'],0:['効かない','✕']};
   const E=id=>$('mt-'+id);
   function M(){
     if(!S.mental||typeof S.mental!=='object')S.mental={};const m=S.mental;
-    m.cfg={a:'',b:'',c:'',floor:FLOOR,focus:'',signs:'',...(m.cfg||{})};if(!m.cfg.says||typeof m.cfg.says!=='object')m.cfg.says={};
+    m.cfg={a:'',b:'',c:'',floor:FLOOR,focus:'',signs:'',...(m.cfg||{})};if(!m.cfg.says||typeof m.cfg.says!=='object')m.cfg.says={};for(const k of ['trg','act'])if(!Array.isArray(m.cfg[k]))m.cfg[k]=[];
     if(!m.rules||typeof m.rules!=='object'||!Array.isArray(m.rules.items))m.rules={items:[],on:[]};if(!Array.isArray(m.rules.on))m.rules.on=[];
     if(!Array.isArray(m.log))m.log=[];if(!Array.isArray(m.mhh))m.mhh=[];return m;
   }
@@ -2737,7 +2768,7 @@ const MT=(()=>{
   }
   /* ----- tab ----- */
   const gb=g=>`<span class="gb ${g}">${g}</span>`;
-  function row(e){return `<button class="li" data-m="open" data-id="${e.id}">${gb(e.g)}<span class="mid"><span class="a">${e.ty?TYN[e.ty]:e.g==='A'?'良い状態':'種類なし'}${e.iv&&(e.ty||e.g!=='A')?` ・ 強さ${e.iv}`:''}</span><span class="b num">${tm(e.t)}${e.lvl?' ・ '+esc(e.lvl):''}${e.bb!=null?' ・ '+e.bb+'BB':''}${e.note?' ・ '+esc(e.note):''}</span></span><span class="r">${e.eff!=null?EFF[e.eff][1]:e.ty?'？':''}</span></button>`}
+  function row(e){return `<button class="li" data-m="open" data-id="${e.id}">${gb(e.g)}<span class="mid"><span class="a">${e.ty?TYN[e.ty]:e.g==='A'?'良い状態':'種類なし'}${e.iv&&(e.ty||e.g!=='A')?` ・ 強さ${e.iv}`:''}</span><span class="b num">${tm(e.t)}${e.lvl?' ・ '+esc(e.lvl):''}${e.bb!=null?' ・ '+e.bb+'BB':''}${e.trg&&e.trg.length?' ・ '+esc(e.trg.join('、')):''}${e.act&&e.act.length?' → '+esc(e.act.join('、')):''}${e.note?' ・ '+esc(e.note):''}</span></span><span class="r">${e.eff!=null?EFF[e.eff][1]:e.ty?'？':''}</span></button>`}
   function stats(){
     const L=M().log;if(L.length<3)return `<div class="hint">記録が3件ほどたまると、どの種類が多いか、どの言葉が効いているかがここに出ます。</div>`;
     const by={};for(const e of L)if(e.ty){const b=by[e.ty]=by[e.ty]||{n:0,iv:0,ok:0,rated:0};b.n++;b.iv+=e.iv||0;if(e.eff!=null){b.rated++;if(e.eff===2)b.ok++}}
@@ -2747,12 +2778,18 @@ const MT=(()=>{
     ${rows.map(([k,b])=>`<div class="mbar"><div class="t"><span>${TYN[k]}</span><span class="num">${b.n}回 ・ 強さ平均${(b.iv/b.n).toFixed(1)}${b.rated?' ・ 効いた '+b.ok+'/'+b.rated:''}</span></div><div class="bg"><i style="width:${b.n/max*100}%"></i></div>${b.rated>=3&&b.ok/b.rated<0.4?'<div class="warn">この種類の言葉は効いていません。振り返りで言葉を作り直す合図です。</div>':''}</div>`).join('')||'<div class="hint">種類を選んだ記録がまだありません。</div>'}
     ${st.pre+st.itm?`<p class="fine">崩れた記録の時期：入賞前 ${st.pre}回 ／ 入賞後 ${st.itm}回</p>`:''}`;
   }
+  const kbar=(rows,unit)=>{const max=rows.length?rows[0][1]:1;return rows.slice(0,6).map(([k,n])=>`<div class="mbar"><div class="t"><span>${esc(k)}</span><span class="num">${n}${unit}</span></div><div class="bg"><i style="width:${n/max*100}%"></i></div></div>`).join('')};
+  function pattern(){const L=M().log,tg=cnt(L,'trg'),ac=cnt(L,'act'),fl=flows(L);if(!tg.length&&!ac.length)return '';
+    return `<section class="card mpat"><h2>自分のティルトの型<span>記録 ${L.filter(e=>(e.trg||[]).length||(e.act||[]).length).length}件から</span></h2>
+      ${fl.length?`<div class="lab">よくある流れ</div><ul class="mflow">${fl.slice(0,4).map(([a,b,n])=>`<li><span>${esc(a)}</span><i aria-hidden="true">→</i><b>${esc(b)}</b><em class="num">${n}回</em></li>`).join('')}</ul>`:''}
+      ${tg.length?`<div class="lab">きっかけ</div>${kbar(tg,'回')}`:''}${ac.length?`<div class="lab">やってしまった行動</div>${kbar(ac,'回')}`:''}
+      <p class="fine">きっかけが起きた直後の1周は、下の「崩れたときに守ること」だけを守ります。</p></section>`}
   function render(){
     const m=M(),T=today(),l=T[0],bad=T.filter(e=>e.g!=='A');
     $('vMental').innerHTML=`<section class="card"><button class="btn pri two" data-m="check" style="width:100%;min-height:60px">今の状態を記録する<small>10秒 ・ タップだけ</small></button>
       <button class="btn two" data-m="burn" style="width:100%;min-height:56px;margin-top:8px">殴り書きして燃やす<small>書いた内容は残りません${M().burns?' ・ これまで '+M().burns+'回':''}</small></button>
       <div class="mnow">${l?`直近：${gb(l.g)} ${l.ty?TYN[l.ty]+' ・ 強さ'+l.iv+' ・ ':''}${ago(l.t)}`:'崩れたときだけでなく、良い状態のときも記録すると、差が見えてきます。'}</div></section>
-    <section class="card"><h2>${esc(rtl())}<span>${m.rules.items.length?m.rules.items.length+'項目'+(m.rules.on.length?' ・ 当てはまる '+m.rules.on.length:''):'自分専用 ・ この端末だけに保存'}</span></h2>${m.rules.items.length?`<button class="btn" data-m="rules" style="width:100%">読む</button>`:`<p class="fine" style="margin:0 0 10px">見たいときに見返す言葉を、自分で入れておけます。名前も自由に付けられます。内容はこの端末の中だけに保存され、公開されているアプリには入りません。</p><button class="btn" data-m="rules-edit" style="width:100%">言葉を入れる</button>`}</section>
+    ${pattern()}<section class="card"><h2>${esc(rtl())}<span>${m.rules.items.length?m.rules.items.length+'項目'+(m.rules.on.length?' ・ 当てはまる '+m.rules.on.length:''):'自分専用 ・ この端末だけに保存'}</span></h2>${m.rules.items.length?`<button class="btn" data-m="rules" style="width:100%">読む</button>`:`<p class="fine" style="margin:0 0 10px">見たいときに見返す言葉を、自分で入れておけます。名前も自由に付けられます。内容はこの端末の中だけに保存され、公開されているアプリには入りません。</p><button class="btn" data-m="rules-edit" style="width:100%">言葉を入れる</button>`}</section>
     <section class="card"><h2>今日の重点<span>プレー中に意識する1〜2個</span></h2><textarea id="mt-focus" rows="2" placeholder="例：BBディフェンスを広げすぎない。リバーは時間を使う">${esc(m.cfg.focus)}</textarea>
       <details class="why"><summary>プレー前の準備（1分）</summary><ul class="mlist"><li>眠気・空腹・水分を確かめる。足りなければ先に整える。</li><li>Aゲームの自分：${esc(m.cfg.a||GDEF.A)}</li><li>Cゲームの自分：${esc(m.cfg.c||GDEF.C)}</li><li>崩れたときに守ること：${esc(floor().join('／'))}</li>${m.cfg.signs?`<li>自分の初期サイン：${esc(m.cfg.signs)}</li>`:''}</ul></details></section>
     <section class="card"><h2>今日の記録<span>${T.length}件${bad.length?' ・ 崩れ '+bad.length+'件':''}</span></h2>${T.map(row).join('')||'<div class="hint">まだ記録がありません。休憩のたびに1回記録するのが目安です。</div>'}</section>
@@ -2771,7 +2808,10 @@ const MT=(()=>{
     const c=u.ck,m=M().cfg;
     return sh('今の状態')+`<div class="lab">プレーの質</div>
     <div class="mg">${['A','B','C'].map(g=>`<button class="${c.g===g?'on':''} ${g}" data-m="g" data-v="${g}"><b>${g}</b><small>${esc(m[g.toLowerCase()]||GDEF[g])}</small></button>`).join('')}</div>
-    <div class="lab">何が起きているか（近いものを1つ。なければ選ばない）</div>
+    ${c.g&&c.g!=='A'||c.trg.length||c.act.length?['trg','act'].map(k=>`<div class="lab">${k==='trg'?'きっかけ（何が起きたか ・ いくつでも）':'やってしまった行動（いくつでも ・ なければ選ばない）'}</div>
+    <div class="seg sgk">${kdList(k).map(x=>`<button class="chip tk ${c[k].includes(x)?'on':''}" data-m="kd" data-k="${k}" data-v="${esc(x)}" aria-pressed="${c[k].includes(x)}">${c[k].includes(x)?'✓ ':''}${esc(x)}</button>`).join('')}${c.add===k?'':`<button class="chip tk add" data-m="kd-add" data-k="${k}">＋ 自分の言葉で追加</button>`}</div>
+    ${c.add===k?`<div class="mkadd"><input id="mt-kdin" maxlength="24" placeholder="${k==='trg'?'例 3ベットに降ろされた':'例 コールドコールを増やした'}" autocomplete="off" aria-label="追加する${KD[k].name}"><button class="btn" data-m="kd-put" data-k="${k}">追加</button></div>`:''}`).join(''):''}
+    <div class="lab">気持ちの種類（近いものを1つ。なければ選ばない）</div>
     <div class="seg">${TY.map(([k,n])=>`<button class="chip ${c.ty===k?'on':''}" data-m="ty" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="lab">強さ（1 かすかに 〜 5 判断できない）</div>
     <div class="rsel k5">${[1,2,3,4,5].map(i=>`<button class="chip num ${c.iv===i?'on':''}" data-m="iv" data-v="${i}">${i}</button>`).join('')}</div>
@@ -2781,7 +2821,10 @@ const MT=(()=>{
   }
   function resetHTML(){
     const e=M().log.find(x=>x.id===u.id);if(!e)return sh('整える');const hard=e.g==='C'||e.iv>=4;
-    return sh(`${e.g}${e.ty?' ・ '+TYN[e.ty]:''}`)+`<div class="say">${esc(say(e.ty))}</div>
+    const tg=e.trg||[],prev=M().log.filter(x=>x.id!==e.id&&(x.trg||[]).some(k=>tg.includes(k))),pa=cnt(prev,'act');
+    return sh(`${e.g}${e.ty?' ・ '+TYN[e.ty]:''}`)+`${tg.length||(e.act||[]).length?`<div class="mrec"><small>今回の記録</small><b>${esc(tg.join('、')||'きっかけなし')}${(e.act||[]).length?' → '+esc(e.act.join('、')):''}</b></div>`:''}
+    ${pa.length?`<div class="mwarn" role="status"><b>このきっかけのあと、これまでに出た行動</b><ul>${pa.slice(0,4).map(([k,n])=>`<li>${esc(k)}<span class="num">${n}回</span></li>`).join('')}</ul><span>次の1周は、これをしないと決めてください。</span></div>`:''}
+    <div class="say">${esc(say(e.ty))}</div>
     ${hard?`<div class="lab">次の1周は、これだけ守る</div><ul class="mlist strong">${floor().map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <div class="lab">呼吸で落ち着く（約30秒）</div>
     <div class="breath"><div class="brc" id="mt-br"></div><div class="brt" id="mt-brt">鼻から吸い、もう一度短く吸い足して、口から長く吐きます。3回。</div></div>
@@ -2799,6 +2842,7 @@ const MT=(()=>{
     <div class="lab">Cゲーム（最悪の状態）の自分</div><input data-mc="c" value="${esc(c.c)}" placeholder="${GDEF.C}" autocomplete="off">
     <div class="lab">崩れたときに、これだけは守ること（1行に1つ）</div><textarea data-mc="floor" rows="4">${esc(c.floor)}</textarea>
     <div class="lab">自分の初期サイン（考え・行動・体の変化）</div><textarea data-mc="signs" rows="2" placeholder="例：チップを乱暴に扱う。相手の顔をにらむ。呼吸が浅くなる">${esc(c.signs)}</textarea>
+    ${['trg','act'].map(k=>c[k].length?`<div class="lab">自分で追加した${KD[k].name}（押すと候補から消せます）</div><div class="seg sgk">${c[k].map(x=>`<button class="chip tk" data-m="kd-rm" data-k="${k}" data-v="${esc(x)}">${esc(x)} ✕</button>`).join('')}</div>`:'').join('')}
     <div class="lab">種類ごとの言葉</div>
     ${TY.map(([k,n])=>`<label class="mfield">${n}<textarea data-ms="${k}" rows="2" placeholder="${esc(SAY[k])}">${esc(c.says[k]||'')}</textarea></label>`).join('')}
     <button class="btn pri" data-m="close" style="width:100%;margin-top:16px">閉じる</button>`;
@@ -2905,7 +2949,7 @@ const MT=(()=>{
     <p class="fine">1行に1つ書きます。「1.」「2.」のように番号を付けた文章を貼り付けた場合は、番号で区切り、途中の改行をつなげます。</p>
     <div class="mnow" id="mt-rn">${n?n+'項目として読み取ります':'まだ何も入っていません'}</div>
     <div class="msave"><button class="btn pri" data-m="rules-save" style="width:100%;min-height:52px">保存する</button>${M().rules.items.length?`<button class="btn ghost" data-m="rules-del" style="width:100%;margin-top:8px">すべて消す</button>`:''}</div>`}
-  function check(){u.ck={g:null,ty:null,iv:3,mark:false,note:''};openS('check')}
+  function check(){u.ck={g:null,ty:null,iv:3,mark:false,note:'',trg:[],act:[],add:null};openS('check')}
   document.addEventListener('click',async e=>{
     if(e.target.id==='mt-scrim')return closeS();
     const el=e.target.closest('[data-m]');if(!el)return;const a=el.dataset.m,d=el.dataset,m=M();
@@ -2917,12 +2961,17 @@ const MT=(()=>{
       case 'ignite':{const t=E('bntx');if(t)u.bn.text=t.value;ignite();break}
       case 'close':closeS();break;
       case 'g':u.ck.g=d.v;u.ck.note=E('note').value;renderS();break;
+      case 'kd':{const a=u.ck[d.k],i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);u.ck.note=E('note').value;const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
+      case 'kd-add':{u.ck.add=d.k;u.ck.note=E('note').value;const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;const i=E('kdin');if(i)try{i.focus({preventScroll:true})}catch(_){}break}
+      case 'kd-put':{const i=E('kdin'),v=i?i.value.trim().slice(0,24):'',k=d.k;u.ck.note=E('note').value;if(!v){toast('言葉を入れてください');break}
+        if(!kdList(k).includes(v)){m.cfg[k].push(v);save()}if(!u.ck[k].includes(v))u.ck[k].push(v);u.ck.add=null;const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
+      case 'kd-rm':{if(!await ask('候補から「'+d.v+'」を消しますか？これまでの記録には残ります。','消す'))break;m.cfg[d.k]=m.cfg[d.k].filter(x=>x!==d.v);save();const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
       case 'ty':u.ck.ty=u.ck.ty===d.v?null:d.v;u.ck.note=E('note').value;renderS();break;
       case 'iv':u.ck.iv=+d.v;u.ck.note=E('note').value;renderS();break;
       case 'mk':u.ck.mark=!u.ck.mark;u.ck.note=E('note').value;renderS();break;
-      case 'save':{const c=u.ck;if(!c.g)break;const s=ses(),H=s.seats[0].stack,o=payInfo(),x={id:uid(),t:Date.now(),lvl:s.level||'',bb:H!=null&&s.bb?+nb(H):null,left:s.pay.left||null,stage:o.bubble?'pre':o.itm&&s.pay.left&&s.pay.left<=o.itm?'itm':'',g:c.g,ty:c.ty,iv:c.iv,note:E('note').value.trim().slice(0,80),eff:null};
+      case 'save':{const c=u.ck;if(!c.g)break;const s=ses(),H=s.seats[0].stack,o=payInfo(),x={id:uid(),t:Date.now(),lvl:s.level||'',bb:H!=null&&s.bb?+nb(H):null,left:s.pay.left||null,stage:o.bubble?'pre':o.itm&&s.pay.left&&s.pay.left<=o.itm?'itm':'',g:c.g,ty:c.ty,iv:c.iv,note:E('note').value.trim().slice(0,80),eff:null,trg:c.trg.slice(),act:c.act.slice()};
         if(c.mark)x.hid=HL.bookmark(true);m.log.unshift(x);if(m.log.length>2000)m.log.length=2000;save();
-        if(c.g==='A'&&!c.ty){closeS();toast('記録しました');break}u.id=x.id;u.sheet='reset';renderS();E('sheet').scrollTop=0;chip();break}
+        if(c.g==='A'&&!c.ty&&!c.trg.length&&!c.act.length){closeS();toast('記録しました');break}u.id=x.id;u.sheet='reset';renderS();E('sheet').scrollTop=0;chip();break}
       case 'open':u.id=d.id;openS('reset');break;
       case 'breath':breath();break;
       case 'eff':{const x=m.log.find(v=>v.id===u.id);if(x){x.eff=x.eff===+d.v?null:+d.v;save();document.querySelectorAll('[data-m="eff"]').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.eff))}break}
