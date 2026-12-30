@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 00:25";
+window.MTT_BUILD="2026-12-31 00:41";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1094,6 +1094,11 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccr .m>small{font-size:12px;font-weight:600;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
 .ccr .d{font-size:13px;font-weight:800;white-space:nowrap}
 .cced{padding:10px;border-radius:12px;background:var(--raise);margin:6px 0}
+.bkg{margin:0 0 10px;flex-wrap:wrap}
+.bkg span{flex:1 1 100%}
+.bkg .btn{flex:1}
+.bksize{margin:-4px 0 10px;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.5}
+.bksize.old{color:var(--danger);font-weight:800}
 /* the tournament in play */
 .lvb{margin:0 0 14px}
 .lvb>.btn{width:100%;min-height:52px}
@@ -1134,6 +1139,15 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .mwarn li span{font-size:13px;font-weight:800;white-space:nowrap}
 .mwarn>span{display:block;font-size:12.5px;font-weight:700;line-height:1.5}
 #vMental .li .b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.bk-vw{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 10px;border:1px solid var(--seatline);border-radius:12px;overflow:hidden;background:var(--surface)}
+.bk-vw button{min-height:46px;font-size:14px;font-weight:800;color:var(--muted)}
+.bk-vw button+button{border-left:1px solid var(--line)}
+.bk-vw button.on{background:var(--accent);color:var(--on-accent)}
+.bk-slim{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.bk-slim span{font-size:13px;font-weight:800;color:var(--ink2)}
+.bk-slim b{font-size:22px;font-weight:900;white-space:nowrap;color:var(--ink)}
+.bk-slim b.bkp{color:var(--ok)} .bk-slim b.bkn{color:var(--danger)}
+.bk-slim small{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--muted)}
 /* the note of a tournament */
 .bk-nt{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:44px;padding:6px 0 10px 46px;text-align:left;font:inherit;color:var(--ink2)}
 .bk-t:not(.one) .bk-nt{padding-left:56px;border-top:1px dashed var(--hair);padding-top:9px}
@@ -1169,6 +1183,9 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccf.big input::placeholder{font-size:17px;font-weight:600;color:var(--faint);letter-spacing:0}
 #cc-tip{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
 #cc-tip span small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* touch targets: 44px or more, everywhere (the older screens had 40 to 43) */
+.chip,.mini,.unit button,.stseg button,.subsw button,.shead .x,.rsel .chip,.ngrid .chip,.pgrid .chip,.why summary,.tg summary,button.rvi,.hl .note,.payrow .del,.ctg .del,.mst,.seschip,.vclose,.vzoom,.herocards button,.cards button,.hl .tblbox .mini,.bpn .mini,.rdf .mini,.bpr.cq .chip,.seg.qc .chip,.cntw .mini,.tbrk .mini,.pact .mini,.hl button.sthead{min-height:44px}
+.unit button,.payrow .del,.ctg .del{min-width:44px}
 </style>
 </head>
 <body>
@@ -1393,8 +1410,16 @@ function nextHand(){
 const bkText=()=>JSON.stringify({...S,hands:HL.all(),bank:BK.all()});
 function bkDays(){const t=LS.get('assist.bkat',null);return t>0?Math.max(0,Math.floor((Date.now()-t)/864e5)):null}
 function bkInfo(){const el=$('bkLast');if(!el)return;const n=bkDays(),t=LS.get('assist.bkat',null),dt=t?new Date(t):null;
-  el.textContent=n==null?'まだ一度もバックアップを取っていません。':'最後のバックアップ：'+(n===0?'今日':n+'日前')+'（'+dt.getFullYear()+'/'+(dt.getMonth()+1)+'/'+dt.getDate()+'）';el.classList.toggle('old',n==null||n>=14)}
+  el.textContent=n==null?'まだ一度もバックアップを取っていません。':'最後のバックアップ：'+(n===0?'今日':n+'日前')+'（'+dt.getFullYear()+'/'+(dt.getMonth()+1)+'/'+dt.getDate()+'）';el.classList.toggle('old',n==null||n>=14);const z=$('bkSize');if(z){const o=storeInfo();z.textContent=storeLine();z.classList.toggle('old',o.pct>=70)}}
 function bkMark(){LS.set('assist.bkat',Date.now());bkInfo()}
+// how much of the browser's store the records take. The store is small (about 5MB is the usual limit), so it is shown before it fills up
+const STN={'assist.v1':'プレイヤーと卓','assist.hands':'ハンドログ','assist.bank':'収支','assist.ranges':'レンジ表','assist.hdraft':'入力中のハンド'};
+function storeInfo(){let n=0,big=['',0];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),z=(k.length+(localStorage.getItem(k)||'').length)*2;n+=z;if(z>big[1])big=[k,z]}}catch(e){}return {n,pct:Math.round(n/5242880*100),big:STN[big[0]]||'その他'}}
+function storeLine(){const o=storeInfo(),mb=o.n/1048576;return '記録の大きさ：約 '+(mb<0.1?'0.1MB未満':mb.toFixed(1)+'MB')+'（上限の目安 5MB の '+o.pct+'%）。'+(o.n>50000?'いちばん大きいのは「'+o.big+'」です。':'')}
+// asks for a backup where it is seen every time the app is opened, not only in the results
+function bkNag(){const has=Object.keys(S.players).length||HL.all().length||BK.all().recs.length,d=bkDays(),o=storeInfo(),full=o.pct>=70,old=d==null||d>=14;
+  if(!has||(!full&&(!old||Date.now()-LS.get('assist.bksnz',0)<3*864e5)))return '';
+  return `<div class="bk-warn bkg" role="status"><span>${full?'保存できる量の残りが少なくなっています（'+o.pct+'%）。先にバックアップを取ってください。':d==null?'バックアップをまだ取っていません。記録はこの端末の中だけにあります。':'最後のバックアップから'+d+'日たっています。'}</span><button class="btn" data-a="bk-file">ファイルに保存</button>${full?'':'<button class="btn" data-a="bk-later">あとで</button>'}</div>`}
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkFile'||!t.files||!t.files[0])return;const fr=new FileReader();
   fr.onload=()=>{const a=$('bkTa');if(a){a.value=String(fr.result);toast('読み込みました。「復元する」を押してください')}};fr.onerror=()=>toast('ファイルを読めませんでした');fr.readAsText(t.files[0])});
 
@@ -1445,7 +1470,7 @@ function renderTable(){
     return `<button class="seat ${ui.sel===i?'sel':''}" style="left:${x}%;top:${y}%" data-a="seat" data-i="${i}">${sn}<span class="pp">${pos[i]||''}${d}</span><span class="nm">${esc(dname(p,i))}</span><span class="st num ${band(st.stack)}">${st.stack!=null?fb(st.stack)+' ':''}${typeCode(p,1)}</span>${p.tags.includes('フィッシュ')?FISH:p.tags.includes('タフ')?TOUGH:''}${nn?`<span class="badge num">${nn}</span>`:''}</button>`;
   }).join('');
   const seated=s.seats.filter(x=>x.pid).length;
-  let html=(ui.mv?`<div class="mvbar" role="status"><div><b>${esc(dname(mvP,mvI))}（席${sno(mvI)}）をどの席へ？</b><span>卓の席を押してください。人がいる席を押すと、2人の席が入れ替わります。</span></div><button class="mini navy" data-a="mvcancel">やめる</button></div>`:'')+`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
+  let html=bkNag()+(ui.mv?`<div class="mvbar" role="status"><div><b>${esc(dname(mvP,mvI))}（席${sno(mvI)}）をどの席へ？</b><span>卓の席を押してください。人がいる席を押すと、2人の席が入れ替わります。</span></div><button class="mini navy" data-a="mvcancel">やめる</button></div>`:'')+`<div class="bar"><div class="t">${!s.hs?'下の「自分の席番号」を選んでください':pos[0]?`あなたは <b>${pos[0]}</b>`:'席をタップしてプレイヤーを登録'}</div><div class="unit" role="group" aria-label="表示単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></div>
   <div class="table"><div class="felt"></div><div class="center"><div class="a">${esc(s.level||'TABLE')}</div><div class="b num">${fc(s.sb)} / ${fc(s.bb)}</div><div class="c num">${s.ante?'Ante '+fc(s.ante)+' ・ ':''}${occSeats().length}人</div></div>${(()=>{const n=s.n,a=Math.PI/2+(((1-hsOf()+n)%n)-.5)*2*Math.PI/n;return `<div class="dlr" style="left:${50+25*Math.cos(a)}%;top:${50+27*Math.sin(a)}%">ディーラー</div>`})()}${seats}</div>
   <div class="tset"><label class="${s.hs?'':'need'}"><span>自分の席番号</span><select id="hsSel">${s.hs?'':'<option value="" selected>選ぶ</option>'}${Array.from({length:s.n},(_,k)=>`<option value="${k+1}" ${s.hs===k+1?'selected':''}>席${k+1}</option>`).join('')}</select></label><label><span>BTN（ボタン）の席</span><select id="btnSel">${occSeats().sort((a,b)=>sno(a)-sno(b)).map(i=>{const q=s.seats[i].pid&&S.players[s.seats[i].pid];return `<option value="${i}" ${i===bs?'selected':''}>席${sno(i)}${i===0?'（自分）':q&&(q.name||q.look)?' '+esc(q.name||q.look):''}</option>`}).join('')}</select></label></div>
   <div class="tbrk"><button class="mini" data-a="retable">テーブルブレイク（卓を移る）</button></div>
@@ -1518,7 +1543,7 @@ function stackRow(i,label){
 
 /* ---------- roster ---------- */
 function renderRoster(){
-  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><p class="bklast" id="bkLast"></p><div class="row"><button class="btn pri" data-a="bk-file">ファイルに保存</button><button class="btn" data-a="bk-open">復元する</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-a="bk-copy">コピーして保存（メモ帳などに貼る）</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。機種変更やデータ消去に備えて、ときどきファイルに保存してください。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p><p class="offst" id="offst" role="status"></p>`;
+  if(!$('rq'))$('vRoster').innerHTML=`<input id="rq" type="search" placeholder="名前・特徴・メモで検索" aria-label="名簿を検索"><section class="card" id="rlist"></section><section class="card"><h2>バックアップ<span>機種変更やデータ消去に備える</span></h2><p class="bklast" id="bkLast"></p><p class="bksize" id="bkSize"></p><div class="row"><button class="btn pri" data-a="bk-file">ファイルに保存</button><button class="btn" data-a="bk-open">復元する</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-a="bk-copy">コピーして保存（メモ帳などに貼る）</button></div><p class="fine">プレイヤーの記録・ハンドのログ・収支は、このブラウザの中だけに保存されます。機種変更やデータ消去に備えて、ときどきファイルに保存してください。</p></section><p class="verln">いまの版：<b class="num">${esc(window.MTT_BUILD||'')}</b><button class="btn" data-a="upd">最新か確認する</button></p><p class="offst" id="offst" role="status"></p>`;
   bkInfo();offInfo();
   const q=ui.q.toLowerCase();
   const list=Object.values(S.players).filter(p=>!q||JSON.stringify([p.name,p.look,p.gist,p.tags,p.notes.map(n=>n.text),p.reads.map(r=>[r.text,r.cm]),p.memo,p.base,p.lastName,(p.met||[]).map(e=>e.name)]).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
@@ -2079,6 +2104,7 @@ document.addEventListener('click',async e=>{
     case 'reseat':case 'preseat':{if(d.pid)ui.pid=d.pid;const i=seatOf(ui.pid);if(i>0){ui.seat=i;ui.aq='';openSheet('assign')}break}
     case 'pmove':if(seatOf(d.pid)>0){ui.pid=d.pid;ui.mv=d.pid;ui.tab='table';ui.pv='table';render();$('main').scrollTop=0}break;
     case 'mvcancel':ui.mv=null;render();break;
+    case 'bk-later':LS.set('assist.bksnz',Date.now());render();toast('3日後にもう一度お知らせします');break;
     case 'rfix':ui.rback=ui.sheet==='sum'?'sum':'';ui.pid=d.pid;ui.rid=d.id;openSheet('redit');break;
     case 'resave':{const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===ui.rid);if(!r){closeSheet();break}const tx=$('reTx'),cm=$('reCm'),ct=$('reCat');
       if(tx){const v=tx.value.replace(/[ \t\n　]+$/,'');if(!v.trim()){toast('内容が空です。消すときは「削除」を押します');tx.focus();break}r.text=v}
@@ -2145,7 +2171,7 @@ document.addEventListener('click',async e=>{
       // a phone gets its share sheet ("ファイルに保存"); elsewhere the file is downloaded
       try{const f=new File([t],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});shared=true}}catch(err){if(err&&err.name==='AbortError')break}
       if(!shared){const a=document.createElement('a'),u2=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.href=u2;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u2),5000)}
-      bkMark();toast('バックアップを書き出しました');if(ui.tab==='bank')BK.render();break}
+      bkMark();toast('バックアップを書き出しました');render();break}
     case 'upd':fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==window.MTT_BUILD)location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash);else toast('最新の版です')}).catch(()=>toast('確認できませんでした（通信を確認）'));break;
     case 'bk-open':openSheet('bk');break;
     case 'bk-restore':{let j=null;try{j=JSON.parse($('bkTa').value)}catch(err){}if(!j||!j.players||!j.ses||!Array.isArray(j.ses.seats)){toast('データの形式が正しくありません');break}if(!await ask('今のデータを、貼り付けた内容で置き換えますか？','置き換える'))break;if(Array.isArray(j.hands))HL.restore(j.hands);delete j.hands;if(j.bank&&typeof j.bank==='object')BK.restore(j.bank);delete j.bank;S=j;if(!Array.isArray(S.tags))S.tags=[];for(const p of Object.values(S.players)){if(!Array.isArray(p.reads))p.reads=[];if(!Array.isArray(p.notes))p.notes=[];
@@ -3371,13 +3397,18 @@ const BK=(()=>{
       hist+=rs.length>1?`<div class="bk-t"><div class="bk-th"><span class="m"><b>${esc([t.series,t.name].filter(Boolean).join(' '))}</b><small>${rs.length}件の記録を1大会として集計${ev(t)} ${bad}</small></span><span class="n num ${sc(tn)}">${sy(tn)}</span></div>${rs.map(row).join('')}${nt}</div>`
         :`<div class="bk-t one">${row(rs[0]).replace('</small>',ev(t)+' '+bad+'</small>')}${nt}</div>`}
     u.ntl=list.filter(x=>x.t.note).map(x=>x.t.id);
-    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${bkWarn}${nowCard}${pdSeg}${rgSeg}${fltBar}
+    // three views of the same records: the figures, the breakdowns, the history; the period and region choices stay on top of all three
+    const vw=['sum','ana','his'].includes(u.vw)?u.vw:'sum';
+    const vSeg=`<div class="bk-vw" role="group" aria-label="表示の切り替え">${[['sum','概要'],['ana','分析'],['his','履歴']].map(([v,l])=>`<button class="${vw===v?'on':''}" data-b="vw" data-v="${v}" aria-pressed="${vw===v}">${l}</button>`).join('')}</div>`;
+    const slim=`<div class="bk-slim"><span>総収支${flt?'（'+esc(what)+'）':''}</span><b class="num ${sc(a.net)}" id="bk-net">${sy(a.net)}</b><small class="num">${a.tours}大会 ・ ${a.ent}エントリー ・ ROI ${pct(a.roi)}</small></div>`;
+    const body=vw==='sum'?`${nowCard}
       <section class="card bk-hero"><span class="l">総収支${flt?'（'+esc(what)+'）':''}</span><b class="num ${sc(a.net)}" id="bk-net">${sy(a.net)}</b><small>回収 − 投資。${flt?esc(what)+'の記録の合計':'すべての記録の合計'}</small>${realRow}</section>
       <section class="bk-grid">${st('ROI',pct(a.roi),'総収支 ÷ 投資額')}${monIn?st('今月の収支',sy(mnet),(+mon.slice(5))+'月の記録日で集計',sc(mnet)):st('今月の収支','—','今年以外を表示中')}${st('投資額',yen(a.inv),'エントリー費用の合計')}${st('回収額',yen(a.ret),'プライズ＋バウンティ＋バウチャー')}${st('大会数 / エントリー数',a.tours+' / '+a.ent,'リエントリー込み')}${st('平均バイイン',a.avg==null?'—':yen(Math.round(a.avg)),'投資額 ÷ エントリー数')}${st('インマネ率',pct(a.itmR),'エントリー基準 ・ 入賞 '+a.itm+'大会（バウンティのみは除く）')}${st('FT率（8位以内）',pct(a.ftR),'エントリー基準 ・ FT '+a.ft+'大会')}</section>
       <button class="card bk-goal" data-b="goal"><span class="l">目標・バンクロール${gl?'（'+gl+'）':''}<i>変更</i></span>${cfg.roll0==null&&!(cfg.goal>0)?'<small>開始時のバンクロールと目標額を入れると、ここに進み具合が出ます。</small>':`<span class="bk-g2v">${roll!=null?`<span><small>バンクロール</small><b class="num">${yen(roll)}</b></span>`:''}${cfg.goal>0?`<span><small>目標 ${sy(cfg.goal)}</small><b class="num">${left>0?'あと '+yen(left):'達成'}</b></span>`:''}</span>${cfg.goal>0?`<span class="bk-meter" role="img" aria-label="目標の${Math.round(pr*100)}%"><i style="width:${(pr*100).toFixed(1)}%"></i></span>`:''}`}</button>
-      <section class="card bk-cc"><h2>${cm==='r'?'累計の実収支':'累計収支'}<span>${u.yr==='all'?'全期間':u.yr+'年'} ・ 記録順</span></h2>${showR?`<div class="bk-yr bk-cm" role="group" aria-label="グラフに出す数字">${[['t','大会収支'],['r','実収支']].map(([v,l])=>`<button class="${cm===v?'on':''}" data-b="cm" data-v="${v}" aria-pressed="${cm===v}">${l}</button>`).join('')}</div>`:''}${chartHTML(recs,cm==='r'?exEv:null)}</section>
-      ${tripCard}${srCard}${rgCard}${bandCard}${pzCard}
-      <section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${u.ntl.length?`<button class="btn bk-nb" data-b="tnotes">振り返りをまとめて読む（${u.ntl.length}件）</button>`:''}${hist||`<div class="bk-empty">${flt?'この条件の記録はありません。':'まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。'}</div>`}</section>`}
+      <section class="card bk-cc"><h2>${cm==='r'?'累計の実収支':'累計収支'}<span>${u.yr==='all'?'全期間':u.yr+'年'} ・ 記録順</span></h2>${showR?`<div class="bk-yr bk-cm" role="group" aria-label="グラフに出す数字">${[['t','大会収支'],['r','実収支']].map(([v,l])=>`<button class="${cm===v?'on':''}" data-b="cm" data-v="${v}" aria-pressed="${cm===v}">${l}</button>`).join('')}</div>`:''}${chartHTML(recs,cm==='r'?exEv:null)}</section>`
+      :vw==='ana'?`${slim}${recs.length?'':`<div class="bk-empty">${flt?'この条件の記録はありません。':'記録を入れると、シリーズ別・地域別・バイイン帯別の内訳がここに出ます。'}</div>`}${tripCard}${srCard}${rgCard}${bandCard}${pzCard}`
+      :`${slim}<section class="card bk-hist"><h2>履歴<span>行を押すと直せます</span></h2>${u.ntl.length?`<button class="btn bk-nb" data-b="tnotes">振り返りをまとめて読む（${u.ntl.length}件）</button>`:''}${hist||`<div class="bk-empty">${flt?'この条件の記録はありません。':'まだ記録がありません。「記録を追加」か、メニューの「旧データを取り込む」から始めてください。'}</div>`}</section>`;
+    $('vBank').innerHTML=`<div class="bar bk-bar"><div class="t"><h1>収支</h1><small>トーナメント</small></div><button class="btn" data-b="menu" aria-haspopup="true">メニュー</button><button class="btn pri" data-b="add">記録を追加</button></div>${bkWarn}${vSeg}${pdSeg}${rgSeg}${fltBar}${body}`}
   /* ----- sheets ----- */
   const sh=t=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-b="close">閉じる</button></div>`;
   function openS(n){u.sheet=n;E('scrim').hidden=false;renderS();E('sheet').scrollTop=0}
@@ -3552,6 +3583,7 @@ const BK=(()=>{
       case 'xdel':{if(!await ask('この経費を削除しますか？元に戻せません。','削除'))break;const x=D();x.exps=x.exps.filter(o=>o.id!==u.xe.id);u.xe=null;saveB();keepY();toast('削除しました');break}
       case 'tdel':{syncT();const t=trip(u.tid),n=expsOf(t.id).length;if(!await ask('この遠征を削除しますか？'+(n?'入れた経費 '+n+'件も消えます。':'')+'大会の記録は消えません。元に戻せません。','削除'))break;
         const x=D();x.trips=x.trips.filter(o=>o.id!==t.id);x.exps=x.exps.filter(o=>o.trip!==t.id);saveB();u.tid=null;closeS();toast('遠征を削除しました');break}
+      case 'vw':if(u.vw!==d.v){u.vw=d.v;render();$('main').scrollTop=0}break;
       case 'cm':{const y=$('main').scrollTop;u.cm=d.v;render();$('main').scrollTop=y;break}
       case 'exn':u.gx=d.v==='1';el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break;
       case 'xp':u.xp=d.v;renderS();break;
