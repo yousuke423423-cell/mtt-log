@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 23:27";
+window.MTT_BUILD="2026-12-31 23:58";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1700,7 +1700,7 @@ function lvPend(){const p=BK.live.pending().slice(0,4);return p.length?`<div cla
 // the next day of a passed tournament costs nothing and starts from the stack it ended with
 function lvFill(){const f=ui.lv,p=BK.live.pending().find(x=>x.tid===f.tid);if(p){f.cost='';f.label=p.next;f.start=p.stack?String(p.stack):''}return !!p}
 function liveBlock(){const s=ses(),i=liveInfo();
-  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
+  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
   const tn=s.tid?BK.tn(s.tid):'';
   return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会をスタート</button>${lvPend()}<p class="fine">名前と費用を入れてスタートすると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。${tn?'<br>次のスタートまで、記録するハンドは「'+esc(tn)+'」につながります。':''}</p></div>`}
 const lvFld=(k,l,v,ph,num)=>`<label class="ccf"><span>${l}</span><input ${num?'class="num" type="number" inputmode="numeric" min="0"':'type="text" autocomplete="off"'} data-lv="${k}" value="${esc(v??'')}" placeholder="${ph||''}"${k==='series'?' list="lv-dl1"':k==='name'?' list="lv-dl2"':''}></label>`;
@@ -1712,12 +1712,12 @@ function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),nm=BK.live.names(),dl=
     ${f.can?`<button class="btn ghost lvcar ${f.carry?'on':''}" data-a="lv-carry" aria-pressed="${!!f.carry}"><span class="bx" aria-hidden="true">${f.carry?'✓':''}</span><span>いまの卓${ses().seats.some(x=>x.pid)?'（'+ses().seats.filter(x=>x.pid).length+'人）':''}${ccList().length?'とチップ記録（'+ccList().length+'件）':''}を引き継ぐ</span></button>`:''}
     <p class="fine" style="margin:0 0 12px">${f.mode==='cont'?'Day 2 など費用がない続きは、費用を 0 のままにします。チップの記録は、その大会の続きからになります。':'リエントリーの費用は、あとから「リエントリー」を押すたびに足されます。'}${f.can&&f.carry?'席・賞金表・チップ記録をそのまま引き継ぎ、この大会につなぎます。':'卓の席と賞金表はリセットされます。'+(f.can&&ccList().length?'チップ記録（'+ccList().length+'件）も消えます。':'')+'プレイヤーの記録は名簿に残ります。'}</p>
     <button class="btn pri" data-a="lv-go" style="width:100%;min-height:52px">スタート</button>`}
-function lvNet(f,i){return ccInt(f.prize||0)+ccInt(f.bounty||0)+ccInt(f.voucher||0)-i.cost}
+function lvNet(f,i){return (f.prov?0:ccInt(f.prize||0)+ccInt(f.bounty||0)+ccInt(f.voucher||0))-i.cost+i.other}
 function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('フィニッシュ');const net=lvNet(f,i),bad=((S.mental||{}).log||[]).filter(e=>e.t>=(s.t0||0)&&e.g!=='A'),top=k=>{const o={};for(const e of bad)for(const x of (e[k]||[]))o[x]=(o[x]||0)+1;return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([x,n])=>x+'（'+n+'回）').join('、')};
-  return shead('フィニッシュ')+`<div class="lvb on"><div class="lvh"><small>${esc(i.date.replace(/-/g,'/'))}</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div></div>
+  return shead('フィニッシュ')+`<div class="lvb on"><div class="lvh"><small>${esc(i.date.replace(/-/g,'/'))}</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span></div></div>
     <div class="ccun lvm" role="group" aria-label="終わったか、続きがあるか">${[[0,'ここで終わり'],[1,'通過した（続きがある）']].map(([v,l])=>`<button class="${!!f.prov===!!v?'on':''}" data-a="lv-prov" data-v="${v}" aria-pressed="${!!f.prov===!!v}">${l}</button>`).join('')}</div>
     <div class="g2">${lvFld('rank',f.prov?'通過時の順位（任意）':'順位（任意）',f.rank,'例 12',1)}${lvFld('field','参加人数（任意）',f.field,'例 287',1)}</div>
-    <div class="g3">${lvFld('prize','通常プライズ',f.prize,'0',1)}${lvFld('bounty','バウンティ',f.bounty,'0',1)}${lvFld('voucher','バウチャー',f.voucher,'0',1)}</div>
+    ${f.prov?'<p class="fine" style="margin:0 0 12px">通過のときは、賞金を入れません。最終日のフィニッシュでまとめて入れます。次の日は、「通過中の大会」の「続きをスタート」から始めてください。</p>':`<div class="g3">${lvFld('prize','通常プライズ',f.prize,'0',1)}${lvFld('bounty','バウンティ',f.bounty,'0',1)}${lvFld('voucher','バウチャー',f.voucher,'0',1)}</div>`}
     <div class="lvsum"><span>この大会の収支＝回収 − 費用</span><b class="num ${net>0?'bkp':net<0?'bkn':''}" id="lvNet">${net>0?'+':net<0?'−':''}¥${fc(Math.abs(net))}</b></div>
     ${bad.length?`<div class="hint" style="margin:0 0 12px">この大会中の崩れの記録：${bad.length}件${top('trg')?'<br>きっかけ：'+esc(top('trg')):''}${top('act')?'<br>やってしまった行動：'+esc(top('act')):''}</div>`:''}
     <label class="ccf"><span>振り返り・学んだこと（任意）</span><textarea rows="5" data-lv="note" placeholder="例 バブルで守りすぎた。次はBTNからのオープンを広げる。">${esc(f.note||'')}</textarea></label>
@@ -2207,12 +2207,14 @@ document.addEventListener('click',async e=>{
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
-    case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:nm,label:'',cost:s.buyin>0?String(s.buyin):'',start:s.start>0?String(s.start):''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
+    case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:s.rid?'':nm,label:'',cost:'',start:''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';lvFill()}}renderSheet();break}
     case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
     case 'lv-go':{lvSync();const f=ui.lv,cont=f.mode==='cont',cost=ccInt(f.cost)||0,start=ccInt(f.start)||0;
       if(cont?!f.tid:!(String(f.series).trim()||String(f.name).trim())){toast(cont?'続きの大会を選んでください':'大会名かトーナメント名を入れてください');break}
+      if(!cont){const nk=x=>String(x||'').normalize('NFKC').replace(/[\s　・]+/g,'').toUpperCase(),typed=nk(String(f.series||'')+String(f.name||'')),hit=BK.live.pending().find(p=>{const k=nk(p.name);return k&&typed.startsWith(k)});
+        if(hit){if(await ask('「'+hit.name+'」は通過中です。新しい大会として始めると、バイインが二重に記録されます。続きとして始めますか？','続きにする')){f.mode='cont';f.tid=hit.tid;lvFill();renderSheet();toast('続きに切り替えました。内容を確かめてスタートしてください')}break}}
       const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,r=BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0?1:0}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
       S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
       if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:cont?'続き':'スタート'});n.seats[0].stack=start}
@@ -2223,7 +2225,7 @@ document.addEventListener('click',async e=>{
     case 'lv-end':{const i=liveInfo();if(!i)break;ui.lv={prov:false,rank:'',field:s.pay.entries>0?String(s.pay.entries):'',prize:'',bounty:'',voucher:'',note:i.note||''};ui.lvBack=ui.sheet;openSheet('lvend');break}
     case 'lv-prov':{lvSync();ui.lv.prov=d.v==='1';renderSheet();break}
     case 'lv-save':{lvSync();const f=ui.lv,i=liveInfo();if(!i){closeSheet();break}
-      BK.live.end(s.rid,{prize:ccInt(f.prize)||0,bounty:ccInt(f.bounty)||0,voucher:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
+      BK.live.end(s.rid,{prize:f.prov?0:ccInt(f.prize)||0,bounty:f.prov?0:ccInt(f.bounty)||0,voucher:f.prov?0:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
       s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました':'お疲れさまでした。結果を収支に記録しました');break}
     case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
     case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
@@ -3886,7 +3888,9 @@ const BK=(()=>{
     end(rid,o){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return false;const t=tour(r.tid);
       Object.assign(r,{prize:Math.max(0,int(o.prize)),bounty:Math.max(0,int(o.bounty)),voucher:Math.max(0,int(o.voucher)),rank:int(o.rank)>0?int(o.rank):null,rk:o.prov?'prov':'final',field:int(o.field)>0?int(o.field):null});
       t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;B=norm(d);saveB();return true},
-    info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid);return {tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
+    info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid),rs=D().recs.filter(x=>x.tid===r.tid);
+      // tn, tcost: the whole tournament, earlier days included; other: what those earlier days already won or cost
+      return {tn:rs.reduce((a,x)=>a+x.n,0),tcost:rs.reduce((a,x)=>a+x.cost,0),other:rs.filter(x=>x.id!==r.id).reduce((a,x)=>a+back(x)-x.cost,0),tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
     chips(tid){const t=tour(tid);return t&&Array.isArray(t.chips)?t.chips.slice():[]},
     // tournaments passed and waiting for their next day: the latest record is a pass, at most 21 days old. Others may have been played since.
     pending(){const lim=dnum(today())-21,out=[];for(const t of D().tours){const rs=tRecsOf(t.id);if(!rs.length)continue;const r=rs[rs.length-1];if(!isPass(r)||dnum(r.date)<lim)continue;
