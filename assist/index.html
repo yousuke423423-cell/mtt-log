@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 10:36";
+window.MTT_BUILD="2026-12-31 10:49";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1609,7 +1609,7 @@ function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),nm=BK.live.names(),dl=
   return shead('大会をスタート')+`<div class="ccun lvm" role="group" aria-label="新しい大会か、続きか">${[['new','新しい大会'],['cont','続き（Day 2・別フライト）']].map(([v,l])=>`<button class="${f.mode===v?'on':''}" data-a="lv-mode" data-v="${v}" aria-pressed="${f.mode===v}"${v==='cont'&&!op.length?' disabled':''}>${l}</button>`).join('')}</div>
     ${f.mode==='cont'?`<label class="ccf"><span>どの大会の続きか</span><select data-lv="tid">${op.map(o=>`<option value="${o.id}" ${o.id===f.tid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>${lvFld('label','フライト・Day',f.label,'例 Day 2')}`
       :`${lvFld('series','大会名（シリーズ）',f.series,'例 JOPT')}${lvFld('name','トーナメント名',f.name,'例 Main Event')}${lvFld('label','フライト・Day（任意）',f.label,'例 Day 1A')}${dl('lv-dl1',nm.series)}${dl('lv-dl2',nm.name)}`}
-    <div class="g2">${lvFld('cost','今回払った費用（円）',f.cost,'例 50000',1)}${lvFld('start','開始スタック（任意）',f.start,'例 30000',1)}</div>
+    <div class="g2">${lvFld('cost','今回払った費用（円）',f.cost,'例 50000',1)}${lvFld('start','スタートスタック',f.start,'任意・例 30000',1)}</div>
     <p class="fine" style="margin:0 0 12px">${f.mode==='cont'?'Day 2 など費用がない続きは、費用を 0 のままにします。チップの記録は、その大会の続きからになります。':'リエントリーの費用は、あとから「リエントリー」を押すたびに足されます。'}卓の席と賞金表はリセットされます。プレイヤーの記録は名簿に残ります。</p>
     <button class="btn pri" data-a="lv-go" style="width:100%;min-height:52px">スタート</button>`}
 function lvNet(f,i){return ccInt(f.prize||0)+ccInt(f.bounty||0)+ccInt(f.voucher||0)-i.cost}
