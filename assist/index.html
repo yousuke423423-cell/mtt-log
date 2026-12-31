@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 23:24";
+window.MTT_BUILD="2026-12-31 23:27";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -3888,8 +3888,8 @@ const BK=(()=>{
       t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;B=norm(d);saveB();return true},
     info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid);return {tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
     chips(tid){const t=tour(tid);return t&&Array.isArray(t.chips)?t.chips.slice():[]},
-    // tournaments passed and waiting for their next day: the latest record is a pass, at most 45 days old. Others may have been played since.
-    pending(){const lim=dnum(today())-45,out=[];for(const t of D().tours){const rs=tRecsOf(t.id);if(!rs.length)continue;const r=rs[rs.length-1];if(!isPass(r)||dnum(r.date)<lim)continue;
+    // tournaments passed and waiting for their next day: the latest record is a pass, at most 21 days old. Others may have been played since.
+    pending(){const lim=dnum(today())-21,out=[];for(const t of D().tours){const rs=tRecsOf(t.id);if(!rs.length)continue;const r=rs[rs.length-1];if(!isPass(r)||dnum(r.date)<lim)continue;
         const m=String(r.label||'').match(/day\s*(\d+)/i),c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:null;out.push({tid:t.id,name:tname(t),label:r.label||'',date:r.date,when:md(r.date),next:'Day '+(m?+m[1]+1:2),stack:c>0?c:null})}
       return out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)},
     // the chip log as it stands now; called whenever it changes, so nothing waits for the finish
