@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 12:49";
+window.MTT_BUILD="2026-12-31 13:58";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1135,6 +1135,13 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .rgd{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;font-weight:700;line-height:1.6;color:var(--ink)}
 .rgd span{white-space:nowrap}
 .rgd small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.rgch{width:100%;min-height:48px;margin-top:6px;padding:6px 12px;white-space:normal;line-height:1.4;text-align:left;justify-content:flex-start}
+.rgch .ck{display:none}.rgch.on .ck{display:inline}
+.rgch:disabled{opacity:.45}
+.rgno{margin:6px 0 0}
+#vMental .li .a{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.say small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.say+.say{margin-top:8px}
 /* one line from start to finish */
 .lvcar{width:100%;min-height:52px;margin:0 0 10px;padding:8px 12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;white-space:normal;line-height:1.35;background:var(--surface);border:1px solid var(--seatline)}
 .lvcar .bx{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--ink);display:grid;place-items:center;font-size:15px;font-weight:900;line-height:1}
@@ -1937,11 +1944,13 @@ function renderIcm(){
   if(!opp.includes(ui.spot.v))ui.spot.v=opp[0]??null;
   if(ui.spot.v!=null&&(ui.spot.A==null||!ui.spot.man))spotDefaults(); // the usual case for these two seats, until a value is typed over
   const sp=ui.spot,u=ui.unit==='bb'?'BB':'点',val=x=>x==null?'':(ui.unit==='bb'?nb(x):Math.round(x));
+  const cj=opp.length?chartJam():null,useC=!!(cj&&cj.m)&&ui.eq.src!=='pct'&&!ui.eq.txt.trim();
   $('vIcm').innerHTML=`<section class="card"><h2>大会の状況<button class="mini blue" data-a="ses">編集</button></h2>
     <div class="paysum num">${esc(lines.join('\n')||'賞金表と残り人数が未入力です。')}</div>
     <div class="bar" style="margin-top:8px"><div class="t">残り人数 <b class="num">${s.pay.left?fc(s.pay.left):'—'}</b>${s.avg?' ・ Avg '+fb(s.avg):''}</div><button class="mini" data-a="left-1" ${s.pay.left>2?'':'disabled'}>1人飛んだ（−1）</button></div></section>
   <section class="card"><h2>ICM<span id="icmMode"></span></h2><div id="icmRes"><div class="hint">計算中…</div></div></section>
-  <section class="card" id="icmRg"><h2>コールレンジの変化<span>RPでどれだけ変わるか</span></h2>${opp.length?`<div id="rgCond"></div><div class="rlab">相手がオールインするレンジ（押しやすいハンドから上位何％か）</div><div class="rsel k5">${EQP.map(v=>`<button class="chip num ${!ui.eq.txt&&ui.eq.pct===v?'on':''}" data-a="eqpct" data-v="${v}">${v}%</button>`).join('')}</div>
+  <section class="card" id="icmRg"><h2>コールレンジの変化<span>RPでどれだけ変わるか</span></h2>${opp.length?`<div id="rgCond"></div><div class="rlab">相手がオールインするレンジ</div><button class="chip rgch ${useC?'on':''}" data-a="eqsrc" aria-pressed="${!!useC}" ${cj&&cj.m?'':'disabled'}><span class="ck" aria-hidden="true">✓ </span>${cj&&cj.m?`レンジ表から：${esc(cj.name)}（${cj.pct.toFixed(1)}%）`:'レンジ表から'}</button>${cj&&cj.m?(cj.note?`<p class="fine rgno">${esc(cj.note)}</p>`:''):`<p class="fine rgno">${cj?esc(cj.why):''}下の％で仮に置いてください。</p>`}
+    <div class="rlab">または、押しやすいハンドから上位何％か</div><div class="rsel k5">${EQP.map(v=>`<button class="chip num ${!useC&&!ui.eq.txt&&ui.eq.pct===v?'on':''}" data-a="eqpct" data-v="${v}">${v}%</button>`).join('')}</div>
     <input id="eqTxt" value="${esc(ui.eq.txt)}" placeholder="直接入力する場合：TT+,AJs+,AQo+" autocomplete="off" autocapitalize="characters" aria-label="相手のレンジを直接入力" style="margin-top:8px"><div id="rgRes"></div>`:'<div class="hint">相手のスタックを入力すると使えます。</div>'}</section>
   <section class="card" id="icmSpot"><h2>オールインの条件<div class="unit" role="group" aria-label="入力単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></h2>
     ${opp.length?`<div class="stkrow" style="grid-template-columns:92px 1fr"><div class="who"><span>相手</span></div><select id="spV" aria-label="相手">${opp.map(i=>`<option value="${i}" ${sp.v===i?'selected':''}>${esc((pos[i]?pos[i]+' ':'')+dname(S.players[s.seats[i].pid],i))}</option>`).join('')}</select></div>
@@ -1956,7 +1965,30 @@ function renderIcm(){
 }
 const EQP=[5,10,15,20,25,30,40,50,70,100];let lastIcm=null,eqCache={k:'',r:null},eqT=null;
 function fillIcm(r){lastIcm=r;fillIcm0(r);fillEq()}
-function eqRange(){const m=ui.eq.txt.trim()?parseRange(ui.eq.txt):null;return m&&Object.keys(m).length?{m,lab:'入力したレンジ'}:{m:EQ.top(ui.eq.pct),lab:'上位'+ui.eq.pct+'%',bad:!!ui.eq.txt.trim()}}
+// The opponent's all-in range from the range charts: the all-in part of the chart for the spot between the two seats, at the nearest
+// stack depth. A reason instead of a range when the charts are not loaded, hold no chart for these positions, or hold no all-in there.
+const CPOS=['BTN','CO','HJ','LJ','UTG+1','UTG'];
+function chartPos(seat){const pos=positions(),p=pos[seat],m=Object.keys(pos).length;if(!p)return null;if(p==='BB')return 'BB';if(p==='SB'||p==='SB/BTN')return 'SB';const o=POS[m]||[],off=o.indexOf('BTN')-o.indexOf(p);return off>=0?CPOS[Math.min(off,5)]:null}
+function rgNear(prefix,bbT){let best=null;for(const k in RG)if(k.startsWith(prefix)&&RG[k]&&RG[k].d){const d=+k.slice(prefix.length);if(d>0&&(!best||Math.abs(Math.log(d/bbT))<Math.abs(Math.log(best.bb/bbT))))best={k,bb:d,ch:RG[k]}}return best}
+function chartJam(){const s=ses(),sp=ui.spot,v=sp.v,bb=s.bb;if(v==null||!sp.kind||!(bb>0)||!s.seats[v])return null;
+  if(!Object.keys(RG).length)return {why:'レンジ表が読み込まれていません。'};
+  const hp=chartPos(0),vp=chartPos(v),H=s.seats[0].stack,V=s.seats[v].stack,tail=p=>p==='SB'||p==='BB'?[p]:CPOS.slice(CPOS.indexOf(p));
+  if(!hp||!vp||!(H>0)||!(V>0))return {why:'席の位置かスタックが決まっていません。'};
+  let hit=null,g=null,real=Math.min(H,V)/bb,exact='';
+  if(sp.kind==='open'){real=V/bb;exact=vp;for(const p of tail(vp)){hit=rgNear('open|'+p+'|',real);if(hit){g={kind:'open',pos:p};break}}}        // an open all-in follows the opponent's own stack
+  else if(vp==='BB'){exact=hp;for(const p of tail(hp)){hit=rgNear('bb|'+p+'|',real);if(hit){g={kind:'bb',pos:p};break}}}
+  else{exact=vp;out:for(const q of tail(vp))for(const p of tail(hp)){hit=rgNear('b3|'+q+'|'+p+'|',real);if(hit){g={kind:'b3',pos:q,vs:p};break out}}}
+  if(!hit)return {why:'レンジ表に、この位置どうしのチャートがありません。'};
+  const m={};let tot=0;for(let i=0;i<169;i++){const a=+hit.ch.d[i*3+1]||0;if(a>0){m[i]=Math.min(100,a);tot+=Math.min(100,a)*combos(i)}}
+  const name=rtitle(g)+' ・ '+hit.bb+'BB',rb=trimNum(Math.round(real*10)/10)+'BB',r=hit.bb/real;
+  if(!(tot>0))return {why:'レンジ表（'+name+'）には、オールインするハンドがありません。'};
+  const note=(g.pos!==exact?exact+' のチャートが無いため、'+g.pos+' のチャートで代用しています。':'')+(r>1.25?'チャートは'+hit.bb+'BB、実際は'+rb+'です。実際のほうが浅いので、相手のレンジはこれより広い可能性があります。':r<.8?'チャートは'+hit.bb+'BB、実際は'+rb+'です。実際のほうが深いので、相手のレンジはこれより狭い可能性があります。':'');
+  return {m,name,pct:tot/1326,note}}
+function eqRange(){const t=ui.eq.txt.trim(),m=t?parseRange(ui.eq.txt):null;if(m&&Object.keys(m).length)return {m,lab:'入力したレンジ'};
+  const c=ui.eq.src!=='pct'?chartJam():null;if(c&&c.m)return {m:c.m,lab:'レンジ表（'+c.name+'）のオールイン',chart:true,bad:!!t};
+  return {m:EQ.top(ui.eq.pct),lab:'上位'+ui.eq.pct+'%',bad:!!t}}
+// which way of setting the opponent's range is in use: the chart, a percentage, or what was typed
+function eqMarks(){const c=document.querySelector('[data-a="eqsrc"]'),t=ui.eq.txt.trim(),useC=!!c&&!c.disabled&&ui.eq.src!=='pct'&&!t;if(c){c.classList.toggle('on',useC);c.setAttribute('aria-pressed',useC)}document.querySelectorAll('[data-a="eqpct"]').forEach(b=>b.classList.toggle('on',!useC&&!t&&+b.dataset.v===ui.eq.pct))}
 function fillEq(){
   fillRg(lastIcm);
   const el=$('eqRes');if(!el)return;const c=ui.eq.cards;
@@ -2124,7 +2156,8 @@ document.addEventListener('click',async e=>{
     case 'pv':ui.pv=d.v;render();$('main').scrollTop=0;break;
     case 'hlopen':closeSheet();HL.open(d.id);break;
     case 'eqcard':ui.pk={i:ui.eq.cards[0]&&!ui.eq.cards[1]?1:+d.i,t:'eq'};openSheet('pick');break;
-    case 'eqpct':{ui.eq.pct=+d.v;ui.eq.txt='';const i=$('eqTxt');if(i)i.value='';document.querySelectorAll('[data-a="eqpct"]').forEach(b=>b.classList.toggle('on',+b.dataset.v===ui.eq.pct));fillEq();break}
+    case 'eqpct':{ui.eq.pct=+d.v;ui.eq.src='pct';ui.eq.txt='';const i=$('eqTxt');if(i)i.value='';eqMarks();fillEq();break}
+    case 'eqsrc':{ui.eq.src='auto';ui.eq.txt='';const i=$('eqTxt');if(i)i.value='';eqMarks();fillEq();break}
     case 'icmv':{const v=+d.seat;if(ui.spot.v!==v){ui.spot.v=v;spotDefaults();renderIcm()}break}
     case 'icm-go':{const t=$(d.to);if(t)t.scrollIntoView({block:'start'});break}
     case 'spk':ui.spot.K=d.v;document.querySelectorAll('[data-a="spk"]').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));if(lastIcm)fillIcm(lastIcm);break;
@@ -2301,7 +2334,7 @@ document.addEventListener('input',e=>{
   else if(t.dataset.pr!=null){const r=s.pay.rows[+t.dataset.pr],v=num();if(!r)return;r[t.dataset.k]=v==null?null:Math.round(v);save();if(t.dataset.k==='amt')$('payh'+t.dataset.pr).textContent=r.amt?fm(r.amt):'';updPaySum()}
   else if(t.id==='pLeft'||t.id==='pItm'||t.id==='pEnt'){const v=parseInt(t.value,10);s.pay[{pLeft:'left',pItm:'itm',pEnt:'entries'}[t.id]]=v>0?v:null;save();updPaySum()}
   else if(t.id==='spB'){const v=num();ui.spot.B=v>0?v:null;if(lastIcm)fillIcm(lastIcm)}
-  else if(t.id==='eqTxt'){ui.eq.txt=t.value;document.querySelectorAll('[data-a="eqpct"]').forEach(b=>b.classList.toggle('on',!t.value.trim()&&+b.dataset.v===ui.eq.pct));clearTimeout(eqT);eqT=setTimeout(fillEq,350)}
+  else if(t.id==='eqTxt'){ui.eq.txt=t.value;eqMarks();clearTimeout(eqT);eqT=setTimeout(fillEq,350)}
   else if(t.id==='spA'||t.id==='spD'||t.id==='spI'){const v=num();ui.spot[t.id[2]]=v==null?null:(ui.unit==='bb'?v*s.bb:v);ui.spot.man=true;scheduleIcm()}
 });
 document.addEventListener('change',async e=>{const t=e.target;
@@ -2405,7 +2438,7 @@ function fillRg(r){const el=$('rgRes'),ce=$('rgCond');if(!el||!ce)return;const s
   <div class="rgl"><span><i class="k"></i>コール（${nk}種類）</span><span><i class="d"></i>RPで外れる（${dr.length}種類）</span>${ad.length?`<span><i class="a"></i>バウンティで入る（${ad.length}種類）</span>`:''}<span><i class="f"></i>フォールド</span>${me>=0?`<span><i class="f me"></i>自分のハンド（${handName(me)}・${cn[k[me]]}）</span>`:''}</div>
   ${dr.length?`<div class="lab">RPで外れるハンド（数字は、このレンジに対する勝率）</div><p class="rgd num">${list(dr)}</p>`:''}${ad.length?`<div class="lab">バウンティで入るハンド（数字は、このレンジに対する勝率）</div><p class="rgd num">${list(ad)}</p>`:''}
   ${g.bad?`<p class="fine" style="color:var(--danger);font-weight:700">直接入力は読み取れなかったため、上位${ui.eq.pct}%で計算しています。</p>`:''}
-  <details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手は「${g.lab}」でオールインし、あなたのコールでアクションが終わる1対1の場面です。各ハンドの勝率が必要勝率以上ならコールに入れています。上位％は、オールインに使われやすい順（1対1のプッシュ／フォールド均衡で、深いスタックでも押すハンドから）に並べたものです。実際の相手のレンジとは異なるので、広め・狭めを試してください。相手のレンジ自体もICMで変わりますが、ここでは選んだレンジのまま計算しています。自分からオールインする場面は扱っていません。ハンド同士の勝率は、1組あたり40万回の試行で作った表（誤差は0.2%未満）を使っています。</p></details>`}
+  <details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手は「${g.lab}」でオールインし、あなたのコールでアクションが終わる1対1の場面です。各ハンドの勝率が必要勝率以上ならコールに入れています。${g.chart?'相手のレンジは、レンジ表のチャートのうちオールインの部分を、ハンドごとの頻度のまま使っています。レンジ表がICMを含まない解の場合、ICMの圧力がかかる場面では相手のレンジも変わります。':'上位％は、オールインに使われやすい順（1対1のプッシュ／フォールド均衡で、深いスタックでも押すハンドから）に並べたものです。実際の相手のレンジとは異なるので、広め・狭めを試してください。相手のレンジ自体もICMで変わりますが、ここでは選んだレンジのまま計算しています。'}自分からオールインする場面は扱っていません。ハンド同士の勝率は、1組あたり40万回の試行で作った表（誤差は0.2%未満）を使っています。</p></details>`}
 
 /* ================= hand log (the former MTT LOG, now a tab) ================= */
 const HL=(()=>{
@@ -2975,6 +3008,9 @@ const MT=(()=>{
     if(!m.rules||typeof m.rules!=='object'||!Array.isArray(m.rules.items))m.rules={items:[],on:[]};if(!Array.isArray(m.rules.on))m.rules.on=[];
     if(!Array.isArray(m.log))m.log=[];if(!Array.isArray(m.mhh))m.mhh=[];return m;
   }
+  // a record can carry several kinds of feeling; older records carry one, in ty
+  const tyL=e=>Array.isArray(e.tys)&&e.tys.length?e.tys.filter(k=>TYN[k]):e.ty&&TYN[e.ty]?[e.ty]:[];
+  const tyN=(e,max)=>{const a=tyL(e).map(k=>TYN[k]);return max&&a.length>max?a.slice(0,max).join('・')+' ほか'+(a.length-max):a.join('・')};
   const say=ty=>(ty&&(M().cfg.says[ty]||SAY[ty]))||'結果ではなく、次の1ハンドの判断に集中する。';
   const floor=()=>M().cfg.floor.split('\n').map(x=>x.trim()).filter(Boolean);
   // the current session: newest entries without a gap of five hours, and not older than twelve
@@ -2987,10 +3023,10 @@ const MT=(()=>{
   }
   /* ----- tab ----- */
   const gb=g=>`<span class="gb ${g}">${g}</span>`;
-  function row(e){return `<button class="li" data-m="open" data-id="${e.id}">${gb(e.g)}<span class="mid"><span class="a">${e.ty?TYN[e.ty]:e.g==='A'?'良い状態':'種類なし'}${e.iv&&(e.ty||e.g!=='A')?` ・ 強さ${e.iv}`:''}</span><span class="b num">${tm(e.t)}${e.lvl?' ・ '+esc(e.lvl):''}${e.bb!=null?' ・ '+e.bb+'BB':''}${e.trg&&e.trg.length?' ・ '+esc(e.trg.join('、')):''}${e.act&&e.act.length?' → '+esc(e.act.join('、')):''}${e.note?' ・ '+esc(e.note):''}</span></span><span class="r">${e.eff!=null?EFF[e.eff][1]:e.ty?'？':''}</span></button>`}
+  function row(e){return `<button class="li" data-m="open" data-id="${e.id}">${gb(e.g)}<span class="mid"><span class="a">${tyL(e).length?tyN(e):e.g==='A'?'良い状態':'種類なし'}${e.iv&&(tyL(e).length||e.g!=='A')?` ・ 強さ${e.iv}`:''}</span><span class="b num">${tm(e.t)}${e.lvl?' ・ '+esc(e.lvl):''}${e.bb!=null?' ・ '+e.bb+'BB':''}${e.trg&&e.trg.length?' ・ '+esc(e.trg.join('、')):''}${e.act&&e.act.length?' → '+esc(e.act.join('、')):''}${e.note?' ・ '+esc(e.note):''}</span></span><span class="r">${e.eff!=null?EFF[e.eff][1]:tyL(e).length?'？':''}</span></button>`}
   function stats(){
     const L=M().log;if(L.length<3)return `<div class="hint">記録が3件ほどたまると、どの種類が多いか、どの言葉が効いているかがここに出ます。</div>`;
-    const by={};for(const e of L)if(e.ty){const b=by[e.ty]=by[e.ty]||{n:0,iv:0,ok:0,rated:0};b.n++;b.iv+=e.iv||0;if(e.eff!=null){b.rated++;if(e.eff===2)b.ok++}}
+    const by={};for(const e of L)for(const k of tyL(e)){const b=by[k]=by[k]||{n:0,iv:0,ok:0,rated:0};b.n++;b.iv+=e.iv||0;if(e.eff!=null){b.rated++;if(e.eff===2)b.ok++}}
     const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n),max=rows.length?rows[0][1].n:1,g={A:0,B:0,C:0};for(const e of L)g[e.g]++;
     const st={pre:0,itm:0};for(const e of L)if(e.g!=='A'&&st[e.stage]!=null)st[e.stage]++;
     return `<div class="gshare num">${['A','B','C'].map(k=>`<div class="${k}" style="flex:${g[k]||0.0001}">${g[k]?k+' '+Math.round(g[k]/L.length*100)+'%':''}</div>`).join('')}</div>
@@ -3007,7 +3043,7 @@ const MT=(()=>{
     const m=M(),T=today(),l=T[0],bad=T.filter(e=>e.g!=='A');
     $('vMental').innerHTML=`<section class="card"><button class="btn pri two" data-m="check" style="width:100%;min-height:60px">今の状態を記録する<small>10秒 ・ タップだけ</small></button>
       <button class="btn two" data-m="burn" style="width:100%;min-height:56px;margin-top:8px">殴り書きして燃やす<small>書いた内容は残りません${M().burns?' ・ これまで '+M().burns+'回':''}</small></button>
-      <div class="mnow">${l?`直近：${gb(l.g)} ${l.ty?TYN[l.ty]+' ・ 強さ'+l.iv+' ・ ':''}${ago(l.t)}`:'崩れたときだけでなく、良い状態のときも記録すると、差が見えてきます。'}</div></section>
+      <div class="mnow">${l?`直近：${gb(l.g)} ${tyL(l).length?tyN(l,2)+' ・ 強さ'+l.iv+' ・ ':''}${ago(l.t)}`:'崩れたときだけでなく、良い状態のときも記録すると、差が見えてきます。'}</div></section>
     ${pattern()}<section class="card"><h2>${esc(rtl())}<span>${m.rules.items.length?m.rules.items.length+'項目'+(m.rules.on.length?' ・ 当てはまる '+m.rules.on.length:''):'自分専用 ・ この端末だけに保存'}</span></h2>${m.rules.items.length?`<button class="btn" data-m="rules" style="width:100%">読む</button>`:`<p class="fine" style="margin:0 0 10px">見たいときに見返す言葉を、自分で入れておけます。名前も自由に付けられます。内容はこの端末の中だけに保存され、公開されているアプリには入りません。</p><button class="btn" data-m="rules-edit" style="width:100%">言葉を入れる</button>`}</section>
     <section class="card"><h2>今日の重点<span>プレー中に意識する1〜2個</span></h2><textarea id="mt-focus" rows="2" placeholder="例：BBディフェンスを広げすぎない。リバーは時間を使う">${esc(m.cfg.focus)}</textarea>
       <details class="why"><summary>プレー前の準備（1分）</summary><ul class="mlist"><li>眠気・空腹・水分を確かめる。足りなければ先に整える。</li><li>Aゲームの自分：${esc(m.cfg.a||GDEF.A)}</li><li>Cゲームの自分：${esc(m.cfg.c||GDEF.C)}</li><li>崩れたときに守ること：${esc(floor().join('／'))}</li>${m.cfg.signs?`<li>自分の初期サイン：${esc(m.cfg.signs)}</li>`:''}</ul></details></section>
@@ -3030,8 +3066,8 @@ const MT=(()=>{
     ${c.g&&c.g!=='A'||c.trg.length||c.act.length?['trg','act'].map(k=>`<div class="lab">${k==='trg'?'きっかけ（何が起きたか ・ いくつでも）':'やってしまった行動（いくつでも ・ なければ選ばない）'}</div>
     <div class="seg sgk">${kdList(k).map(x=>`<button class="chip tk ${c[k].includes(x)?'on':''}" data-m="kd" data-k="${k}" data-v="${esc(x)}" aria-pressed="${c[k].includes(x)}">${c[k].includes(x)?'✓ ':''}${esc(x)}</button>`).join('')}${c.add===k?'':`<button class="chip tk add" data-m="kd-add" data-k="${k}">＋ 自分の言葉で追加</button>`}</div>
     ${c.add===k?`<div class="mkadd"><input id="mt-kdin" maxlength="24" placeholder="${k==='trg'?'例 3ベットに降ろされた':'例 コールドコールを増やした'}" autocomplete="off" aria-label="追加する${KD[k].name}"><button class="btn" data-m="kd-put" data-k="${k}">追加</button></div>`:''}`).join(''):''}
-    <div class="lab">気持ちの種類（近いものを1つ。なければ選ばない）</div>
-    <div class="seg">${TY.map(([k,n])=>`<button class="chip ${c.ty===k?'on':''}" data-m="ty" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="lab">気持ちの種類（当てはまるものをいくつでも ・ なければ選ばない）</div>
+    <div class="seg">${TY.map(([k,n])=>`<button class="chip ${c.tys.includes(k)?'on':''}" data-m="ty" data-v="${k}" aria-pressed="${c.tys.includes(k)}">${c.tys.includes(k)?'✓ ':''}${n}</button>`).join('')}</div>
     <div class="lab">強さ（1 かすかに 〜 5 判断できない）</div>
     <div class="rsel k5">${[1,2,3,4,5].map(i=>`<button class="chip num ${c.iv===i?'on':''}" data-m="iv" data-v="${i}">${i}</button>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="chip ${c.mark?'on':''}" data-m="mk" style="flex:none">${c.mark?'✓ ':''}今のハンドに印も付ける</button></div>
@@ -3041,14 +3077,14 @@ const MT=(()=>{
   function resetHTML(){
     const e=M().log.find(x=>x.id===u.id);if(!e)return sh('整える');const hard=e.g==='C'||e.iv>=4;
     const tg=e.trg||[],prev=M().log.filter(x=>x.id!==e.id&&(x.trg||[]).some(k=>tg.includes(k))),pa=cnt(prev,'act');
-    return sh(`${e.g}${e.ty?' ・ '+TYN[e.ty]:''}`)+`${tg.length||(e.act||[]).length?`<div class="mrec"><small>今回の記録</small><b>${esc(tg.join('、')||'きっかけなし')}${(e.act||[]).length?' → '+esc(e.act.join('、')):''}</b></div>`:''}
+    return sh(`${e.g}${tyL(e).length>1?' ・ 気持ち'+tyL(e).length+'つ':tyL(e).length?' ・ '+tyN(e):''}`)+`${tg.length||(e.act||[]).length?`<div class="mrec"><small>今回の記録</small><b>${esc(tg.join('、')||'きっかけなし')}${(e.act||[]).length?' → '+esc(e.act.join('、')):''}</b></div>`:''}
     ${pa.length?`<div class="mwarn" role="status"><b>このきっかけのあと、これまでに出た行動</b><ul>${pa.slice(0,4).map(([k,n])=>`<li>${esc(k)}<span class="num">${n}回</span></li>`).join('')}</ul><span>次の1周は、これをしないと決めてください。</span></div>`:''}
-    <div class="say">${esc(say(e.ty))}</div>
+    ${(tyL(e).length?tyL(e):[null]).map(k=>`<div class="say">${k&&tyL(e).length>1?`<small>${TYN[k]}</small>`:''}${esc(say(k))}</div>`).join('')}
     ${hard?`<div class="lab">次の1周は、これだけ守る</div><ul class="mlist strong">${floor().map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <div class="lab">呼吸で落ち着く（約30秒）</div>
     <div class="breath"><div class="brc" id="mt-br"></div><div class="brt" id="mt-brt">鼻から吸い、もう一度短く吸い足して、口から長く吐きます。3回。</div></div>
     <button class="btn" data-m="breath" style="width:100%">呼吸を始める</button>
-    ${e.ty?`<div class="lab">上の言葉は効きましたか（あとで答えても構いません）</div><div class="rsel k3">${[2,1,0].map(v=>`<button class="chip ${e.eff===v?'on':''}" data-m="eff" data-v="${v}">${EFF[v][1]} ${EFF[v][0]}</button>`).join('')}</div>`:''}
+    ${tyL(e).length?`<div class="lab">上の言葉は効きましたか（あとで答えても構いません）</div><div class="rsel k3">${[2,1,0].map(v=>`<button class="chip ${e.eff===v?'on':''}" data-m="eff" data-v="${v}">${EFF[v][1]} ${EFF[v][0]}</button>`).join('')}</div>`:''}
     <button class="btn" data-m="burn" style="width:100%;margin-top:16px">まだ収まらない → 殴り書きして燃やす</button>
     <button class="btn pri" data-m="close" style="width:100%;margin-top:8px;min-height:52px">プレーに戻る</button>
     <button class="btn ghost" data-m="del" style="width:100%;margin-top:8px">この記録を削除</button>`;
@@ -3168,7 +3204,7 @@ const MT=(()=>{
     <p class="fine">1行に1つ書きます。「1.」「2.」のように番号を付けた文章を貼り付けた場合は、番号で区切り、途中の改行をつなげます。</p>
     <div class="mnow" id="mt-rn">${n?n+'項目として読み取ります':'まだ何も入っていません'}</div>
     <div class="msave"><button class="btn pri" data-m="rules-save" style="width:100%;min-height:52px">保存する</button>${M().rules.items.length?`<button class="btn ghost" data-m="rules-del" style="width:100%;margin-top:8px">すべて消す</button>`:''}</div>`}
-  function check(){u.ck={g:null,ty:null,iv:3,mark:false,note:'',trg:[],act:[],add:null};openS('check')}
+  function check(){u.ck={g:null,tys:[],iv:3,mark:false,note:'',trg:[],act:[],add:null};openS('check')}
   document.addEventListener('click',async e=>{
     if(e.target.id==='mt-scrim')return closeS();
     const el=e.target.closest('[data-m]');if(!el)return;const a=el.dataset.m,d=el.dataset,m=M();
@@ -3185,12 +3221,12 @@ const MT=(()=>{
       case 'kd-put':{const i=E('kdin'),v=i?i.value.trim().slice(0,24):'',k=d.k;u.ck.note=E('note').value;if(!v){toast('言葉を入れてください');break}
         if(!kdList(k).includes(v)){m.cfg[k].push(v);save()}if(!u.ck[k].includes(v))u.ck[k].push(v);u.ck.add=null;const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
       case 'kd-rm':{if(!await ask('候補から「'+d.v+'」を消しますか？これまでの記録には残ります。','消す'))break;m.cfg[d.k]=m.cfg[d.k].filter(x=>x!==d.v);save();const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
-      case 'ty':u.ck.ty=u.ck.ty===d.v?null:d.v;u.ck.note=E('note').value;renderS();break;
+      case 'ty':{const a=u.ck.tys,i=a.indexOf(d.v);if(i>=0)a.splice(i,1);else a.push(d.v);u.ck.note=E('note').value;const y=E('sheet').scrollTop;renderS();E('sheet').scrollTop=y;break}
       case 'iv':u.ck.iv=+d.v;u.ck.note=E('note').value;renderS();break;
       case 'mk':u.ck.mark=!u.ck.mark;u.ck.note=E('note').value;renderS();break;
-      case 'save':{const c=u.ck;if(!c.g)break;const s=ses(),H=s.seats[0].stack,o=payInfo(),x={id:uid(),t:Date.now(),lvl:s.level||'',bb:H!=null&&s.bb?+nb(H):null,left:s.pay.left||null,stage:o.bubble?'pre':o.itm&&s.pay.left&&s.pay.left<=o.itm?'itm':'',g:c.g,ty:c.ty,iv:c.iv,note:E('note').value.trim().slice(0,80),eff:null,trg:c.trg.slice(),act:c.act.slice()};
+      case 'save':{const c=u.ck;if(!c.g)break;const s=ses(),H=s.seats[0].stack,o=payInfo(),x={id:uid(),t:Date.now(),lvl:s.level||'',bb:H!=null&&s.bb?+nb(H):null,left:s.pay.left||null,stage:o.bubble?'pre':o.itm&&s.pay.left&&s.pay.left<=o.itm?'itm':'',g:c.g,ty:c.tys[0]||null,tys:c.tys.slice(),iv:c.iv,note:E('note').value.trim().slice(0,80),eff:null,trg:c.trg.slice(),act:c.act.slice()};
         if(c.mark)x.hid=HL.bookmark(true);m.log.unshift(x);if(m.log.length>2000)m.log.length=2000;save();
-        if(c.g==='A'&&!c.ty&&!c.trg.length&&!c.act.length){closeS();toast('記録しました');break}u.id=x.id;u.sheet='reset';renderS();E('sheet').scrollTop=0;chip();break}
+        if(c.g==='A'&&!c.tys.length&&!c.trg.length&&!c.act.length){closeS();toast('記録しました');break}u.id=x.id;u.sheet='reset';renderS();E('sheet').scrollTop=0;chip();break}
       case 'open':u.id=d.id;openS('reset');break;
       case 'breath':breath();break;
       case 'eff':{const x=m.log.find(v=>v.id===u.id);if(x){x.eff=x.eff===+d.v?null:+d.v;save();document.querySelectorAll('[data-m="eff"]').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.eff))}break}
@@ -3202,7 +3238,7 @@ const MT=(()=>{
       case 'rl-clear':m.rules.on=[];save();renderS();break;
       case 'rules-save':{const t=E('rtx');if(t)u.rt=t.value;const a=parseRules(u.rt),tt=E('rtt');if(tt)u.rtt=tt.value;m.rules={title:String(u.rtt||'').trim(),items:a,on:JSON.stringify(a)===JSON.stringify(m.rules.items)?m.rules.on:[]};save();if(a.length){u.sheet='rules';renderS();E('sheet').scrollTop=0}else closeS();toast(a.length?a.length+'項目を保存しました':'空のまま保存しました');break}
       case 'rules-del':{if(!await ask('「'+rtl()+'」の言葉をすべて消しますか？元に戻せません。','消す'))break;m.rules={title:m.rules.title||'',items:[],on:[]};save();closeS();toast('消しました');break}
-      case 'cool':u.cd={q1:'',q2:'',q3:'',q4:'',q5:'',ty:(today().filter(x=>x.ty).sort((a,b)=>b.iv-a.iv)[0]||{}).ty||null,use:true};openS('cool');break;
+      case 'cool':u.cd={q1:'',q2:'',q3:'',q4:'',q5:'',ty:tyL(today().filter(x=>tyL(x).length).sort((a,b)=>b.iv-a.iv)[0]||{})[0]||null,use:true};openS('cool');break;
       case 'cdty':u.cd.ty=u.cd.ty===d.v?null:d.v;renderS();break;
       case 'cduse':u.cd.use=!u.cd.use;renderS();break;
       case 'cdsave':{const c=u.cd;if(!(c.q1+c.q2+c.q3+c.q4+c.q5).trim()){toast('1つ以上、書いてから保存してください');break}m.mhh.unshift({id:uid(),t:Date.now(),ty:c.ty,q1:c.q1,q2:c.q2,q3:c.q3,q4:c.q4,q5:c.q5});
