@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 22:23";
+window.MTT_BUILD="2026-12-31 23:24";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1169,6 +1169,14 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .mlvr .bar i{font-style:normal;display:grid;place-items:center;min-width:16px;font-size:11px;font-weight:800;background:var(--ok-bg);color:var(--ok)}
 .mlvr .bar i.B{background:var(--warn-bg);color:var(--warn)}.mlvr .bar i.C{background:var(--danger-bg);color:var(--danger)}
 .mlvr .n{grid-column:2;font-size:12px;font-weight:600;color:var(--muted)}
+.lvp{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.lvp>small{font-size:12px;font-weight:800;color:var(--muted)}
+.lvpb{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:8px 12px;white-space:normal}
+.lvpb span{min-width:0;display:flex;flex-direction:column;gap:2px}
+.lvpb b{font-size:14.5px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.lvpb small{font-size:12px;font-weight:600;color:var(--muted);line-height:1.4}
+.lvpb i{flex:none;font-style:normal;font-size:12.5px;font-weight:800;white-space:nowrap}
+.lvw{margin:10px 0 0}
 /* one line from start to finish */
 .lvcar{width:100%;min-height:52px;margin:0 0 10px;padding:8px 12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;white-space:normal;line-height:1.35;background:var(--surface);border:1px solid var(--seatline)}
 .lvcar .bx{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--ink);display:grid;place-items:center;font-size:15px;font-weight:900;line-height:1}
@@ -1687,10 +1695,14 @@ function ccOld(L){CC.ent=0;const n=L.length,last=L[n-1];return `<div class="lab"
 /* ---------- the tournament in play: one start, one end. Starting makes the results record and ties hands and the chip log to it;
    ending writes the result and the note there and leaves the chip log with the tournament. ---------- */
 function liveInfo(){const s=ses();if(!s.live||!s.rid)return null;const i=BK.live.info(s.rid);if(!i){s.live=false;return null}return i}
+// the tournaments passed and waiting: one button each, which opens the start of their next day already filled in
+function lvPend(){const p=BK.live.pending().slice(0,4);return p.length?`<div class="lvp"><small>通過中の大会（続きから始められます）</small>${p.map(x=>`<button class="btn lvpb" data-a="lv-cont" data-tid="${x.tid}"><span><b>${esc(x.name)}</b><small class="num">${x.label?esc(x.label)+' ・ ':''}${x.when} に通過${x.stack?' ・ '+fc(x.stack)+'点':''}</small></span><i>続きをスタート ›</i></button>`).join('')}</div>`:''}
+// the next day of a passed tournament costs nothing and starts from the stack it ended with
+function lvFill(){const f=ui.lv,p=BK.live.pending().find(x=>x.tid===f.tid);if(p){f.cost='';f.label=p.next;f.start=p.stack?String(p.stack):''}return !!p}
 function liveBlock(){const s=ses(),i=liveInfo();
-  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div></div>`;
+  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.n}エントリー ・ 費用 ¥${fc(i.cost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
   const tn=s.tid?BK.tn(s.tid):'';
-  return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会をスタート</button><p class="fine">名前と費用を入れてスタートすると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。${tn?'<br>次のスタートまで、記録するハンドは「'+esc(tn)+'」につながります。':''}</p></div>`}
+  return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会をスタート</button>${lvPend()}<p class="fine">名前と費用を入れてスタートすると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。${tn?'<br>次のスタートまで、記録するハンドは「'+esc(tn)+'」につながります。':''}</p></div>`}
 const lvFld=(k,l,v,ph,num)=>`<label class="ccf"><span>${l}</span><input ${num?'class="num" type="number" inputmode="numeric" min="0"':'type="text" autocomplete="off"'} data-lv="${k}" value="${esc(v??'')}" placeholder="${ph||''}"${k==='series'?' list="lv-dl1"':k==='name'?' list="lv-dl2"':''}></label>`;
 function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),nm=BK.live.names(),dl=(i,a)=>`<datalist id="${i}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
   return shead('大会をスタート')+`<div class="ccun lvm" role="group" aria-label="新しい大会か、続きか">${[['new','新しい大会'],['cont','続き（Day 2・別フライト）']].map(([v,l])=>`<button class="${f.mode===v?'on':''}" data-a="lv-mode" data-v="${v}" aria-pressed="${f.mode===v}"${v==='cont'&&!op.length?' disabled':''}>${l}</button>`).join('')}</div>
@@ -1713,6 +1725,7 @@ function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('フ�
     <button class="btn pri" data-a="lv-save" style="width:100%;min-height:52px">保存してフィニッシュ</button>`}
 function lvSync(){const el=$('sheet');if(!ui.lv||!el||(ui.sheet!=='lvstart'&&ui.sheet!=='lvend'))return;el.querySelectorAll('[data-lv]').forEach(i=>{ui.lv[i.dataset.lv]=i.value})}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.lv||!ui.lv)return;ui.lv[t.dataset.lv]=t.value;
+  if(t.dataset.lv==='tid'&&ui.sheet==='lvstart'){if(!lvFill())ui.lv.label='';renderSheet();return}
   if(ui.sheet==='lvend'){const i=liveInfo(),o=$('lvNet');if(i&&o){const n=lvNet(ui.lv,i);o.textContent=(n>0?'+':n<0?'−':'')+'¥'+fc(Math.abs(n));o.className='num '+(n>0?'bkp':n<0?'bkn':'')}}});
 function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
   return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('avg','アベレージ',d.avg)}${fl('left','残り人数',d.left)}</div>
@@ -2195,7 +2208,8 @@ document.addEventListener('click',async e=>{
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
     case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:nm,label:'',cost:s.buyin>0?String(s.buyin):'',start:s.start>0?String(s.start):''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
-    case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'&&!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||''}renderSheet();break}
+    case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';lvFill()}}renderSheet();break}
+    case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
     case 'lv-go':{lvSync();const f=ui.lv,cont=f.mode==='cont',cost=ccInt(f.cost)||0,start=ccInt(f.start)||0;
       if(cont?!f.tid:!(String(f.series).trim()||String(f.name).trim())){toast(cont?'続きの大会を選んでください':'大会名かトーナメント名を入れてください');break}
@@ -2210,7 +2224,7 @@ document.addEventListener('click',async e=>{
     case 'lv-prov':{lvSync();ui.lv.prov=d.v==='1';renderSheet();break}
     case 'lv-save':{lvSync();const f=ui.lv,i=liveInfo();if(!i){closeSheet();break}
       BK.live.end(s.rid,{prize:ccInt(f.prize)||0,bounty:ccInt(f.bounty)||0,voucher:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
-      s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました。続きは「大会をスタート」→「続き」から':'お疲れさまでした。結果を収支に記録しました');break}
+      s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました':'お疲れさまでした。結果を収支に記録しました');break}
     case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
     case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
     case 'cc-cancel':CC.ed=null;renderSheet();break;
@@ -3599,7 +3613,7 @@ const BK=(()=>{
     for(const {t,rs} of list){const m=rs[rs.length-1].date.slice(0,7);
       if(m!==curM){curM=m;const mn=recs.filter(r=>r.date.slice(0,7)===m).reduce((s,r)=>s+netOf(r),0);hist+=`<div class="bk-mh"><span>${+m.slice(0,4)}年${+m.slice(5,7)}月</span><span class="num ${sc(mn)}">${sy(mn)}</span></div>`}
       const tn=rs.reduce((s,r)=>s+netOf(r),0),o=a.per[t.id],bad=[o.pv>0?'<i class="bk-tg in">入賞</i>':'',o.rank?`<i class="bk-tg">最終 ${o.rank}位${fz(rs,o.rank)}</i>`:'',o.rank>=1&&o.rank<=8?'<i class="bk-tg in">FT</i>':''].join('');
-      const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${r.fx?'（'+esc(r.fx.cur)+' '+lf(r.fx.cost)+'）':''}${back(r)?' ・ 回収 '+yen(back(r)):''}${r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':''):''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
+      const row=r=>`<button class="bk-r" data-b="rec" data-id="${r.id}"><span class="d num">${md(r.date)}</span><span class="m"><b>${esc(rs.length>1?(r.label||'記録'):[t.series,t.name].filter(Boolean).join(' ')+(r.label?' '+r.label:''))}</b><small class="num">${r.n}エントリー ・ 費用 ${yen(r.cost)}${r.fx?'（'+esc(r.fx.cur)+' '+lf(r.fx.cost)+'）':''}${back(r)?' ・ 回収 '+yen(back(r)):''}${isPass(r)?' ・ 通過'+(r.rank?'（'+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':'')+'）':''):r.rank&&r.rk==='prov'?' ・ 暫定 '+r.rank+'位'+(r.field?' / '+fc(r.field)+'人':''):''}</small></span><span class="n num ${sc(netOf(r))}">${sy(netOf(r))}</span></button>`;
       const nx=[hc[t.id]?'ハンド'+hc[t.id]+'件':'',(t.chips||[]).length>1?'チップ記録'+t.chips.length+'回':''].filter(Boolean).join(' ・ ');
       const nt=t.note?`<button class="bk-nt" data-b="tnote" data-id="${t.id}" aria-label="振り返りを開く"><i class="bk-tg">振り返り</i><span>${esc(t.note)}</span>${nx?`<em class="bk-nx num">${nx}</em>`:''}</button>`:nx?`<button class="bk-nt add" data-b="tnote" data-id="${t.id}">振り返りを開く（${nx}）</button>`:dnum(today())-dnum(rs[rs.length-1].date)<=30?`<button class="bk-nt add" data-b="tnote" data-id="${t.id}">＋ 振り返りを書く</button>`:'';
       hist+=rs.length>1?`<div class="bk-t"><div class="bk-th"><span class="m"><b>${esc([t.series,t.name].filter(Boolean).join(' '))}</b><small>${rs.length}件の記録を1大会として集計${ev(t)} ${bad}</small></span><span class="n num ${sc(tn)}">${sy(tn)}</span></div>${rs.map(row).join('')}${nt}</div>`
@@ -3731,6 +3745,8 @@ const BK=(()=>{
   /* ----- the note of a tournament: saved as it is typed ----- */
   const tSpan=rs=>{const a=rs[0].date,b=rs[rs.length-1].date,f=d=>+d.slice(0,4)+'/'+md(d);return a===b?f(a):f(a)+'〜'+(a.slice(0,4)===b.slice(0,4)?md(b):f(b))};
   const tRecsOf=i=>D().recs.filter(r=>r.tid===i).sort(byDate);
+  // a pass: a record closed as "through to the next day" here (imported rows marked provisional only carry a rank inside a flight)
+  const isPass=r=>r.rk==='prov'&&!r.src;
   function tnoteHTML(){const t=tour(u.nt),rs=t?tRecsOf(t.id):[];if(!t||!rs.length)return sh('振り返り');const net=rs.reduce((a,r)=>a+netOf(r),0),hs=HL.of(t.id);
     return sh('振り返り')+`<div class="bk-box bk-ntb"><b>${esc(tname(t))}</b><small class="num">${tSpan(rs)} ・ 収支 <em class="${sc(net)}">${sy(net)}</em></small></div>
       ${(t.chips||[]).length>1&&typeof ccOld==='function'?ccOld(t.chips):''}
@@ -3872,6 +3888,10 @@ const BK=(()=>{
       t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;B=norm(d);saveB();return true},
     info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid);return {tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
     chips(tid){const t=tour(tid);return t&&Array.isArray(t.chips)?t.chips.slice():[]},
+    // tournaments passed and waiting for their next day: the latest record is a pass, at most 45 days old. Others may have been played since.
+    pending(){const lim=dnum(today())-45,out=[];for(const t of D().tours){const rs=tRecsOf(t.id);if(!rs.length)continue;const r=rs[rs.length-1];if(!isPass(r)||dnum(r.date)<lim)continue;
+        const m=String(r.label||'').match(/day\s*(\d+)/i),c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:null;out.push({tid:t.id,name:tname(t),label:r.label||'',date:r.date,when:md(r.date),next:'Day '+(m?+m[1]+1:2),stack:c>0?c:null})}
+      return out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)},
     // the chip log as it stands now; called whenever it changes, so nothing waits for the finish
     keep(tid,L){const t=tour(tid);if(!t||!Array.isArray(L))return false;t.chips=L.filter(e=>e&&isFinite(e.t)&&isFinite(e.st)).slice(-400).map(e=>({...e}));saveB();return true},
     names(){const d=D();return {series:[...new Set(d.tours.map(t=>t.series).filter(Boolean))].slice(0,60),name:[...new Set(d.tours.map(t=>t.name).filter(Boolean))].slice(0,60)}}
