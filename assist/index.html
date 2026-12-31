@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 12:31";
+window.MTT_BUILD="2026-12-31 12:49";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1121,6 +1121,7 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .rgc{margin:0 0 2px;font-size:13.5px;font-weight:600;line-height:1.7;color:var(--ink2)}
 .rgc b{color:var(--ink)}
 .rgc .mini{margin-left:6px;vertical-align:middle}
+.rgw{margin:6px 0 2px;padding:9px 11px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:700;line-height:1.6}
 .rgs{margin:10px 0 0;font-size:14px;font-weight:700;line-height:1.65}
 .rgg{display:grid;grid-template-columns:repeat(13,1fr);gap:1.5px;margin:12px -8px 0}
 .rgg i{font-style:normal;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;letter-spacing:-.3px;border-radius:2px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--hair)}
@@ -1916,12 +1917,12 @@ function icmCompute(){
   const st=new Float64Array(n);st[0]=H;opp.forEach((x,j)=>st[j+1]=x.stack);for(let j=opp.length+1;j<n;j++)st[j]=rest;
   const pay=payArray(n),scen=[{h:H,v:-1}];
   const D0=(s.sb||0)+(s.bb||0)+(s.ante||0);
-  opp.forEach((x,j)=>{const E=Math.min(H,x.stack);scen.push({h:H+E,v:j+1,vs:x.stack-E},{h:H-E,v:j+1,vs:x.stack+E},{h:H,v:j+1,vs:x.stack+D0},{h:H+E+D0,v:j+1,vs:x.stack-E},{h:H-E,v:j+1,vs:x.stack+E+D0})});
+  opp.forEach((x,j)=>{const E=Math.min(H,x.stack),q=x.q=spotScene(x.seat);scen.push({h:H+E,v:j+1,vs:x.stack-E},{h:H-E,v:j+1,vs:x.stack+E},{h:H-q.I,v:j+1,vs:x.stack+q.D+q.I},{h:H+E+q.D,v:j+1,vs:x.stack-E},{h:H-E,v:j+1,vs:x.stack+E+q.D})});
   let spot=null;const sp=ui.spot,vj=opp.findIndex(x=>x.seat===sp.v);
   if(vj>=0&&sp.A>0){const V=opp[vj].stack,A=Math.min(sp.A,V,H),D=Math.max(0,sp.D||0),I=Math.min(Math.max(0,sp.I||0),A);
     spot={A,D,I,i0:scen.length,bust:A>=V};scen.push({h:H-I,v:vj+1,vs:V+D+I},{h:H+A+D,v:vj+1,vs:V-A},{h:H-A,v:vj+1,vs:V+A+D})}
   const r=icmEval(st,pay,scen),ev=r.ev,total=known+(unknown>0?rest*unknown:0);
-  const out={exact:r.exact,note,ev0:ev[0],share:H/total,n,opps:opp.map((x,j)=>{const b=1+5*j,w=ev[b],l=ev[b+1],up=w-ev[0],dn=ev[0]-l,bf=up>1e-9?dn/up:null,E=Math.min(H,x.stack),cf=ev[b+2],cw=ev[b+3],cl=ev[b+4];return {seat:x.seat,stack:x.stack,bf,rp:bf==null?null:(bf/(1+bf)-.5)*100,win:w,lose:l,chip:E/(2*E+D0)*100,icm:cw-cl>1e-9?(cf-cl)/(cw-cl)*100:null}})};
+  const out={exact:r.exact,note,ev0:ev[0],share:H/total,n,opps:opp.map((x,j)=>{const b=1+5*j,w=ev[b],l=ev[b+1],up=w-ev[0],dn=ev[0]-l,bf=up>1e-9?dn/up:null,E=Math.min(H,x.stack),cf=ev[b+2],cw=ev[b+3],cl=ev[b+4];return {seat:x.seat,stack:x.stack,kind:x.q.kind,bf,rp:bf==null?null:(bf/(1+bf)-.5)*100,win:w,lose:l,chip:(E-x.q.I)/(2*E+x.q.D)*100,icm:cw-cl>1e-9?(cf-cl)/(cw-cl)*100:null}})};
   if(spot){const f=ev[spot.i0],w=ev[spot.i0+1],l=ev[spot.i0+2],C=spot.A-spot.I;out.spot={D:spot.D,I:spot.I,bust:spot.bust,chip:C/(2*spot.A+spot.D)*100,icm:w-l>1e-9?(f-l)/(w-l)*100:null,fold:f,win:w,lose:l,C,A:spot.A}}
   return out;
 }
@@ -1934,20 +1935,20 @@ function renderIcm(){
   const rows=s.seats.map((x,i)=>{if(i===0)return stackRow(0,`<span>Hero</span><small>${pos[0]||''}</small>`);const p=x.pid&&S.players[x.pid];return p?stackRow(i,`<span>${esc(dname(p,i))}</span><small>${pos[i]||''}</small>`):''}).join('');
   const opp=s.seats.map((x,i)=>i>0&&x.pid&&x.stack>0?i:0).filter(Boolean);
   if(!opp.includes(ui.spot.v))ui.spot.v=opp[0]??null;
-  if(ui.spot.A==null&&ui.spot.v!=null)spotDefaults(); // start from the usual case: the effective stack all-in into the blinds and ante
+  if(ui.spot.v!=null&&(ui.spot.A==null||!ui.spot.man))spotDefaults(); // the usual case for these two seats, until a value is typed over
   const sp=ui.spot,u=ui.unit==='bb'?'BB':'点',val=x=>x==null?'':(ui.unit==='bb'?nb(x):Math.round(x));
   $('vIcm').innerHTML=`<section class="card"><h2>大会の状況<button class="mini blue" data-a="ses">編集</button></h2>
     <div class="paysum num">${esc(lines.join('\n')||'賞金表と残り人数が未入力です。')}</div>
     <div class="bar" style="margin-top:8px"><div class="t">残り人数 <b class="num">${s.pay.left?fc(s.pay.left):'—'}</b>${s.avg?' ・ Avg '+fb(s.avg):''}</div><button class="mini" data-a="left-1" ${s.pay.left>2?'':'disabled'}>1人飛んだ（−1）</button></div></section>
   <section class="card"><h2>ICM<span id="icmMode"></span></h2><div id="icmRes"><div class="hint">計算中…</div></div></section>
-  <section class="card" id="icmRg"><h2>コールレンジの変化<span>RPでどれだけ変わるか</span></h2>${opp.length?`<div id="rgCond"></div><div class="rlab">相手がオールインするレンジ（強い順に上位何％か）</div><div class="rsel k5">${EQP.map(v=>`<button class="chip num ${!ui.eq.txt&&ui.eq.pct===v?'on':''}" data-a="eqpct" data-v="${v}">${v}%</button>`).join('')}</div>
+  <section class="card" id="icmRg"><h2>コールレンジの変化<span>RPでどれだけ変わるか</span></h2>${opp.length?`<div id="rgCond"></div><div class="rlab">相手がオールインするレンジ（押しやすいハンドから上位何％か）</div><div class="rsel k5">${EQP.map(v=>`<button class="chip num ${!ui.eq.txt&&ui.eq.pct===v?'on':''}" data-a="eqpct" data-v="${v}">${v}%</button>`).join('')}</div>
     <input id="eqTxt" value="${esc(ui.eq.txt)}" placeholder="直接入力する場合：TT+,AJs+,AQo+" autocomplete="off" autocapitalize="characters" aria-label="相手のレンジを直接入力" style="margin-top:8px"><div id="rgRes"></div>`:'<div class="hint">相手のスタックを入力すると使えます。</div>'}</section>
   <section class="card" id="icmSpot"><h2>オールインの条件<div class="unit" role="group" aria-label="入力単位"><button data-a="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button><button data-a="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button></div></h2>
     ${opp.length?`<div class="stkrow" style="grid-template-columns:92px 1fr"><div class="who"><span>相手</span></div><select id="spV" aria-label="相手">${opp.map(i=>`<option value="${i}" ${sp.v===i?'selected':''}>${esc((pos[i]?pos[i]+' ':'')+dname(S.players[s.seats[i].pid],i))}</option>`).join('')}</select></div>
     <div class="g3 caps"><span>相手の<br>オールイン額</span><span>他のポット<br>（SB・BB・Ante）</span><span>自分の<br>既出分</span></div>
     <div class="g3"><label class="inl"><input id="spA" class="num" type="number" inputmode="decimal" step="any" min="0" value="${val(sp.A)}" aria-label="相手のオールイン額"><span>${u}</span></label><label class="inl"><input id="spD" class="num" type="number" inputmode="decimal" step="any" min="0" value="${val(sp.D)}" aria-label="その他のポット"><span>${u}</span></label><label class="inl"><input id="spI" class="num" type="number" inputmode="decimal" step="any" min="0" value="${val(sp.I)}" aria-label="自分の既出分"><span>${u}</span></label></div>
     <div class="stkrow" style="margin-top:10px"><div class="who"><span>バウンティ</span><small>相手に懸かった額</small></div><label class="inl"><input id="spB" class="num" type="number" inputmode="decimal" step="any" min="0" value="${sp.B??''}" placeholder="なし" aria-label="相手のバウンティ額"><span>額</span></label><div class="unit" role="group" aria-label="バウンティの種類" style="justify-self:start"><button data-a="spk" data-v="pko" class="${sp.K==='pko'?'on':''}" style="padding:0 9px">PKO</button><button data-a="spk" data-v="ko" class="${sp.K==='ko'?'on':''}" style="padding:0 9px">KO</button></div></div>
-    <button class="mini" data-a="sp-def" style="margin-top:8px">標準の値を入れる</button><div id="spotRes"></div>`:'<div class="hint">相手のスタックを入力すると使えます。</div>'}</section>
+    <button class="mini" data-a="sp-def" style="margin-top:8px">標準の値を入れる</button><p class="fine">標準の値は、席の位置から決めています。相手が先に動くなら相手のオープンオールイン、後ならあなたの2BBのオープンへのオールインです。スタックやボタンが変わると、書き換えるまで自動で追従します。</p><div id="spotRes"></div>`:'<div class="hint">相手のスタックを入力すると使えます。</div>'}</section>
   <section class="card"><h2>自分のカードで確かめる<span>相手のレンジは上で選んだもの</span></h2>
     <div class="row"><div class="cards" style="flex:none"><button data-a="eqcard" data-i="0" aria-label="あなたのカード1">${pc(ui.eq.cards[0])}</button><button data-a="eqcard" data-i="1" aria-label="あなたのカード2">${pc(ui.eq.cards[1])}</button></div><div class="hint">${ui.eq.cards.every(Boolean)?'オールインしてボードを最後まで開く前提の勝率です。':'カードをタップして、あなたのハンドを選びます。'}</div></div><div id="eqRes"></div></section>
   <section class="card" id="icmStk"><h2>スタック<span>点数かBBで入力</span></h2>${rows}${s.seats.some((x,i)=>i>0&&x.pid)?'':'<p class="fine">相手は「プレイヤー」で席に座らせると、ここに並びます。</p>'}</section>`;
@@ -1966,7 +1967,7 @@ function fillEq(){
   const sp=lastIcm&&lastIcm.spot,need=sp?(sp.final??sp.chip):null,d=need==null?null:r.eq-need;
   el.innerHTML=`<div class="out3 num"><div class="em"><small>あなたの勝率</small><b>${r.eq.toFixed(1)}%</b></div><div><small>${sp&&sp.finalLab||'必要勝率'}</small><b>${need==null?'—':need.toFixed(1)+'%'}</b></div><div><small>差</small><b class="${d==null?'':d>=1?'pos':d<=-1?'neg':''}">${d==null?'—':(d>=0?'+':'')+d.toFixed(1)+'%'}</b></div></div>
   ${d==null?'<p class="fine">上の「オールインの条件」に相手のオールイン額を入れると、コールできるかを比べます。</p>':`<div class="verdict ${d>=1?'pos':d<=-1?'neg':''}">${d>=1?'コールが有利です（必要勝率を '+d.toFixed(1)+'% 上回る）':d<=-1?'フォールドが有利です（必要勝率に '+(-d).toFixed(1)+'% 足りない）':'ほぼ互角です（差が1%未満で、誤差の範囲）'}</div>`}
-  ${g.bad?`<p class="fine" style="color:var(--danger);font-weight:700">直接入力は読み取れなかったため、上位${ui.eq.pct}%で計算しています。</p>`:''}<details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手のレンジ：${g.lab}（あなたのカードと重なる分を除いて ${Math.round(r.combos)}通り）。上位％は、ランダムなハンドに対する勝率が高い順に並べたもので、実際の相手のレンジとは異なります。相手に合わせて広め・狭めを試してください。8万回の試行による概算で、±0.3%ほどぶれます。</p></details>`;
+  ${g.bad?`<p class="fine" style="color:var(--danger);font-weight:700">直接入力は読み取れなかったため、上位${ui.eq.pct}%で計算しています。</p>`:''}<details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手のレンジ：${g.lab}（あなたのカードと重なる分を除いて ${Math.round(r.combos)}通り）。上位％は、オールインに使われやすい順（1対1のプッシュ／フォールド均衡で、深いスタックでも押すハンドから）に並べたものです。実際の相手のレンジとは異なるので、広め・狭めを試してください。8万回の試行による概算で、±0.3%ほどぶれます。</p></details>`;
 }
 function fillIcm0(r){
   const el=$('icmRes');if(!el)return;delete el.dataset.busy;const s=ses(),pos=positions();
@@ -1977,9 +1978,9 @@ function fillIcm0(r){
   el.innerHTML=`<div class="big"><b class="num">${fm(r.ev0)}</b><span>あなたのドルEV ・ チップ持ち分 ${trimNum(r.share*100)}%</span></div>
   <table class="tbl num"><thead><tr><th>相手</th><th>BF</th><th>RP</th><th>必要勝率<br>チップ → ICM</th></tr></thead><tbody>${r.opps.map(o=>{const p=S.players[s.seats[o.seat].pid];
     const cur=o.seat===ui.spot.v;
-    return `<tr class="${cur?'cur':''}" data-a="icmv" data-seat="${o.seat}" role="button" tabindex="0" aria-pressed="${cur}"><td>${cur?'<i class="curm" aria-hidden="true">▶</i>':''}${esc(dname(p,o.seat))}<small>${[pos[o.seat],fb(o.stack)].filter(Boolean).join(' ・ ')}</small></td><td>${o.bf==null?'—':o.bf.toFixed(2)}</td><td>${o.rp==null?'—':`<span class="rp ${cls(o.rp)}">+${o.rp.toFixed(1)}%</span>`}</td><td>${o.chip.toFixed(1)}% → <b style="font-size:15px">${o.icm==null?'—':o.icm.toFixed(1)+'%'}</b></td></tr>`}).join('')}</tbody></table>
+    return `<tr class="${cur?'cur':''}" data-a="icmv" data-seat="${o.seat}" role="button" tabindex="0" aria-pressed="${cur}"><td>${cur?'<i class="curm" aria-hidden="true">▶</i>':''}${esc(dname(p,o.seat))}<small>${[pos[o.seat],fb(o.stack)].filter(Boolean).join(' ・ ')}</small></td><td>${o.bf==null?'—':o.bf.toFixed(2)}</td><td>${o.rp==null?'—':`<span class="rp ${cls(o.rp)}">+${o.rp.toFixed(1)}%</span>`}</td><td>${o.chip.toFixed(1)}% → <b style="font-size:15px">${o.icm==null?'—':o.icm.toFixed(1)+'%'}</b>${o.kind?`<small>${o.kind==='open'?'オープン':'3ベット'}</small>`:''}</td></tr>`}).join('')}</tbody></table>
   <p class="fine">行を押すと、その相手で下の「コールレンジの変化」を出します。<button class="mini" data-a="icm-go" data-to="icmStk" style="margin-left:6px">スタックを直す</button></p>
-  <details class="why"><summary>BF・RP・必要勝率の意味と前提</summary><p class="fine">BF＝バブルファクター、RP＝リスクプレミアム。RPは、その相手と有効スタックでオールインになるとき、チップだけで考えた場合（50%）より余分に必要な勝率です。右端は、その相手が有効スタックをオールインし、SB・BB・Anteがポットにある状況でコールする場合の必要勝率です。${esc(r.note)}${r.exact?'':'順位の出方を多数回試した概算です。'}</p></details>`;
+  <details class="why"><summary>BF・RP・必要勝率の意味と前提</summary><p class="fine">BF＝バブルファクター、RP＝リスクプレミアム。RPは、その相手と有効スタックでオールインになるとき、チップだけで考えた場合（50%）より余分に必要な勝率です。右端は、席の位置から決めた場面でコールする場合の必要勝率です。相手が先に動く位置なら相手のオープンオールイン、後ならあなたの2BBのオープンに対するオールインとし、ブラインドとアンティは、2人のベットに含まれない分だけをポットに数えています。${esc(r.note)}${r.exact?'':'順位の出方を多数回試した概算です。'}</p></details>`;
   const sr=$('spotRes');if(!sr)return;
   if(!r.spot){sr.innerHTML='<p class="fine">相手のオールイン額を入れると、コールに必要な勝率を出します。</p>';return}
   const x=r.spot,d=x.icm==null?null:x.icm-x.chip;
@@ -1993,7 +1994,15 @@ function fillIcm0(r){
   sr.innerHTML=`<div class="out3 num"><div><small>チップだけなら</small><b>${x.chip.toFixed(1)}%</b></div><div class="em"><small>ICM込みの必要勝率</small><b>${x.icm==null?'—':x.icm.toFixed(1)+'%'}</b></div><div><small>上乗せ分</small><b>${d==null?'—':(d>=0?'+':'')+d.toFixed(1)+'%'}</b></div></div>
   <p class="fine">コール額 ${fb(x.C)}。ドルEVは、フォールド ${fm(x.fold)} ／ コールして勝ち ${fm(x.win)} ／ 負け ${fm(x.lose)}。コールでアクションが終わる前提です。</p>`+bty;
 }
-function spotDefaults(){const s=ses(),sp=ui.spot,H=s.seats[0].stack,V=sp.v!=null&&s.seats[sp.v]?s.seats[sp.v].stack:null;if(H>0&&V>0){sp.A=Math.min(H,V);sp.D=(s.sb||0)+(s.bb||0)+(s.ante||0);sp.I=0}}
+// The usual all-in between Hero and one opponent, from where they sit. An opponent who acts first goes all-in as the first raise and
+// Hero faces it (with the blind Hero has posted already in); one who acts later goes all-in over Hero's own open of 2BB.
+// Blinds and the ante count as dead money only where they are not part of either player's own bet.
+function spotScene(v){const s=ses(),pos=positions(),H=s.seats[0].stack,V=s.seats[v]?s.seats[v].stack:0,sb=s.sb||0,bb=s.bb||0,an=s.ante||0,A=Math.min(H,V);
+  const m=Object.keys(pos).length,ord=m===2?['SB/BTN','BB']:(POS[m]||[]),rh=ord.indexOf(pos[0]),rv=ord.indexOf(pos[v]),live=p=>p==='BB'?bb:p==='SB'||p==='SB/BTN'?sb:0;
+  if(rh<0||rv<0||!(bb>0))return {kind:'',A,D:sb+bb+an,I:0,behind:0};
+  const dead=sb+bb+an-live(pos[0])-live(pos[v]);
+  return rv<rh?{kind:'open',A,D:dead,I:Math.min(live(pos[0]),A),behind:m-1-rh}:{kind:'3bet',A,D:dead,I:Math.min(Math.max(2*bb,live(pos[0])),A),behind:0}}
+function spotDefaults(){const s=ses(),sp=ui.spot,H=s.seats[0].stack,V=sp.v!=null&&s.seats[sp.v]?s.seats[sp.v].stack:null;sp.man=false;if(H>0&&V>0){const q=spotScene(sp.v);sp.A=q.A;sp.D=q.D;sp.I=q.I;sp.kind=q.kind;sp.behind=q.behind}}
 
 /* ---------- range view ---------- */
 const handName=idx=>{const i=Math.floor(idx/13),j=idx%13;return i===j?RANKS[i]+RANKS[i]:i<j?RANKS[i]+RANKS[j]+'s':RANKS[j]+RANKS[i]+'o'};
@@ -2293,7 +2302,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='pLeft'||t.id==='pItm'||t.id==='pEnt'){const v=parseInt(t.value,10);s.pay[{pLeft:'left',pItm:'itm',pEnt:'entries'}[t.id]]=v>0?v:null;save();updPaySum()}
   else if(t.id==='spB'){const v=num();ui.spot.B=v>0?v:null;if(lastIcm)fillIcm(lastIcm)}
   else if(t.id==='eqTxt'){ui.eq.txt=t.value;document.querySelectorAll('[data-a="eqpct"]').forEach(b=>b.classList.toggle('on',!t.value.trim()&&+b.dataset.v===ui.eq.pct));clearTimeout(eqT);eqT=setTimeout(fillEq,350)}
-  else if(t.id==='spA'||t.id==='spD'||t.id==='spI'){const v=num();ui.spot[t.id[2]]=v==null?null:(ui.unit==='bb'?v*s.bb:v);scheduleIcm()}
+  else if(t.id==='spA'||t.id==='spD'||t.id==='spI'){const v=num();ui.spot[t.id[2]]=v==null?null:(ui.unit==='bb'?v*s.bb:v);ui.spot.man=true;scheduleIcm()}
 });
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='rimgMulti'){const fs=[...(t.files||[])],g=ui.imgBase;t.value='';if(!fs.length||!g)return;
@@ -2355,8 +2364,9 @@ const EQ=(()=>{
     }
     return {eq:win/iters*100,n:iters,combos:tot};
   }
-  // the 169 hands ordered by all-in equity against a random hand, best first
-  const ORDER='0,14,28,42,56,70,84,1,2,98,3,13,4,26,39,112,15,52,5,16,6,17,27,65,7,40,29,126,18,78,8,9,53,30,10,91,11,19,41,104,66,31,20,117,54,43,12,140,130,21,79,32,143,22,44,67,92,55,156,23,105,33,24,57,45,154,34,80,118,25,68,35,58,131,46,36,69,93,144,81,37,106,71,59,47,157,119,38,168,48,82,94,72,132,49,60,50,83,145,95,85,107,51,120,158,73,61,62,96,108,133,86,63,74,99,146,97,64,87,109,159,121,75,100,134,76,110,113,88,122,147,77,111,101,160,127,123,114,89,135,124,90,148,102,125,128,136,115,161,137,141,103,138,139,129,116,149,142,162,150,152,151,155,153,163,165,164,166,167'.split(',').map(Number);
+  // the 169 hands in the order they are pushed all-in: the deepest stack at which the small blind still pushes the hand in the
+  // heads-up push-or-fold equilibrium (worked out from the equity table), deepest first; ties by equity against a random hand
+  const ORDER='0,14,28,42,56,70,84,1,98,2,13,3,4,26,39,112,15,52,5,16,6,17,27,7,40,126,29,18,9,8,53,30,10,19,11,41,31,43,140,32,44,154,57,58,71,168,45,20,12,55,65,54,85,78,91,117,21,72,59,104,99,130,22,46,69,143,33,86,156,34,68,113,73,23,66,67,35,60,100,127,83,24,25,47,87,79,82,92,36,114,105,48,97,118,74,37,49,101,80,131,81,38,128,144,157,61,50,62,96,111,93,88,141,106,95,119,94,51,132,145,63,158,110,115,107,64,75,120,108,133,146,109,159,76,121,134,122,147,77,160,123,89,135,124,90,102,148,125,136,161,137,103,139,138,129,116,149,142,162,150,152,155,151,153,163,165,164,166,167'.split(',').map(Number);
   function top(pct){const out={};let left=pct/100*1326;for(const idx of ORDER){if(left<=0)break;const w=combos(idx);out[idx]=left>=w?100:Math.round(left/w*100);left-=w}return out}
   return {run,top,ev7,cellCombos,ORDER};
 })();
@@ -2379,7 +2389,9 @@ const cellOf=c=>{const i=RANKS.indexOf(c[0][0]),j=RANKS.indexOf(c[1][0]);return 
 function fillRg(r){const el=$('rgRes'),ce=$('rgCond');if(!el||!ce)return;const s=ses(),x=r&&r.spot,v=ui.spot.v,st=v!=null&&s.seats[v];
   if(!x||!st||!st.pid){ce.innerHTML='';el.innerHTML='<p class="fine">'+(r&&r.need?'上の入力がそろうと、ここに出ます。':'下の「オールインの条件」に相手のオールイン額を入れると、ここに出ます。')+'</p>';return}
   const pos=positions();
-  ce.innerHTML=`<p class="rgc"><b>${esc(dname(S.players[st.pid],v))}</b>（${[pos[v],fb(st.stack)].filter(Boolean).join(' ・ ')}）が <b class="num">${fb(x.A)}</b> をオールイン。ポットにはほかに <span class="num">${fb(x.D)}</span>${x.I>0?'、自分の既出分 <span class="num">'+fb(x.I)+'</span>':''}。<button class="mini" data-a="icm-go" data-to="icmSpot">条件を変える</button></p>`;
+  const who=`<b>${esc(dname(S.players[st.pid],v))}</b>（${[pos[v],fb(st.stack)].filter(Boolean).join(' ・ ')}）`,kd=ui.spot.kind,bh=kd==='open'&&!ui.spot.man?ui.spot.behind||0:0,pot=`ポットにはほかに <span class="num">${fb(x.D)}</span>。`;
+  ce.innerHTML=`<p class="rgc">${kd==='3bet'&&x.I>0?`あなた${pos[0]?'（'+pos[0]+'）':''}の <span class="num">${fb(x.I)}</span> のオープンに、${who}が <b class="num">${fb(x.A)}</b> をオールイン。${pot}`
+    :`${who}が${kd==='open'?'先に':''} <b class="num">${fb(x.A)}</b> をオールイン。${x.I>0?`あなた${pos[0]?'（'+pos[0]+'）':''}は <span class="num">${fb(x.I)}</span> を出しています。`:kd==='open'&&pos[0]?`あなたは${pos[0]}。`:''}${pot}`}<button class="mini" data-a="icm-go" data-to="icmSpot">条件を変える</button></p>${bh?`<p class="rgw" role="note">あなたの後ろに、まだ${bh}人が残っています。コールしても終わらないので、実際のコールレンジはこれより狭くなります。</p>`:''}`;
   const g=eqRange(),eq=EQM.vs(g.m),t0=x.chip,t1=x.final??x.chip,lab=(x.finalLab||'').replace('の必要勝率','')||'ICM込み',same=x.icm==null;
   const k=new Uint8Array(169);let c0=0,c1=0,nk=0,any=false;const dr=[],ad=[];
   for(let i=0;i<169;i++){if(!isFinite(eq[i]))continue;any=true;const a=eq[i]>=t0,b=eq[i]>=t1;k[i]=a&&b?1:a?2:b?3:0;if(a)c0+=combos(i);if(b)c1+=combos(i);if(a&&b)nk++;if(k[i]===2)dr.push(i);if(k[i]===3)ad.push(i)}
@@ -2393,7 +2405,7 @@ function fillRg(r){const el=$('rgRes'),ce=$('rgCond');if(!el||!ce)return;const s
   <div class="rgl"><span><i class="k"></i>コール（${nk}種類）</span><span><i class="d"></i>RPで外れる（${dr.length}種類）</span>${ad.length?`<span><i class="a"></i>バウンティで入る（${ad.length}種類）</span>`:''}<span><i class="f"></i>フォールド</span>${me>=0?`<span><i class="f me"></i>自分のハンド（${handName(me)}・${cn[k[me]]}）</span>`:''}</div>
   ${dr.length?`<div class="lab">RPで外れるハンド（数字は、このレンジに対する勝率）</div><p class="rgd num">${list(dr)}</p>`:''}${ad.length?`<div class="lab">バウンティで入るハンド（数字は、このレンジに対する勝率）</div><p class="rgd num">${list(ad)}</p>`:''}
   ${g.bad?`<p class="fine" style="color:var(--danger);font-weight:700">直接入力は読み取れなかったため、上位${ui.eq.pct}%で計算しています。</p>`:''}
-  <details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手は「${g.lab}」でオールインし、あなたのコールでアクションが終わる1対1の場面です。各ハンドの勝率が必要勝率以上ならコールに入れています。上位％は、ランダムなハンドに対する勝率が高い順に並べたもので、実際の相手のレンジとは異なります。広め・狭めを試してください。相手のレンジ自体もICMで変わりますが、ここでは選んだレンジのまま計算しています。自分からオールインする場面は扱っていません。ハンド同士の勝率は、1組あたり40万回の試行で作った表（誤差は0.2%未満）を使っています。</p></details>`}
+  <details class="why"><summary>相手のレンジ：${g.lab} ・ 計算の前提</summary><p class="fine">相手は「${g.lab}」でオールインし、あなたのコールでアクションが終わる1対1の場面です。各ハンドの勝率が必要勝率以上ならコールに入れています。上位％は、オールインに使われやすい順（1対1のプッシュ／フォールド均衡で、深いスタックでも押すハンドから）に並べたものです。実際の相手のレンジとは異なるので、広め・狭めを試してください。相手のレンジ自体もICMで変わりますが、ここでは選んだレンジのまま計算しています。自分からオールインする場面は扱っていません。ハンド同士の勝率は、1組あたり40万回の試行で作った表（誤差は0.2%未満）を使っています。</p></details>`}
 
 /* ================= hand log (the former MTT LOG, now a tab) ================= */
 const HL=(()=>{
