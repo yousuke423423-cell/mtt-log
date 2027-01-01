@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 12:16";
+window.MTT_BUILD="2027-01-01 12:51";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1205,6 +1205,14 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .lva .btn{min-height:48px;padding:0 8px}
 .lvm{margin:0 0 12px}
 .bk-go{width:100%;min-height:48px;margin-top:8px}
+.fcs{max-width:560px;width:100%;margin:6px auto 0;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:12px;background:var(--raise);text-align:left}
+.fcs .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fcs small{font-size:11px;font-weight:800;color:var(--muted)}
+.fcs b{font-size:14.5px;font-weight:900;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fcs i{flex:none;font-style:normal;font-size:12px;font-weight:800;color:var(--muted)}
+.fcs.empty{background:none;border:1px dashed var(--line);justify-content:space-between;font-size:13px;font-weight:800;color:var(--muted)}
+.ccfo{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--raise);font-size:14px;font-weight:800;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.ccfo small{display:block;font-size:11px;font-weight:800;color:var(--muted)}
 .lvmg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:13.5px;line-height:1.6}
 .lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
 .lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
@@ -1290,7 +1298,7 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
   <button class="seschip" data-a="ses" id="seschip" aria-label="大会の設定を開く"></button>
   <button class="tgl" data-a="theme" id="tgl" aria-label="白と黒の表示を切り替える">◐</button>
 </header>
-<div class="status" id="status" hidden><div class="stw"><div class="in num" id="statusIn"></div><button class="mst" id="mst" data-m="check" aria-label="今の状態を記録する"></button></div></div>
+<div class="status" id="status" hidden><div class="stw"><div class="in num" id="statusIn"></div><button class="mst" id="mst" data-m="check" aria-label="今の状態を記録する"></button></div><button class="fcs" id="fcs" data-a="focus" hidden></button></div>
 <main id="main">
   <div class="wrap" id="vSub"><div class="subsw" role="group" aria-label="表示の切り替え"><button data-a="pv" data-v="table" id="pv-table">この卓</button><button data-a="pv" data-v="roster" id="pv-roster">名簿（全員）</button></div></div>
   <div class="wrap" id="vTable"></div>
@@ -1546,7 +1554,15 @@ function renderStatus(){
   if(o.bubble)c.push(`<div><small>バブルまで</small><b>あと${o.bubble}人</b></div>`);
   else if(o.next)c.push(`<div><small>次の賞金 ${fm(o.next.amt)}</small><b>あと${o.next.need}人</b></div>`);
   $('status').hidden=ui.tab==='bank';$('statusIn').innerHTML=c.join('');$('statusIn').classList.toggle('n4',c.length>=4);MT.chip();
+  // today's focus stays in sight on every screen of play; with nothing written, only the table offers to write one
+  const fo=focusText(),fb=$('fcs');fb.hidden=!fo&&ui.tab!=='table';fb.classList.toggle('empty',!fo);fb.setAttribute('aria-label',fo?'今日の重点を直す':'今日の重点を入れる');
+  fb.innerHTML=fo?`<span class="t"><small>今日の重点</small><b>${esc(fo)}</b></span><i aria-hidden="true">直す</i>`:`<span>今日の重点を入れる</span><i aria-hidden="true">›</i>`;
 }
+function focusText(){return String((((S.mental||{}).cfg)||{}).focus||'').trim()}
+function focusHTML(){return shead('今日の重点')+`<p class="fine" style="margin:0 0 10px">プレー中に意識することを1〜2個。1行に1つ書くと、読みやすくなります。どの画面でも上に出ます。</p>
+  <label class="ccf"><span>意識すること</span><textarea id="fcsTx" rows="4" placeholder="例：BBディフェンスを広げすぎない">${esc(focusText())}</textarea></label>
+  <div class="bk-act"><button class="btn" data-a="focus-clear">消す</button><button class="btn pri" data-a="focus-save">保存</button></div>`}
+const ccFocus=()=>{const fo=focusText();return fo?`<p class="ccfo"><small>今日の重点</small>${esc(fo)}</p>`:''};
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);const m=$('themeColor');if(m)m.content=t==='dark'?'#131314':'#ffffff'}
 applyTheme(document.documentElement.getAttribute('data-theme')||'light');
 function seatXY(i){const n=ses().n,a=Math.PI/2+i*2*Math.PI/n;return [50+40.5*Math.cos(a),50+41.5*Math.sin(a)]}
@@ -1667,7 +1683,7 @@ function ccTotal(){const s=ses(),L=ccList();for(let i=L.length-1;i>=0;i--)if(L[i
 function ccTicks(hi){const raw=(hi||1)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(x=>x*p).find(x=>hi/x<=5)||raw,out=[];for(let v=0;v<=Math.ceil(hi/step-1e-9)*step+step*1e-6;v+=step)out.push(v);return out}
 const ccRo=(cap,cells)=>`<p class="cap">${cap}</p>${cells.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}`;
 const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.length-1].t)?ccMD(e.t)+' ':'')+ccHM(e.t);
-const ccCells=(e,ent)=>{if(ent===undefined)ent=ses().pay.entries;return [['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ent>0?' / '+fc(ent):''):'—']]};
+const ccCells=(e,ent)=>{if(e.ent>0)ent=e.ent;else if(ent===undefined)ent=ses().pay.entries;return [['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ent>0?' / '+fc(ent):''):'—']]};
 function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
   const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
   const X=i=>n===1?(Lg+W-R)/2:Lg+i/(n-1)*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
@@ -1743,7 +1759,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
   if(t.dataset.lv==='tid'&&ui.sheet==='lvstart'){ui.lv.kind='next';ui.lv.merged=false;if(!lvFill())ui.lv.label='';renderSheet();return}
   if(ui.sheet==='lvend'){const i=liveInfo(),o=$('lvNet');if(i&&o){const n=lvNet(ui.lv,i);o.textContent=(n>0?'+':n<0?'−':'')+'¥'+fc(Math.abs(n));o.className='num '+(n>0?'bkp':n<0?'bkn':'')}}});
 function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
-  return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('avg','アベレージ',d.avg)}${fl('left','残り人数',d.left)}</div>
+  return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('left','残り人数',d.left)}${fl('ent','参加人数',d.ent)}</div>${fl('avg','アベレージ',d.avg)}
     <label class="ccf"><span>メモ</span><input type="text" data-cf="note" value="${esc(d.note||'')}" autocomplete="off"></label>
     <div class="bk-act3"><button class="btn dangerous" data-a="cc-del">削除</button><button class="btn" data-a="cc-cancel">やめる</button><button class="btn pri" data-a="cc-save">保存</button></div></div>`}
 function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return '<div class="hint">スタックを記録すると、ここに推移のグラフと記録の一覧が出ます。</div>'}
@@ -1751,16 +1767,17 @@ function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return 
   return `<div class="cctop"><h4>スタックの推移</h4><div class="ccun" role="group" aria-label="グラフの単位">${[['chips','点数'],['bb','BB']].map(([v,l])=>`<button class="${(bbm?'bb':'chips')===v?'on':''}" data-a="cc-unit" data-u="${v}" aria-pressed="${(bbm?'bb':'chips')===v}"${v==='bb'&&!(s.bb>0)?' disabled':''}>${l}</button>`).join('')}</div></div>
     <div class="bk-ro num" id="cc-tip" aria-live="polite">${CC.rest}</div>${ccChart(L,bbm)}
     <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const p=L[i-1],dv=p?e.st-p.st:null;
-      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left):'',e.lvl?esc(e.lvl):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
+      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left)+(e.ent>0?' / '+fc(e.ent):''):e.ent>0?'参加 '+fc(e.ent):'',e.lvl?esc(e.lvl):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
     <p class="fine">行を押すと、その場で直せます。${liveInfo()?'この記録は、プレー中の大会に保存されています。':ses().rid?'この記録は、フィニッシュした大会に保存済みです。':'大会をスタートすると、この記録をその大会に引き継げます。'}</p>`}
 function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
   const bl=(k,l,v)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cs="${k}" value="${v}"></label>`;
-  return shead('チップカウント')+`<p class="cchd">${esc(s.name||'大会名なし')}</p>${liveBlock()}
+  return shead('チップカウント')+`<p class="cchd">${esc(s.name||'大会名なし')}</p>${ccFocus()}${liveBlock()}
     <div class="ccadd"><div class="cclv"><label class="ccf"><span>レベル</span><input type="text" data-cs="level" value="${esc(s.level||'')}" placeholder="例 Lv.16" autocomplete="off"></label><button class="btn" data-a="cc-lvnext">次のレベル</button></div>
       <div class="g3">${bl('sb','SB',s.sb)}${bl('bb','BB',s.bb)}${bl('ante','アンティ',s.ante)}</div>
       <p class="fine cclvn">レベルが上がったら、ここを直してからスタックを記録します。直した値はその場で保存され、「大会の設定」と同じ値になります。</p>
       <label class="ccf big"><span>今のスタック（点数）</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="st" value="${esc(f.st)}" placeholder="${H!=null?'前回 '+fc(H):'例 263000'}"></label>
-      <div class="g2">${fl('avg','アベレージ（任意）',f.avg,'例 170833')}${fl('left','残り人数（任意）',f.left,'例 84')}</div><p class="ccauto" id="ccAuto" hidden></p>
+      <div class="g2">${fl('left','残り人数（任意）',f.left,'例 84')}${fl('ent','参加人数（任意）',f.ent,'例 287')}</div>
+      ${fl('avg','アベレージ（任意）',f.avg,'例 170833')}<p class="ccauto" id="ccAuto" hidden></p>
       <label class="ccf"><span>メモ（任意）</span><input type="text" data-cf="note" value="${esc(f.note)}" placeholder="例 3rdブレイク" autocomplete="off"></label>
       <button class="btn pri" data-a="cc-add" style="width:100%;min-height:52px">記録する</button>
       <p class="fine">記録すると、上の帯のスタック・アベレージ・残り人数も同じ値になります。</p></div>
@@ -1770,17 +1787,17 @@ function ccSes(k,v){const s=ses();if(k==='level'){v=String(v).trim();if(s.level=
 function ccSync(){const el=$('sheet');if(ui.sheet!=='chips'||!el)return;let ch=false;el.querySelectorAll('.ccadd [data-cs]').forEach(i=>{if(ccSes(i.dataset.cs,i.value))ch=true});if(ch){save();HL.sesChanged()}el.querySelectorAll('.ccadd [data-cf]').forEach(i=>{if(CC.f)CC.f[i.dataset.cf]=i.value});el.querySelectorAll('.cced [data-cf]').forEach(i=>{if(CC.ed)CC.ed[i.dataset.cf]=i.value})}
 // while a tournament is being played, its chip log is kept with it in the results every time it changes
 function ccKeep(){const s=S.ses;if(!s||!s.live||!s.tid||!Array.isArray(s.chips))return;const g=s.tid+'|'+JSON.stringify(s.chips);if(g===CC.kept)return;if(BK.live.keep(s.tid,s.chips))CC.kept=g}
-function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left}
+function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left;if(e.ent>0){s.pay.entries=e.ent;if(s.live&&s.rid)BK.live.field(s.rid,e.ent)}}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||ui.sheet!=='chips')return;if(t.dataset.cs){if(ccSes(t.dataset.cs,t.value)){save();HL.sesChanged()}return}if(!t.dataset.cf)return;
   if(t.closest('.cced')){if(CC.ed)CC.ed[t.dataset.cf]=t.value;return}
   CC.f[t.dataset.cf]=t.value;const a=$('ccAuto');
   if(t.dataset.cf==='avg'){CC.touched=true;if(a)a.hidden=true}
   // players left typed and the average not: the average follows from the chips in play
-  if(t.dataset.cf==='left'&&!CC.touched){const tot=ccTotal(),n=ccInt(t.value);if(tot>0&&n>0){const v=Math.round(tot/n);CC.f.avg=String(v);const i=$('sheet').querySelector('.ccadd [data-cf=avg]');if(i)i.value=v;if(a){a.hidden=false;a.textContent='アベレージは残り人数から計算しました（総チップ '+fc(tot)+'点 ÷ '+fc(n)+'人）。違うときは打ち直してください。'}}}});
+  if((t.dataset.cf==='left'||t.dataset.cf==='ent')&&!CC.touched){const en=ccInt(CC.f.ent),s0=ses().start,byEnt=en>0&&s0>0,tot=byEnt?en*s0:ccTotal(),n=ccInt(CC.f.left);if(tot>0&&n>0){const v=Math.round(tot/n);CC.f.avg=String(v);const i=$('sheet').querySelector('.ccadd [data-cf=avg]');if(i)i.value=v;if(a){a.hidden=false;a.textContent='アベレージは自動で計算しました（総チップ '+fc(tot)+'点'+(byEnt?'＝参加 '+fc(en)+'人 × スタート '+fc(s0)+'点':'')+' ÷ 残り '+fc(n)+'人）。違うときは打ち直してください。'}}}});
 for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#cc-chart'))ccPoint(e)});
 function renderSheet(){
   const el=$('sheet'),top=el.scrollTop;
-  el.innerHTML=ui.sheet==='lvstart'?lvStartHTML():ui.sheet==='lvend'?lvEndHTML():ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
+  el.innerHTML=ui.sheet==='focus'?focusHTML():ui.sheet==='lvstart'?lvStartHTML():ui.sheet==='lvend'?lvEndHTML():ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
 }
@@ -2218,13 +2235,15 @@ document.addEventListener('click',async e=>{
     case 'spk':ui.spot.K=d.v;document.querySelectorAll('[data-a="spk"]').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));if(lastIcm)fillIcm(lastIcm);break;
     case 'close':closeSheet();break;
     case 'theme':{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(t);try{localStorage.setItem('assist.theme',t)}catch(err){}break}
-    case 'cc':CC.f={st:'',avg:s.avg>0?String(s.avg):'',left:s.pay.left>0?String(s.pay.left):'',note:''};CC.ed=null;CC.touched=false;openSheet('chips');break;
+    case 'cc':CC.f={st:'',avg:s.avg>0?String(s.avg):'',left:s.pay.left>0?String(s.pay.left):'',ent:s.pay.entries>0?String(s.pay.entries):'',note:''};CC.ed=null;CC.touched=false;openSheet('chips');break;
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
-      const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
+      const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,ent:ccInt(CC.f.ent)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
     case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:s.rid?'':nm,label:'',cost:'',start:''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';ui.lv.kind='next';lvFill()}}renderSheet();break}
     case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',kind:'next',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
+    case 'focus':openSheet('focus');break;
+    case 'focus-save':case 'focus-clear':{const m=S.mental,t=$('fcsTx');if(m&&m.cfg){m.cfg.focus=d.a==='focus-clear'?'':String(t?t.value:'').trim();save()}closeSheet();toast(d.a==='focus-clear'?'今日の重点を消しました':'今日の重点を保存しました');break}
     case 'lv-rec':lvFromRec(d.rid);break;
     case 'lv-kind':{lvSync();if(ui.lv.kind!==d.v){ui.lv.kind=d.v;lvFill()}renderSheet();break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
@@ -2237,7 +2256,7 @@ document.addEventListener('click',async e=>{
       const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,alt=!!(lvPass()&&f.kind==='flight'),r=rec?BK.live.attach(f.rid):BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0||alt?1:0,alt}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
       S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
       if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:(rec?i0.n>0:!cont||alt)?'スタート':'続き'});n.seats[0].stack=start}
-      ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
+      ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',ent:ses().pay.entries>0?String(ses().pay.entries):'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
       if(ui.tab==='bank')BK.render();toast('「'+inf.name+'」をスタートしました'+(tied?'。ハンド'+tied+'件もつなぎました':''));break}
     case 'lv-re':{const i=liveInfo();if(!i)break;if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
       BK.live.entry(s.rid,s.buyin||0);if(s.start>0){const e={t:Date.now(),st:s.start,avg:null,left:null,bb:s.bb,lvl:s.level||'',note:'リエントリー'};ccList().push(e);ccNow(e)}save();renderSheet();renderStatus();if(ui.tab==='bank')BK.render();toast('リエントリーを記録しました（'+(i.n+1)+'エントリー目）');break}
@@ -2247,10 +2266,10 @@ document.addEventListener('click',async e=>{
       BK.live.end(s.rid,{prize:f.prov?0:ccInt(f.prize)||0,bounty:f.prov?0:ccInt(f.bounty)||0,voucher:f.prov?0:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
       s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました':'お疲れさまでした。結果を収支に記録しました');break}
     case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
-    case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',note:e.note||''};renderSheet();break}
+    case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',ent:e.ent>0?String(e.ent):'',note:e.note||''};renderSheet();break}
     case 'cc-cancel':CC.ed=null;renderSheet();break;
     case 'cc-save':{ccSync();const L=ccList(),e=L[CC.ed.i],st=ccInt(CC.ed.st);if(!e)break;if(st==null){toast('スタックを入れてください');break}
-      Object.assign(e,{st,avg:ccInt(CC.ed.avg)||null,left:ccInt(CC.ed.left)||null,note:String(CC.ed.note||'').trim()});if(CC.ed.i===L.length-1)ccNow(e);CC.ed=null;save();renderSheet();renderStatus();toast('直しました');break}
+      Object.assign(e,{st,avg:ccInt(CC.ed.avg)||null,left:ccInt(CC.ed.left)||null,ent:ccInt(CC.ed.ent)||null,note:String(CC.ed.note||'').trim()});if(CC.ed.i===L.length-1)ccNow(e);CC.ed=null;save();renderSheet();renderStatus();toast('直しました');break}
     case 'cc-del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;ccSync();const L=ccList();L.splice(CC.ed.i,1);CC.ed=null;save();renderSheet();toast('削除しました');break}
     case 'cc-unit':{ccSync();if(ui.unit!==d.u){ui.unit=d.u;LS.set('assist.unit',ui.unit)}render();renderSheet();break}
     case 'ses':openSheet('ses');break;
@@ -3334,7 +3353,7 @@ const MT=(()=>{
     if(t.id==='mt-bntx'){if(u.bn)u.bn.text=t.value;const g=document.querySelector('[data-m="ignite"]');if(g)g.disabled=!t.value.trim();return}
     if(t.id==='mt-rtt'){u.rtt=t.value;return}
     if(t.id==='mt-rtx'){u.rt=t.value;const n=parseRules(u.rt).length,o=E('rn');if(o)o.textContent=n?n+'項目として読み取ります':'まだ何も入っていません';return}
-    if(t.id==='mt-focus'){m.cfg.focus=t.value;save()}
+    if(t.id==='mt-focus'){m.cfg.focus=t.value;save();renderStatus()}
     else if(t.dataset.mc){m.cfg[t.dataset.mc]=t.value;save()}
     else if(t.dataset.ml){const v=t.value.trim();if(v)m.cfg.lvs[t.dataset.ml]=t.value;else delete m.cfg.lvs[t.dataset.ml];save()}
     else if(t.dataset.ms){const v=t.value.trim();if(v)m.cfg.says[t.dataset.ms]=t.value;else delete m.cfg.says[t.dataset.ms];save()}
@@ -3914,6 +3933,7 @@ const BK=(()=>{
     ready(){const td=today();return D().recs.filter(r=>!r.src&&!r.played&&r.rk==='final'&&!r.rank&&back(r)===0&&r.date===td).map(r=>({rid:r.id,tid:r.tid,name:tname(tour(r.tid)),label:r.label||'',cost:r.cost,n:r.n})).reverse()},
     attach(rid){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid),c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:0;if(c>0)for(const x of standing(t.id))if(!x.stack)x.stack=int(c);r.played=true;B=norm(d);saveB();return {tid:r.tid,rid:r.id}},
     first(tid){const t=tour(tid),e=t&&Array.isArray(t.chips)?t.chips.slice().reverse().find(x=>x.note==='スタート'):null;return e&&e.st>0?e.st:null},
+    field(rid,n){const r=D().recs.find(x=>x.id===rid);if(!r||!(n>0)||r.field===int(n))return false;r.field=int(n);saveB();return true},
     entry(rid,cost){const r=D().recs.find(x=>x.id===rid);if(!r)return false;r.n+=1;r.cost+=Math.max(0,int(cost));saveB();return true},
     end(rid,o){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return false;const t=tour(r.tid);
       Object.assign(r,{prize:Math.max(0,int(o.prize)),bounty:Math.max(0,int(o.bounty)),voucher:Math.max(0,int(o.voucher)),rank:int(o.rank)>0?int(o.rank):null,rk:o.prov?'prov':'final',field:int(o.field)>0?int(o.field):null});
