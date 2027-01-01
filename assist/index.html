@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 18:35";
+window.MTT_BUILD="2027-01-01 21:00";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -2711,7 +2711,11 @@ const HL=(()=>{
   }
   function doAllin(){
     const z=calc(),p=z.next;if(!p)return;const rem=remOf(z,p);
-    if(rem==null){u.custom=true;u.customAll=true;renderDock();const i=E('amt');if(i)i.focus();return}
+    if(rem==null){
+      // the stack is not known, so the amount is asked. An amount already typed is the all-in: pressing All-in again confirms it,
+      // as 決定 does, instead of emptying the field
+      const v=u.custom&&E('amt')?amtVal():null;if(v!=null&&v>0){const to=Math.round(v);return push({p,t:to>z.high?(z.high>0?'R':'B'):'C',to,ai:true})}
+      u.custom=true;u.customAll=true;renderDock();const i=E('amt');if(i)i.focus();return}
     const to=z.s[p]+rem;push({p,t:to>z.high?(z.high>0?'R':'B'):'C',to,ai:true});
   }
   function foldTo(target){let z=calc(),g=0;while(z.next&&z.next!==target&&g++<12){h.actions.push({s:h.street,p:z.next,t:'F'});z=calc()}h.stub=false;touch();rr()}
@@ -2743,14 +2747,14 @@ const HL=(()=>{
   function mkAct(z,p,t,to){const cur=z.s[p],need=Math.max(0,z.high-cur),rem=remOf(z,p);
     if(t==='F')return {p,t:'F'};
     if(t==='X'){if(need<=0)return {p,t:'X'};if(rem!=null&&need>=rem)return {p,t:'C',to:cur+rem,ai:true};return {p,t:'C',to:z.high}}
-    if(t==='AI'){if(rem==null)return 'スタックを入れるとAll-inにできます';const x=cur+rem;return {p,t:x>z.high?(z.high>0?'R':'B'):'C',to:x,ai:true}}
+    if(t==='AI'){if(rem==null){const x=Math.round(to);if(!(x>0))return '';return {p,t:x>z.high?(z.high>0?'R':'B'):'C',to:x,ai:true}}const x=cur+rem;return {p,t:x>z.high?(z.high>0?'R':'B'):'C',to:x,ai:true}}
     to=Math.round(to);let ai=false;if(!(to>0))return '金額を入力してください';
     if(rem!=null&&to-cur>=rem){to=cur+rem;ai=true}
     if(to<=z.high){if(ai)return {p,t:'C',to,ai:true};return '現在のベット '+hfb(z.high)+' より大きい額にしてください'}
     return {p,t:z.high>0?'R':'B',to,ai}}
   const edZ=i=>calc(h.actions.slice(0,i),h.actions[i].s);
   function applyEdit(i,t,to){const old=h.actions.slice(),oldSt=h.street,a=old[i];if(!a)return;
-    const na=mkAct(edZ(i),a.p,t,to);if(typeof na==='string')return toast(na);
+    const na=mkAct(edZ(i),a.p,t,to);if(na===''){u.ed.ai=true;renderLog();showEd();const f=E('aedv');if(f){f.value='';try{f.focus({preventScroll:true})}catch(_){}}return toast('オールインの額を入れて「All-inで決定」を押してください')}if(typeof na==='string')return toast(na);
     if(na.t===a.t&&(na.to||0)===(a.to||0)&&!!na.ai===!!a.ai){u.ed=null;return renderLog()}
     const head=old.slice(0,i).concat([{s:a.s,...na}]),f=fit(head,a.s,old.slice(i+1)),acts=head.concat(f.acts);let st=f.st;
     if(!f.rest.length){while(st<oldSt&&calc(acts,st).canAdvance)st++;h.actions=acts;h.street=st;u.ed=null;u.fx=i;touch();rr();return toast('直しました')}
@@ -2822,7 +2826,7 @@ const HL=(()=>{
       const p=z.next,cur=z.s[p],need=Math.max(0,z.high-cur),rem=remOf(z,p),callAmt=rem!=null?Math.min(need,rem):need,fc2=p!==h.hero&&z.street===0?foldCount(h.hero):0,verb=z.high>0?'Raise':'Bet';
       const sz=presets(z,p).map(o=>`<button class="size num" data-hl="size" data-to="${o.to}">${o.l}<small>${o.sub?hfb(o.to):fc(o.to)}</small></button>`).join('');
       let html=`<div class="who"><div class="t"><b>${pname(p)}${p===h.hero?'（Hero）':h.names[p]?'（'+esc(h.names[p])+'）':''}</b>${need?`コール ${hfb(callAmt)}`:'の番'}${rem!=null?` ・ 残り ${hfb(rem)}`:''}</div>${fc2>0?`<button class="mini blue" data-hl="fold-hero">Heroまで Fold</button>`:''}${undoBtn}</div>`;
-      if(u.custom)html+=`<div class="custom"><div class="inp"><input id="hl-amt" class="num" type="number" inputmode="decimal" step="any" min="0" placeholder="${u.customAll?'オールイン額':verb+' の合計額'}" aria-label="金額"><span class="cv num" id="hl-amtCv"></span></div><div class="unit"><button data-hl="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button><button data-hl="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button></div><button class="btn pri" data-hl="amt-ok">決定</button><button class="btn" data-hl="amt-x" style="min-width:44px" aria-label="閉じる">×</button></div>`;
+      if(u.custom)html+=`<div class="custom"><div class="inp"><input id="hl-amt" class="num" type="number" inputmode="decimal" step="any" min="0" placeholder="${u.customAll?'オールイン額':verb+' の合計額'}" aria-label="金額"><span class="cv num" id="hl-amtCv"></span></div><div class="unit"><button data-hl="unit" data-u="bb" class="${ui.unit==='bb'?'on':''}">BB</button><button data-hl="unit" data-u="chips" class="${ui.unit==='chips'?'on':''}">点</button></div><button class="btn pri" data-hl="amt-ok">${u.customAll?'All-inで決定':'決定'}</button><button class="btn" data-hl="amt-x" style="min-width:44px" aria-label="閉じる">×</button></div>`;
       else html+=`<div class="sizes">${sz}<button class="size other" data-hl="custom">${verb}<small>金額入力</small></button></div>`;
       html+=`<div class="acts"><button class="act fold" data-hl="fold">Fold</button><button class="act call num" data-hl="cc">${need?`Call<small>${hfb(callAmt)}</small>`:'Check'}</button><button class="act ai num" data-hl="allin">All-in${rem!=null?`<small>${hfb(cur+rem)}</small>`:''}</button></div>`;
       el.innerHTML=html;
@@ -2849,7 +2853,7 @@ const HL=(()=>{
     return `<div class="aed">${pick}
       <div class="aedb">${b('F','Fold','fold',on('F'))}${b('X',need?`Call<small>${hfb(call)}</small>`:'Check','call num',need?on('C'):on('X'))}${b('AI',`All-in${rem!=null?`<small>${hfb(cur+rem)}</small>`:''}`,'ai num',!!a.ai)}</div>
       <div class="aedl">${verb} に直す</div>${sz?`<div class="aeds">${sz}</div>`:''}
-      <div class="aedr"><input id="hl-aedv" class="num" type="number" inputmode="decimal" step="any" min="0" value="${amt}" placeholder="${verb}の合計額" aria-label="${verb}の合計額（${bbm?'BB':'点'}）"><span class="un">${bbm?'BB':'点'}</span><button class="btn pri" data-hl="aed-amt">決定</button></div>
+      <div class="aedr"><input id="hl-aedv" class="num" type="number" inputmode="decimal" step="any" min="0" value="${amt}" placeholder="${u.ed&&u.ed.ai?'オールイン額':verb+'の合計額'}" aria-label="${u.ed&&u.ed.ai?'オールイン額':verb+'の合計額'}（${bbm?'BB':'点'}）"><span class="un">${bbm?'BB':'点'}</span><button class="btn pri" data-hl="aed-amt">${u.ed&&u.ed.ai?'All-inで決定':'決定'}</button></div>
       <div class="aedn">押すとすぐ直ります。ほかの入力は消しません。</div></div>`}
   // bring the open fixer fully above the fixed dock
   function showEd(){const x=document.querySelector('#hl-log .aed'),dk=document.getElementById('hl-dockIn');if(!x||!x.scrollIntoView)return;
@@ -3088,10 +3092,10 @@ const HL=(()=>{
       case 'hold-undo':{const r=hold();if(r){h.actions=r.snap.actions.slice();h.street=r.snap.street;for(const k of ['sb','bb','ante','anteType'])if(r.snap[k]!==undefined)h[k]=r.snap[k];if(r.snap.stacks)h.stacks={...r.snap.stacks};u.redo=null;u.ed=null;u.custom=false;touch();rr();toast('直す前の状態に戻しました')}break}
       case 'hold-x':u.redo=null;renderLog();break;
       case 'aed':{const g=d.i.split(',').map(Number);if(u.ed&&u.ed.g[0]===g[0]){u.ed=null}else u.ed={g,i:g.length===1?g[0]:null};renderLog();showEd();break}
-      case 'aed-p':if(u.ed){u.ed.i=+d.i;renderLog();showEd()}break;
-      case 'aed-set':if(u.ed&&u.ed.i!=null)applyEdit(u.ed.i,d.t);break;
+      case 'aed-p':if(u.ed){u.ed.i=+d.i;u.ed.ai=false;renderLog();showEd()}break;
+      case 'aed-set':if(u.ed&&u.ed.i!=null){const v=d.t==='AI'?parseFloat(E('aedv')?.value):NaN;applyEdit(u.ed.i,d.t,d.t==='AI'&&u.ed.ai&&isFinite(v)?(ui.unit==='bb'?v*h.bb:v):undefined)}break;
       case 'aed-size':if(u.ed&&u.ed.i!=null)applyEdit(u.ed.i,'A',+d.to);break;
-      case 'aed-amt':if(u.ed&&u.ed.i!=null){const v=parseFloat(E('aedv')?.value);if(!isFinite(v)){toast('金額を入力してください');break}applyEdit(u.ed.i,'A',ui.unit==='bb'?v*h.bb:v)}break;
+      case 'aed-amt':if(u.ed&&u.ed.i!=null){const v=parseFloat(E('aedv')?.value);if(!isFinite(v)){toast('金額を入力してください');break}applyEdit(u.ed.i,u.ed.ai?'AI':'A',ui.unit==='bb'?v*h.bb:v)}break;
       case 'next':nextStreet();break;
       case 'fold-hero':foldTo(h.hero);break;
       case 'fold-to':{const p=u.seat;closeS();foldTo(p);break}
