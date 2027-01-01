@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2026-12-31 23:58";
+window.MTT_BUILD="2027-01-01 11:56";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1204,6 +1204,7 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .lva{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:10px}
 .lva .btn{min-height:48px;padding:0 8px}
 .lvm{margin:0 0 12px}
+.lvmg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:13.5px;line-height:1.6}
 .lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
 .lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
 .lvsum span{font-size:12.5px;font-weight:700;color:var(--ink2)}
@@ -1698,19 +1699,20 @@ function liveInfo(){const s=ses();if(!s.live||!s.rid)return null;const i=BK.live
 // the tournaments passed and waiting: one button each, which opens the start of their next day already filled in
 function lvPend(){const p=BK.live.pending().slice(0,4);return p.length?`<div class="lvp"><small>通過中の大会（続きから始められます）</small>${p.map(x=>`<button class="btn lvpb" data-a="lv-cont" data-tid="${x.tid}"><span><b>${esc(x.name)}</b><small class="num">${x.label?esc(x.label)+' ・ ':''}${x.when} に通過${x.stack?' ・ '+fc(x.stack)+'点':''}</small></span><i>続きをスタート ›</i></button>`).join('')}</div>`:''}
 // the next day of a passed tournament costs nothing and starts from the stack it ended with
-function lvFill(){const f=ui.lv,p=BK.live.pending().find(x=>x.tid===f.tid);if(p){f.cost='';f.label=p.next;f.start=p.stack?String(p.stack):''}return !!p}
+function lvFill(){const f=ui.lv,p=BK.live.pending().find(x=>x.tid===f.tid);if(p){if(f.kind==='flight'){f.cost=p.buyin?String(p.buyin):'';f.label=p.flight;f.start=p.first?String(p.first):''}else{f.kind='next';f.cost='';f.label=p.next;f.start=p.stack?String(p.stack):''}}return !!p}
+function lvPass(){const f=ui.lv;return f&&f.mode==='cont'?BK.live.pending().find(x=>x.tid===f.tid):null}
 function liveBlock(){const s=ses(),i=liveInfo();
-  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
+  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${i.held?`<p class="fine lvw">${esc(i.held)} の通過は残っています。</p>`:''}${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
   const tn=s.tid?BK.tn(s.tid):'';
   return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会をスタート</button>${lvPend()}<p class="fine">名前と費用を入れてスタートすると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。${tn?'<br>次のスタートまで、記録するハンドは「'+esc(tn)+'」につながります。':''}</p></div>`}
 const lvFld=(k,l,v,ph,num)=>`<label class="ccf"><span>${l}</span><input ${num?'class="num" type="number" inputmode="numeric" min="0"':'type="text" autocomplete="off"'} data-lv="${k}" value="${esc(v??'')}" placeholder="${ph||''}"${k==='series'?' list="lv-dl1"':k==='name'?' list="lv-dl2"':''}></label>`;
-function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),nm=BK.live.names(),dl=(i,a)=>`<datalist id="${i}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
+function lvStartHTML(){const f=ui.lv,op=BK.options(f.tid),pp=lvPass(),fl=pp&&f.kind==='flight',nm=BK.live.names(),dl=(i,a)=>`<datalist id="${i}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
   return shead('大会をスタート')+`<div class="ccun lvm" role="group" aria-label="新しい大会か、続きか">${[['new','新しい大会'],['cont','続き（Day 2・別フライト）']].map(([v,l])=>`<button class="${f.mode===v?'on':''}" data-a="lv-mode" data-v="${v}" aria-pressed="${f.mode===v}"${v==='cont'&&!op.length?' disabled':''}>${l}</button>`).join('')}</div>
-    ${f.mode==='cont'?`<label class="ccf"><span>どの大会の続きか</span><select data-lv="tid">${op.map(o=>`<option value="${o.id}" ${o.id===f.tid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>${lvFld('label','フライト・Day',f.label,'例 Day 2')}`
+    ${f.mode==='cont'?`<label class="ccf"><span>どの大会の続きか</span><select data-lv="tid">${op.map(o=>`<option value="${o.id}" ${o.id===f.tid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>${pp?`${f.merged?`<p class="lvmg">「${esc(pp.name)}」は${pp.label?' '+esc(pp.label)+' を':''}通過中です。同じ大会の記録にまとめます。どちらなのかを選んでください。</p>`:''}<div class="ccun lvm" role="group" aria-label="次の日へ進むか、別のフライトに入るか">${[['next',pp.next+' へ進む'],['flight','別フライトに入る']].map(([v,l])=>`<button class="${(f.kind||'next')===v?'on':''}" data-a="lv-kind" data-v="${v}" aria-pressed="${(f.kind||'next')===v}">${l}</button>`).join('')}</div>`:''}${lvFld('label','フライト・Day',f.label,fl?'例 Day 1B':'例 Day 2')}`
       :`${lvFld('series','大会名（シリーズ）',f.series,'例 JOPT')}${lvFld('name','トーナメント名',f.name,'例 Main Event')}${lvFld('label','フライト・Day（任意）',f.label,'例 Day 1A')}${dl('lv-dl1',nm.series)}${dl('lv-dl2',nm.name)}`}
     <div class="g2">${lvFld('cost','今回払った費用（円）',f.cost,'例 50000',1)}${lvFld('start','スタートスタック',f.start,'任意・例 30000',1)}</div>
     ${f.can?`<button class="btn ghost lvcar ${f.carry?'on':''}" data-a="lv-carry" aria-pressed="${!!f.carry}"><span class="bx" aria-hidden="true">${f.carry?'✓':''}</span><span>いまの卓${ses().seats.some(x=>x.pid)?'（'+ses().seats.filter(x=>x.pid).length+'人）':''}${ccList().length?'とチップ記録（'+ccList().length+'件）':''}を引き継ぐ</span></button>`:''}
-    <p class="fine" style="margin:0 0 12px">${f.mode==='cont'?'Day 2 など費用がない続きは、費用を 0 のままにします。チップの記録は、その大会の続きからになります。':'リエントリーの費用は、あとから「リエントリー」を押すたびに足されます。'}${f.can&&f.carry?'席・賞金表・チップ記録をそのまま引き継ぎ、この大会につなぎます。':'卓の席と賞金表はリセットされます。'+(f.can&&ccList().length?'チップ記録（'+ccList().length+'件）も消えます。':'')+'プレイヤーの記録は名簿に残ります。'}</p>
+    <p class="fine" style="margin:0 0 12px">${fl?'同じ大会の、もう1回のエントリーとして記録します。払ったバイインを費用に入れてください。'+(pp.label?esc(pp.label)+' の':'')+'通過は、そのまま残ります。':f.mode==='cont'?'Day 2 など費用がない続きは、費用を 0 のままにします。チップの記録は、その大会の続きからになります。':'リエントリーの費用は、あとから「リエントリー」を押すたびに足されます。'}${f.can&&f.carry?'席・賞金表・チップ記録をそのまま引き継ぎ、この大会につなぎます。':'卓の席と賞金表はリセットされます。'+(f.can&&ccList().length?'チップ記録（'+ccList().length+'件）も消えます。':'')+'プレイヤーの記録は名簿に残ります。'}</p>
     <button class="btn pri" data-a="lv-go" style="width:100%;min-height:52px">スタート</button>`}
 function lvNet(f,i){return (f.prov?0:ccInt(f.prize||0)+ccInt(f.bounty||0)+ccInt(f.voucher||0))-i.cost+i.other}
 function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('フィニッシュ');const net=lvNet(f,i),bad=((S.mental||{}).log||[]).filter(e=>e.t>=(s.t0||0)&&e.g!=='A'),top=k=>{const o={};for(const e of bad)for(const x of (e[k]||[]))o[x]=(o[x]||0)+1;return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([x,n])=>x+'（'+n+'回）').join('、')};
@@ -1718,6 +1720,7 @@ function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('フ�
     <div class="ccun lvm" role="group" aria-label="終わったか、続きがあるか">${[[0,'ここで終わり'],[1,'通過した（続きがある）']].map(([v,l])=>`<button class="${!!f.prov===!!v?'on':''}" data-a="lv-prov" data-v="${v}" aria-pressed="${!!f.prov===!!v}">${l}</button>`).join('')}</div>
     <div class="g2">${lvFld('rank',f.prov?'通過時の順位（任意）':'順位（任意）',f.rank,'例 12',1)}${lvFld('field','参加人数（任意）',f.field,'例 287',1)}</div>
     ${f.prov?'<p class="fine" style="margin:0 0 12px">通過のときは、賞金を入れません。最終日のフィニッシュでまとめて入れます。次の日は、「通過中の大会」の「続きをスタート」から始めてください。</p>':`<div class="g3">${lvFld('prize','通常プライズ',f.prize,'0',1)}${lvFld('bounty','バウンティ',f.bounty,'0',1)}${lvFld('voucher','バウチャー',f.voucher,'0',1)}</div>`}
+    ${i.held?`<p class="fine" style="margin:0 0 12px">${f.prov?esc(i.held)+' の通過と合わせて、次の日へ進めます。スタックは、次の日のスタートで選び直せます。':esc(i.held)+' の通過は残ります。ここで終わりにしても、続きは「通過中の大会」からスタートできます。'}</p>`:''}
     <div class="lvsum"><span>この大会の収支＝回収 − 費用</span><b class="num ${net>0?'bkp':net<0?'bkn':''}" id="lvNet">${net>0?'+':net<0?'−':''}¥${fc(Math.abs(net))}</b></div>
     ${bad.length?`<div class="hint" style="margin:0 0 12px">この大会中の崩れの記録：${bad.length}件${top('trg')?'<br>きっかけ：'+esc(top('trg')):''}${top('act')?'<br>やってしまった行動：'+esc(top('act')):''}</div>`:''}
     <label class="ccf"><span>振り返り・学んだこと（任意）</span><textarea rows="5" data-lv="note" placeholder="例 バブルで守りすぎた。次はBTNからのオープンを広げる。">${esc(f.note||'')}</textarea></label>
@@ -1725,7 +1728,7 @@ function lvEndHTML(){const s=ses(),i=liveInfo(),f=ui.lv;if(!i)return shead('フ�
     <button class="btn pri" data-a="lv-save" style="width:100%;min-height:52px">保存してフィニッシュ</button>`}
 function lvSync(){const el=$('sheet');if(!ui.lv||!el||(ui.sheet!=='lvstart'&&ui.sheet!=='lvend'))return;el.querySelectorAll('[data-lv]').forEach(i=>{ui.lv[i.dataset.lv]=i.value})}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.lv||!ui.lv)return;ui.lv[t.dataset.lv]=t.value;
-  if(t.dataset.lv==='tid'&&ui.sheet==='lvstart'){if(!lvFill())ui.lv.label='';renderSheet();return}
+  if(t.dataset.lv==='tid'&&ui.sheet==='lvstart'){ui.lv.kind='next';ui.lv.merged=false;if(!lvFill())ui.lv.label='';renderSheet();return}
   if(ui.sheet==='lvend'){const i=liveInfo(),o=$('lvNet');if(i&&o){const n=lvNet(ui.lv,i);o.textContent=(n>0?'+':n<0?'−':'')+'¥'+fc(Math.abs(n));o.className='num '+(n>0?'bkp':n<0?'bkn':'')}}});
 function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
   return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('avg','アベレージ',d.avg)}${fl('left','残り人数',d.left)}</div>
@@ -2208,16 +2211,18 @@ document.addEventListener('click',async e=>{
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
       ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
     case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:s.rid?'':nm,label:'',cost:'',start:''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
-    case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';lvFill()}}renderSheet();break}
-    case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
+    case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';ui.lv.kind='next';lvFill()}}renderSheet();break}
+    case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',kind:'next',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
+    case 'lv-kind':{lvSync();if(ui.lv.kind!==d.v){ui.lv.kind=d.v;lvFill()}renderSheet();break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
     case 'lv-go':{lvSync();const f=ui.lv,cont=f.mode==='cont',cost=ccInt(f.cost)||0,start=ccInt(f.start)||0;
       if(cont?!f.tid:!(String(f.series).trim()||String(f.name).trim())){toast(cont?'続きの大会を選んでください':'大会名かトーナメント名を入れてください');break}
       if(!cont){const nk=x=>String(x||'').normalize('NFKC').replace(/[\s　・]+/g,'').toUpperCase(),typed=nk(String(f.series||'')+String(f.name||'')),hit=BK.live.pending().find(p=>{const k=nk(p.name);return k&&typed.startsWith(k)});
-        if(hit){if(await ask('「'+hit.name+'」は通過中です。新しい大会として始めると、バイインが二重に記録されます。続きとして始めますか？','続きにする')){f.mode='cont';f.tid=hit.tid;lvFill();renderSheet();toast('続きに切り替えました。内容を確かめてスタートしてください')}break}}
-      const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,r=BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0?1:0}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
+        if(hit){const paid=cost>0,keep={label:String(f.label||'').trim(),cost:f.cost,start:f.start};f.mode='cont';f.tid=hit.tid;f.merged=true;f.kind=paid?'flight':'next';lvFill();
+          if(paid){f.cost=keep.cost;if(keep.label)f.label=keep.label;if(ccInt(keep.start)>0)f.start=keep.start}renderSheet();$('sheet').scrollTop=0;break}}
+      const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,alt=!!(lvPass()&&f.kind==='flight'),r=BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0||alt?1:0,alt}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
       S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
-      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:cont?'続き':'スタート'});n.seats[0].stack=start}
+      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:cont&&!alt?'続き':'スタート'});n.seats[0].stack=start}
       ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
       if(ui.tab==='bank')BK.render();toast('「'+inf.name+'」をスタートしました'+(tied?'。ハンド'+tied+'件もつなぎました':''));break}
     case 'lv-re':{const i=liveInfo();if(!i)break;if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
@@ -3344,7 +3349,7 @@ const BK=(()=>{
     const b={v:1,tours:Array.isArray(x.tours)?x.tours:[],recs:Array.isArray(x.recs)?x.recs:[],trips:Array.isArray(x.trips)?x.trips:[],exps:Array.isArray(x.exps)?x.exps:[],cfg:{roll0:null,goal:null,fx:null,exNet:false,...(x.cfg||{})}};
     b.tours=b.tours.filter(t=>t&&t.id).map(t=>({id:String(t.id),series:String(t.series||''),name:String(t.name||''),edition:String(t.edition||''),evno:String(t.evno||''),region:String(t.region||''),game:String(t.game||''),note:String(t.note||''),chips:Array.isArray(t.chips)?t.chips.filter(e=>e&&isFinite(e.t)&&isFinite(e.st)).slice(-400):[]}));
     const ids=new Set(b.tours.map(t=>t.id));
-    b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',field:r.field>0?int(r.field):null,memo:String(r.memo||''),src:String(r.src||''),fx:fxN(r.fx)}));
+    b.recs=b.recs.filter(r=>r&&r.id&&ids.has(r.tid)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({id:String(r.id),tid:String(r.tid),date:r.date,label:String(r.label||''),cost:Math.max(0,int(r.cost)),n:Math.max(0,int(r.n)),prize:Math.max(0,int(r.prize)),bounty:Math.max(0,int(r.bounty)),voucher:Math.max(0,int(r.voucher)),rank:r.rank>0?int(r.rank):null,rk:r.rk==='prov'?'prov':'final',alt:!!r.alt,stack:r.stack>0?int(r.stack):null,field:r.field>0?int(r.field):null,memo:String(r.memo||''),src:String(r.src||''),fx:fxN(r.fx)}));
     // trips keep their own dates and expenses; an expense without its trip is dropped
     b.trips=b.trips.filter(t=>t&&t.id&&okd(t.from)&&okd(t.to)).map(t=>({id:String(t.id),name:String(t.name||''),from:t.from<=t.to?t.from:t.to,to:t.from<=t.to?t.to:t.from,region:String(t.region||''),cur:String(t.cur||'').trim().toUpperCase().slice(0,6),rate:fnum(t.rate),memo:String(t.memo||''),yr:/^\d{4}$/.test(t.yr||'')?t.yr:''})).map(t=>(t.yr&&(t.from.slice(0,4)===t.to.slice(0,4)||t.yr<t.from.slice(0,4)||t.yr>t.to.slice(0,4))?{...t,yr:''}:t));
     const tset=new Set(b.trips.map(t=>t.id));
@@ -3398,7 +3403,7 @@ const BK=(()=>{
   const pct=x=>x==null?'—':(x<0?'−':'')+Math.abs(x).toFixed(1)+'%';
   // every figure of the dashboard, from records only
   function agg(recs){const t={};let inv=0,ret=0,ent=0;
-    for(const r of recs){inv+=r.cost;ret+=back(r);ent+=r.n;const o=t[r.tid]=t[r.tid]||{ret:0,pv:0,rank:null};o.ret+=back(r);o.pv+=r.prize+r.voucher;if(r.rank&&r.rk!=='prov')o.rank=o.rank==null?r.rank:Math.min(o.rank,r.rank)}
+    for(const r of recs){inv+=r.cost;ret+=back(r);ent+=r.n;const o=t[r.tid]=t[r.tid]||{ret:0,pv:0,rank:null};o.ret+=back(r);o.pv+=r.prize+r.voucher;if(r.rank&&r.rk!=='prov'&&!r.alt)o.rank=o.rank==null?r.rank:Math.min(o.rank,r.rank)}
     const k=Object.keys(t),itm=k.filter(i=>t[i].pv>0).length,ft=k.filter(i=>t[i].rank>=1&&t[i].rank<=8).length;
     return {tours:k.length,ent,inv,ret,net:ret-inv,roi:inv>0?(ret-inv)/inv*100:null,avg:ent>0?inv/ent:null,itm,ft,itmR:ent>0?itm/ent*100:null,ftR:ent>0?ft/ent*100:null,per:t}}
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -3749,6 +3754,8 @@ const BK=(()=>{
   const tRecsOf=i=>D().recs.filter(r=>r.tid===i).sort(byDate);
   // a pass: a record closed as "through to the next day" here (imported rows marked provisional only carry a rank inside a flight)
   const isPass=r=>r.rk==='prov'&&!r.src;
+  // the passes still standing in a tournament: other flights entered and lost since do not close them, anything else does
+  const standing=i=>{const rs=tRecsOf(i).filter(r=>!(r.alt&&r.rk!=='prov')),out=[];for(let k=rs.length-1;k>=0&&isPass(rs[k]);k--){out.unshift(rs[k]);if(!rs[k].alt)break}return out};
   function tnoteHTML(){const t=tour(u.nt),rs=t?tRecsOf(t.id):[];if(!t||!rs.length)return sh('振り返り');const net=rs.reduce((a,r)=>a+netOf(r),0),hs=HL.of(t.id);
     return sh('振り返り')+`<div class="bk-box bk-ntb"><b>${esc(tname(t))}</b><small class="num">${tSpan(rs)} ・ 収支 <em class="${sc(net)}">${sy(net)}</em></small></div>
       ${(t.chips||[]).length>1&&typeof ccOld==='function'?ccOld(t.chips):''}
@@ -3882,19 +3889,23 @@ const BK=(()=>{
   const live={
     // a new tournament, or one more record (another flight, Day 2) of an existing one; returns the ids to hold on to
     start(o){const d=D();let t=o.tid&&tour(o.tid);if(!t){t={id:id('t'),series:String(o.series||'').trim(),name:String(o.name||'').trim(),edition:'',evno:'',region:lastReg(),game:GAMES.includes(lastT().game)?lastT().game:'NLH',note:'',chips:[]};d.tours.push(t)}
-      const r={id:id('r'),tid:t.id,date:today(),label:String(o.label||'').trim(),cost:Math.max(0,int(o.cost)),n:Math.max(0,int(o.n)),prize:0,bounty:0,voucher:0,rank:null,rk:'final',field:null,memo:'',src:'',fx:null};
+      const r={id:id('r'),tid:t.id,date:today(),label:String(o.label||'').trim(),cost:Math.max(0,int(o.cost)),n:Math.max(0,int(o.n)),prize:0,bounty:0,voucher:0,rank:null,rk:'final',alt:!!o.alt,stack:null,field:null,memo:'',src:'',fx:null};
+      // a pass recorded before stacks were kept: what it ended with is the last chip count, as long as no other flight has been played since
+      if(o.alt){const c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:0;if(c>0)for(const x of standing(t.id))if(!x.stack)x.stack=int(c)}
       d.recs.push(r);B=norm(d);saveB();return {tid:t.id,rid:r.id}},
     entry(rid,cost){const r=D().recs.find(x=>x.id===rid);if(!r)return false;r.n+=1;r.cost+=Math.max(0,int(cost));saveB();return true},
     end(rid,o){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return false;const t=tour(r.tid);
       Object.assign(r,{prize:Math.max(0,int(o.prize)),bounty:Math.max(0,int(o.bounty)),voucher:Math.max(0,int(o.voucher)),rank:int(o.rank)>0?int(o.rank):null,rk:o.prov?'prov':'final',field:int(o.field)>0?int(o.field):null});
-      t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;B=norm(d);saveB();return true},
+      t.note=String(o.note||'').trim();if(Array.isArray(o.chips))t.chips=o.chips;r.stack=o.prov&&Array.isArray(t.chips)&&t.chips.length&&t.chips[t.chips.length-1].st>0?int(t.chips[t.chips.length-1].st):null;B=norm(d);saveB();return true},
     info(rid){const r=D().recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid),rs=D().recs.filter(x=>x.tid===r.tid);
       // tn, tcost: the whole tournament, earlier days included; other: what those earlier days already won or cost
-      return {tn:rs.reduce((a,x)=>a+x.n,0),tcost:rs.reduce((a,x)=>a+x.cost,0),other:rs.filter(x=>x.id!==r.id).reduce((a,x)=>a+back(x)-x.cost,0),tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||''}},
+      return {tn:rs.reduce((a,x)=>a+x.n,0),tcost:rs.reduce((a,x)=>a+x.cost,0),other:rs.filter(x=>x.id!==r.id).reduce((a,x)=>a+back(x)-x.cost,0),tid:t.id,rid:r.id,name:tname(t),label:r.label,date:r.date,cost:r.cost,n:r.n,prize:r.prize,bounty:r.bounty,voucher:r.voucher,rank:r.rank,field:r.field,prov:r.rk==='prov',note:t.note||'',alt:!!r.alt,held:standing(t.id).filter(x=>x.id!==r.id).map(x=>x.label||'前の日程').join('・')}},
     chips(tid){const t=tour(tid);return t&&Array.isArray(t.chips)?t.chips.slice():[]},
     // tournaments passed and waiting for their next day: the latest record is a pass, at most 21 days old. Others may have been played since.
-    pending(){const lim=dnum(today())-21,out=[];for(const t of D().tours){const rs=tRecsOf(t.id);if(!rs.length)continue;const r=rs[rs.length-1];if(!isPass(r)||dnum(r.date)<lim)continue;
-        const m=String(r.label||'').match(/day\s*(\d+)/i),c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:null;out.push({tid:t.id,name:tname(t),label:r.label||'',date:r.date,when:md(r.date),next:'Day '+(m?+m[1]+1:2),stack:c>0?c:null})}
+    pending(){const lim=dnum(today())-21,out=[];for(const t of D().tours){const ps=standing(t.id);if(!ps.length)continue;const r=ps[ps.length-1];if(dnum(r.date)<lim)continue;
+        const all=tRecsOf(t.id),m=String(r.label||'').match(/day\s*(\d+)/i),L=Array.isArray(t.chips)?t.chips:[],kept=ps.map(x=>x.stack||0).filter(x=>x>0),c=kept.length?Math.max(...kept):all[all.length-1]===r&&L.length?L[L.length-1].st:null,
+          pay=all.slice().reverse().find(x=>x.cost>0&&x.n>0),st=L.slice().reverse().find(e=>e.note==='スタート'),fl=all.map(x=>String(x.label||'').match(/^(.*?day\s*\d+)\s*([a-y])$/i)).filter(Boolean).sort((x,y)=>x[2].toUpperCase()<y[2].toUpperCase()?1:-1)[0];
+        out.push({tid:t.id,name:tname(t),label:ps.map(x=>x.label).filter(Boolean).join('・'),date:r.date,when:md(r.date),next:'Day '+(m?+m[1]+1:2),stack:c>0?c:null,buyin:pay?Math.round(pay.cost/pay.n):null,first:st&&st.st>0?st.st:null,flight:fl?fl[1]+String.fromCharCode(fl[2].toUpperCase().charCodeAt(0)+1):''})}
       return out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)},
     // the chip log as it stands now; called whenever it changes, so nothing waits for the finish
     keep(tid,L){const t=tour(tid);if(!t||!Array.isArray(L))return false;t.chips=L.filter(e=>e&&isFinite(e.t)&&isFinite(e.st)).slice(-400).map(e=>({...e}));saveB();return true},
