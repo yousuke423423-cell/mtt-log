@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 18:10";
+window.MTT_BUILD="2027-01-01 18:16";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -3776,11 +3776,12 @@ const BK=(()=>{
   const tname=t=>[t.series,t.name].filter(Boolean).join(' ')||'（名前なし）';
   // result of the form in yen, whatever currency it is typed in
   const fnet=f=>f.fxOn?Math.round(fnum(f.prize)*fnum(f.rate))+Math.round(fnum(f.bounty)*fnum(f.rate))+Math.round(fnum(f.voucher)*fnum(f.rate))-Math.round(fnum(f.cost)*fnum(f.rate)):(int(f.prize)+int(f.bounty)+int(f.voucher))-int(f.cost);
-  // what one entry costs, under the two fields whenever there is more than one entry. The total is never changed by itself:
-  // after the number of entries was changed, a button offers the total at the cost of one entry it had until then.
-  const unitHTML=f=>{const n=int(f.n),c=fnum(f.cost);if(!(n>1)||!(c>0))return '';const m=v=>f.fxOn?trimNum(Math.round(v*100)/100):'¥'+fc(Math.round(v)),o=u.fofr;
-    return `<span class="num">いまの合計は 1回あたり ${m(c/n)} × ${n}回</span>${o&&o.n===n&&Math.abs(o.to-c)>0.5?`<button class="btn" data-b="unit-fit">1回 ${m(o.per)} × ${n}回 ＝ ${m(o.to)} にする</button>`:''}`};
-  function recHTML(){u.fn0=int(u.f.n)||0;u.fofr=null;u.ftx=unitHTML(u.f);const f=u.f,d=D(),net=fnet(f),un=f.fxOn?(String(f.cur||'').trim().toUpperCase()||'現地通貨'):'円',multi=f.tid&&d.recs.filter(r=>r.tid===f.tid&&r.id!==f.id).length>0;
+  // what one entry costs, under the two fields whenever there is more than one entry. When the number of entries is changed the
+  // total follows, at the cost of one entry it had until then; it says so, and one tap puts the old total back.
+  const unitHTML=f=>{const n=int(f.n),c=fnum(f.cost);if(!(n>0)||!(c>0))return '';const m=v=>f.fxOn?trimNum(Math.round(v*100)/100):'¥'+fc(Math.round(v)),o=u.fundo,on=o&&o.n===n&&Math.abs(o.to-c)<0.5;
+    if(!on&&n<2)return '';
+    return `<span class="num">${on?'エントリー回数に合わせて、合計を '+m(c)+' にしました。':'いまの合計は '}1回あたり ${m(c/n)} × ${n}回</span>${on?`<button class="btn" data-b="unit-undo">合計を ${m(o.was)} に戻す</button>`:''}`};
+  function recHTML(){u.fn0=int(u.f.n)||0;u.fundo=null;u.fper=null;u.ftx=unitHTML(u.f);const f=u.f,d=D(),net=fnet(f),un=f.fxOn?(String(f.cur||'').trim().toUpperCase()||'現地通貨'):'円',multi=f.tid&&d.recs.filter(r=>r.tid===f.tid&&r.id!==f.id).length>0;
     const dl=(i,a)=>`<datalist id="${i}">${[...new Set(a.filter(Boolean))].slice(0,60).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
     if(f.fxOn===undefined)f.fxOn=false;
     const tn=dt=>{const i=d.trips.length&&okd(dt)?tripAt()(dt):'';const t=i&&trip(i);return t?'遠征「'+tnm(t)+'」に入ります'+(t.yr&&t.yr!==dt.slice(0,4)?'（'+t.yr+'年に集計）':''):''};u.tn=tn;
@@ -3962,7 +3963,7 @@ const BK=(()=>{
       case 'reg':u.f.region=u.f.region===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.region;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'rk':u.f.rk=d.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break;
       case 'save':saveRec();break;
-      case 'unit-fit':{const o=u.fofr;if(!o)break;u.f.cost=u.f.fxOn?String(Math.round(o.to*100)/100):String(Math.round(o.to));const ci=E('sheet').querySelector('[data-bf="cost"]');if(ci)ci.value=u.f.cost;u.fofr=null;const x=E('unit');if(x){const tx=unitHTML(u.f);if(tx!==u.ftx){u.ftx=tx;x.hidden=!tx;x.innerHTML=tx}}const q=E('fnet');if(q){const n=fnet(u.f);q.textContent=sy(n);q.className='num '+sc(n)}break}
+      case 'unit-undo':{const o=u.fundo;if(!o)break;u.f.cost=String(o.was);const ci=E('sheet').querySelector('[data-bf="cost"]');if(ci)ci.value=u.f.cost;u.fundo=null;u.fper=null;const x=E('unit');if(x){const tx=unitHTML(u.f);u.ftx=tx;x.hidden=!tx;x.innerHTML=tx}const q=E('fnet');if(q){const n=fnet(u.f);q.textContent=sy(n);q.className='num '+sc(n)}break}
       case 'save-go':{syncF();const f=u.f;if(f.date!==today()){toast('今日の日付の記録だけスタートできます');break}if(int(f.rank)>0||int(f.prize)>0||int(f.bounty)>0||int(f.voucher)>0||f.rk==='prov'){toast('結果が入っている記録はスタートできません');break}const i=saveRec(true);if(typeof i==='string')lvFromRec(i);break}
       case 'del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;const x=D();x.recs=x.recs.filter(r=>r.id!==u.f.id);B=norm(x);saveB();closeS();toast('削除しました');break}
       case 'hand':{const i=d.id;closeS();HL.open(i);break}
@@ -4011,7 +4012,7 @@ const BK=(()=>{
     else if(t.dataset&&t.dataset.bf==='tid'&&u.f){syncF();const tt=tour(t.value);u.f.tid=t.value;if(tt)Object.assign(u.f,{series:tt.series,name:tt.name,edition:tt.edition,evno:tt.evno,region:tt.region,game:tt.game,note:tt.note||''});keepY()}});
   document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.nf||u.sheet!=='tnote')return;const o=tour(u.nt);if(o){o.note=t.value;saveB()}});
   for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target;if(!t.dataset||!t.dataset.bf||!u.f||t.dataset.bf==='tid')return;u.f[t.dataset.bf]=t.value;
-    if(t.dataset.bf==='n'||t.dataset.bf==='cost'){if(t.dataset.bf==='n'){const a=u.fn0,b=int(t.value),c=fnum(u.f.cost);if(a>0&&b>0&&b!==a&&c>0){const per=u.fofr?u.fofr.per:c/a;u.fofr={n:b,per,to:per*b}}if(b>0)u.fn0=b}
+    if(t.dataset.bf==='n'||t.dataset.bf==='cost'){if(t.dataset.bf==='cost'){u.fundo=null;u.fper=null}else{const a=u.fn0,b=int(t.value),c=fnum(u.f.cost);if(a>0&&b>0&&b!==a&&c>0){const per=u.fper||c/a,to=u.f.fxOn?Math.round(per*b*100)/100:Math.round(per*b);u.fper=per;u.fundo={n:b,was:u.fundo?u.fundo.was:c,to};u.f.cost=String(to);const ci=E('sheet').querySelector('[data-bf="cost"]');if(ci)ci.value=u.f.cost}if(b>0)u.fn0=b}
       const x=E('unit');if(x){const tx=unitHTML(u.f);if(tx!==u.ftx){u.ftx=tx;x.hidden=!tx;x.innerHTML=tx}}}
     if(t.dataset.bf==='date'){const x=E('tripn');if(x&&u.tn)x.textContent=u.tn(t.value)}
     if(t.dataset.bf==='cur'){const x=E('un');if(x)x.textContent=t.value.trim().toUpperCase()||'現地通貨'}
