@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 15:52";
+window.MTT_BUILD="2027-01-01 16:19";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1548,6 +1548,7 @@ function offInfo(){const el=$('offst');if(!el)return;
   caches.open('mtt-assist-v1').then(c=>c.match(new URL('./',location.href).href)).then(r=>{el.textContent=r?'通信がなくても開けます（この端末に保存済み）。':'通信なしで開く準備中です。通信のある場所で、もう一度開いてください。'}).catch(()=>{el.textContent=''})}
 /* ---------- render ---------- */
 function render(){
+  qnKeep();
   if(ui.mv&&!(ui.tab==='table'&&ui.pv==='table'))ui.mv=null; // leaving the table ends a move
   const ed=ui.tab==='log'&&HL.editing(),pl=ui.tab==='table';
   for(const t of ['table','log','icm','range','mental','bank'])$('tb-'+t).classList.toggle('on',ui.tab===t);
@@ -1640,7 +1641,7 @@ function readsView(p,quick){const L=liveReads(p),rank=r=>(r.st==='ok'?0:2)+(mOf(
   return `<div class="rv ${g||p.base?'':'nil'}">${p.base?`<div class="rvg"><div class="rvc">普段</div><div class="rvl"><div class="rvb">${esc(p.base)}</div></div></div>`:''}${g}${g?'<div class="rvh">記録をタップすると、文字を直せます。</div>':''}${box?'<div class="rvk"><i class="mk f">強</i>答え合わせ済み<i class="mk o">強</i>目安・見立て</div>':''}${quick?`<button class="btn ghost rvq" data-a="tellq" data-pid="${p.id}">書き足す・答え合わせ</button>`:''}</div>`}
 function readsBox(p){const c=TCN[ui.rk]?ui.rk:'pre',o={ok:0,obs:1,no:2},n=k=>p.reads.filter(r=>rcat(r)===k&&r.st!=='no').length,P=TPRE[c]||[],gl=P.flatMap(([,a])=>a.filter(x=>x[1])),mine=p.reads.filter(r=>rcat(r)===c).sort((x,y)=>o[x.st]-o[y.st]);
   return `<div class="tcat" role="tablist" aria-label="種類">${TCAT.map(([k,l])=>`<button role="tab" aria-selected="${c===k}" class="chip ${c===k?'on':''}" data-a="rk" data-v="${k}">${l}${n(k)?`<b class="num">${n(k)}</b>`:''}</button>`).join('')}</div>
-  <div class="twr"><textarea id="rdText" rows="2" placeholder="${TPH[c]}" autocapitalize="off" aria-label="${TCL(c)}について書く"></textarea><button class="btn pri" data-a="rdadd">追加</button></div>
+  <div class="twr"><textarea id="rdText" data-pid="${p.id}" data-rk="${c}" rows="2" placeholder="${TPH[c]}" autocapitalize="off" aria-label="${TCL(c)}について書く"></textarea><button class="btn pri" data-a="rdadd">追加</button></div>
   ${mine.length?`<div class="rdh">${TCL(c)}の記録<span class="num">${mine.length}件 ・ タップで開く</span></div>${mine.map(readHTML).join('')}`:`<div class="hint" style="margin-top:8px">${TCL(c)}の記録はまだありません。上の欄に書いて「追加」を押します。</div>`}
   ${P.length?`<details class="why tpd" ${ui.dop.tpd?'open':''}><summary>候補から選ぶ</summary>${P.map(([wh,a])=>`${wh?`<div class="twh sub">${TWHEN[wh]||TGRP[wh]}</div>`:''}<div class="tpre">${a.map(([t,g])=>{const r=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');return `<button class="chip ${r?'on':''}" data-a="rdpre" data-w="${wh}" data-v="${esc(t)}">${esc(t)}${g==='s'||g==='w'?`<i class="gm" title="一般的な目安：${TGENL[g]}">${g==='s'?'強':'弱'}</i>`:''}${r?`<b class="num">${r.n||1}</b>`:''}</button>`}).join('')}</div>`).join('')}
   <div class="hint" style="margin-top:8px">タップで記録、もう一度タップで回数が増えます。</div>
@@ -1670,7 +1671,7 @@ function panelHTML(){
   ${readsView(p)}
   <div class="pnl">書き足す</div>
   <div class="seg qc">${TCAT.map(([k])=>`<button class="chip ${(TCN[ui.rk]?ui.rk:'pre')===k?'on':''}" data-a="qk" data-v="${k}">${TCN[k]}</button>`).join('')}</div>
-  <div class="qnote" style="margin-top:6px"><input id="qn" placeholder="気づいたことを書く" autocomplete="off" aria-label="メモを追加" enterkeyhint="done"><button class="btn pri" data-a="qadd" style="flex:none">追加</button></div>
+  <div class="qnote" style="margin-top:6px"><input id="qn" data-pid="${p.id}" placeholder="気づいたことを書く" autocomplete="off" aria-label="メモを追加" enterkeyhint="done"><button class="btn pri" data-a="qadd" style="flex:none">追加</button></div>
   <button class="btn ghost rvq" data-a="tellq" data-pid="${p.id}">候補から選ぶ・答え合わせ</button>
   ${p.hands.slice(0,2).map(x=>handHTML(x)).join('')}
   ${p.tags.length?`<div class="tags">${p.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
@@ -1694,7 +1695,20 @@ function renderRoster(){
 
 /* ---------- sheets ---------- */
 function openSheet(n){ui.sheet=n;$('scrim').hidden=false;renderSheet();$('sheet').scrollTop=0}
-function closeSheet(){ui.sheet=null;ui.pk=null;$('scrim').hidden=true;render()}
+/* What was typed is never thrown away. A player's note left in its field becomes a record, as 追加 makes it, when the sheet is
+   closed or replaced; while it is being typed it is also kept in storage, so a reload or a closed app loses nothing either. */
+function rdPut(pid,rk,text){const p=S.players[pid],t=String(text||'').trim();if(!p||!t)return false;const c=TCN[rk]?rk:'etc',q=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(c,t));touchP(p);return true}
+function rdKeep(){const i=$('rdText');if(!i||!i.value.trim())return false;const ok=rdPut(i.dataset.pid,i.dataset.rk,i.value);i.value='';LS.set('assist.rdraft',null);return ok}
+// the quick note under the table is wiped whenever the screen is drawn again, so it is kept just before that
+function qnKeep(){const i=$('qn');if(!i||!i.value.trim())return false;const ok=rdPut(i.dataset.pid,TCN[ui.rk]?ui.rk:'pre',i.value);i.value='';LS.set('assist.rdraft',null);if(ok)toast('書きかけのメモを、記録として追加しました');return ok}
+function rdBoot(){const d=LS.get('assist.rdraft',null);if(!d)return;LS.set('assist.rdraft',null);if(rdPut(d.pid,d.rk,d.text))toast('書きかけのメモを、記録として追加しました')}
+function keepTyped(){let n=0;
+  if(rdKeep())n++;
+  const m=$('memoTx');if(ui.sheet==='memo'&&m&&m.value.trim()){const s=ses();memos().push({id:uid(),t:Date.now(),text:m.value.trim().slice(0,400),tid:s.live&&s.tid?s.tid:'',tn:String(s.name||'').trim(),lvl:[s.level,s.bb?fc(s.sb)+'/'+fc(s.bb):''].filter(Boolean).join(' '),done:false});m.value='';save();n++}
+  const me=$('memoEd');if(ui.sheet==='memo'&&me&&ui.memo&&ui.memo.ed){const x=memos().find(v=>v.id===ui.memo.ed),v=me.value.trim().slice(0,400);if(x&&v&&v!==x.text){x.text=v;save();n++}}
+  const f=$('fcsTx'),c=(S.mental||{}).cfg;if(ui.sheet==='focus'&&f&&c&&f.value.trim()&&f.value.trim()!==String(c.focus||'').trim()){c.focus=f.value.trim();save();n++}
+  return n}
+function closeSheet(){const n=ui.sheet?keepTyped():0;ui.sheet=null;ui.pk=null;$('scrim').hidden=true;render();if(n)toast('書きかけの内容を保存しました')}
 const shead=(t,back)=>`<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-a="${back||'close'}">${back?'戻る':'閉じる'}</button></div>`;
 /* ---------- chip count: the stack through the tournament in play. A record also sets the current stack, average and players
    left, so the strip, the ICM tab and this log never disagree. The log belongs to the tournament: a new tournament starts a new one. ---------- */
@@ -1825,10 +1839,12 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||ui.sheet!=
   if((t.dataset.cf==='left'||t.dataset.cf==='ent')&&!CC.touched){const en=ccInt(CC.f.ent),s0=ses().start,byEnt=en>0&&s0>0,tot=byEnt?en*s0:ccTotal(),n=ccInt(CC.f.left);if(tot>0&&n>0){const v=Math.round(tot/n);CC.f.avg=String(v);const i=$('sheet').querySelector('.ccadd [data-cf=avg]');if(i)i.value=v;if(a){a.hidden=false;a.textContent='アベレージは自動で計算しました（総チップ '+fc(tot)+'点'+(byEnt?'＝参加 '+fc(en)+'人 × スタート '+fc(s0)+'点':'')+' ÷ 残り '+fc(n)+'人）。違うときは打ち直してください。'}}}});
 for(const ev of ['pointerdown','pointermove'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#cc-chart'))ccPoint(e)});
 function renderSheet(){
-  const el=$('sheet'),top=el.scrollTop;
+  const el=$('sheet'),top=el.scrollTop,rd0=$('rdText'),rdv=rd0&&rd0.value.trim()?{pid:rd0.dataset.pid,v:rd0.value}:null;
+  if(rdv&&!(ui.sheet==='player'&&ui.pid===rdv.pid)&&rdKeep())toast('書きかけのメモを、記録として追加しました');
   el.innerHTML=ui.sheet==='memo'?memoHTML():ui.sheet==='focus'?focusHTML():ui.sheet==='lvstart'?lvStartHTML():ui.sheet==='lvend'?lvEndHTML():ui.sheet==='chips'?ccHTML():ui.sheet==='rimp'?rimpHTML():ui.sheet==='player'?playerHTML():ui.sheet==='assign'?assignHTML():ui.sheet==='move'?moveHTML():ui.sheet==='sum'?sumHTML():ui.sheet==='redit'?reditHTML():ui.sheet==='ses'?sesHTML():ui.sheet==='pick'?pickHTML():ui.sheet==='bk'?shead('バックアップから復元')+`<label class="btn pri" style="display:flex;width:100%;margin-bottom:10px">バックアップのファイルを選ぶ<input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden></label><textarea id="bkTa" rows="6" placeholder="または、コピーしておいたデータをここに貼り付け" aria-label="バックアップデータ"></textarea><button class="btn navy" data-a="bk-restore" style="width:100%;margin-top:10px">復元する</button><p class="fine">今のデータ（プレイヤーの記録・ハンドのログ・収支）は、貼り付けた内容で置き換わります。収支が入っていない古いバックアップの場合、収支は今のまま残ります。</p>`:'';
   if(ui.sheet==='ses')updPaySum();
   el.scrollTop=top;
+  if(rdv&&ui.sheet==='player'&&ui.pid===rdv.pid){const i=$('rdText');if(i&&!i.value)i.value=rdv.v}
 }
 function rimpHTML(){
   const L=RLAB[ui.rg.kind];
@@ -2273,7 +2289,7 @@ document.addEventListener('click',async e=>{
     case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',kind:'next',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'memo':{ui.memo={tx:'',ed:null};openSheet('memo');const i=$('memoTx');if(i)try{i.focus({preventScroll:true})}catch(_){}break}
     case 'memo-add':{const i=$('memoTx'),v=i?i.value.trim().slice(0,400):'';if(!v){toast('メモを入れてください');break}
-      memos().push({id:uid(),t:Date.now(),text:v,tid:s.live&&s.tid?s.tid:'',tn:String(s.name||'').trim(),lvl:[s.level,s.bb?fc(s.sb)+'/'+fc(s.bb):''].filter(Boolean).join(' '),done:false});save();ui.memo=null;closeSheet();toast('メモを残しました（あとで調べる '+memoOpen().length+'件）');break}
+      memos().push({id:uid(),t:Date.now(),text:v,tid:s.live&&s.tid?s.tid:'',tn:String(s.name||'').trim(),lvl:[s.level,s.bb?fc(s.sb)+'/'+fc(s.bb):''].filter(Boolean).join(' '),done:false});save();i.value='';ui.memo=null;closeSheet();toast('メモを残しました（あとで調べる '+memoOpen().length+'件）');break}
     case 'memo-done':{memoSync();const x=memos().find(v=>v.id===d.id);if(x){x.done=x.done?false:Date.now();save();renderSheet();renderStatus()}break}
     case 'memo-ed':{memoSync();ui.memo.ed=d.id;renderSheet();break}
     case 'memo-cancel':{memoSync();ui.memo.ed=null;renderSheet();break}
@@ -2281,7 +2297,7 @@ document.addEventListener('click',async e=>{
     case 'memo-del':{if(!await ask('このメモを削除しますか？元に戻せません。','削除'))break;memoSync();S.memos=memos().filter(v=>v.id!==ui.memo.ed);ui.memo.ed=null;save();renderSheet();renderStatus();toast('削除しました');break}
     case 'memo-copy':{const t=memoOpen().sort((a,b)=>a.t-b.t).map(x=>'・'+x.text+'（'+memoMeta(x)+'）').join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}toast(ok?'コピーしました':'コピーできませんでした');break}
     case 'focus':openSheet('focus');break;
-    case 'focus-save':case 'focus-clear':{const m=S.mental,t=$('fcsTx');if(m&&m.cfg){m.cfg.focus=d.a==='focus-clear'?'':String(t?t.value:'').trim();save()}closeSheet();toast(d.a==='focus-clear'?'今日の重点を消しました':'今日の重点を保存しました');break}
+    case 'focus-save':case 'focus-clear':{const m=S.mental,t=$('fcsTx');if(m&&m.cfg){m.cfg.focus=d.a==='focus-clear'?'':String(t?t.value:'').trim();save()}if(t)t.value='';closeSheet();toast(d.a==='focus-clear'?'今日の重点を消しました':'今日の重点を保存しました');break}
     case 'lv-rec':lvFromRec(d.rid);break;
     case 'lv-kind':{lvSync();if(ui.lv.kind!==d.v){ui.lv.kind=d.v;lvFill()}renderSheet();break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
@@ -2342,10 +2358,10 @@ document.addEventListener('click',async e=>{
     case 'tagdel':{const t=d.t,n=Object.values(S.players).filter(q=>q.tags.includes(t)).length;if(!await ask('タグ「'+t+'」を消しますか？'+(n?n+'人のプレイヤーから外れます。':'')+'元に戻せません。','消す'))break;S.tags=S.tags.filter(x=>x!==t);for(const q of Object.values(S.players))q.tags=q.tags.filter(x=>x!==t);save();const sh=$('sheet'),y=sh?sh.scrollTop:0;renderSheet();if(sh)sh.scrollTop=y;toast('タグ「'+t+'」を消しました');break}
     case 'tagadd':{const t=$('newTag').value.trim();if(!t)break;if(!TAGS.includes(t)&&!S.tags.includes(t))S.tags.push(t);const p=S.players[ui.pid];if(!p.tags.includes(t))p.tags.push(t);touchP(p);renderSheet();break}
     case 'cinc':case 'cdec':{const p=curP();if(!p)break;const k=d.k,dv=a==='cinc'?1:-1;if(k==='_seen')p.seen=Math.max(0,(p.seen||0)+dv);else p.cnt[k]=Math.max(0,(p.cnt[k]||0)+dv);touchP(p);refresh();break}
-    case 'qadd':{const p=curP(),i=$('qn'),t=i?i.value.trim():'';if(!p||!t){if(i)i.focus();break}const c=TCN[ui.rk]?ui.rk:'pre',q=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(c,t));touchP(p);render();toast(q?'同じ記録の回数を増やしました':TCL(c)+'に追加しました');break}
+    case 'qadd':{const p=curP(),i=$('qn'),t=i?i.value.trim():'';if(!p||!t){if(i)i.focus();break}const c=TCN[ui.rk]?ui.rk:'pre',q=p.reads.find(x=>rcat(x)===c&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(c,t));i.value='';LS.set('assist.rdraft',null);touchP(p);render();toast(q?'同じ記録の回数を増やしました':TCL(c)+'に追加しました');break}
     case 'cnto':ui.cnto=!ui.cnto;render();break;
-    case 'rk':{const v=($('rdText')||{}).value||'';ui.rk=d.v;if(!Object.keys(ui.bp.sel).length)ui.bp.cur=d.v==='pre'?'P':'F';rdRe();if(v&&$('rdText'))$('rdText').value=v;break}
-    case 'qk':ui.rk=d.v;document.querySelectorAll('[data-a="qk"]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.rk));break;
+    case 'rk':{const v=($('rdText')||{}).value||'';ui.rk=d.v;if(!Object.keys(ui.bp.sel).length)ui.bp.cur=d.v==='pre'?'P':'F';rdRe();if(v&&$('rdText')){$('rdText').value=v;if(v.trim())LS.set('assist.rdraft',{pid:$('rdText').dataset.pid,rk:$('rdText').dataset.rk,text:v})}break}
+    case 'qk':{ui.rk=d.v;document.querySelectorAll('[data-a="qk"]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.rk));const i=$('qn');if(i&&i.value.trim())LS.set('assist.rdraft',{pid:i.dataset.pid,rk:ui.rk,text:i.value});break}
     case 'rdpre':{const p=S.players[ui.pid],r=p.reads.find(x=>rcat(x)===ui.rk&&x.text===d.v&&x.st!=='no');if(r)r.n=(r.n||1)+1;else p.reads.unshift(mkRead(ui.rk,d.v,d.w));touchP(p);rdRe();break}
     case 'rdev':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){const m=evSet(r,(r.ev||'')+d.v);touchP(p);rdRe();if(m)toast(m)}break}
     case 'rdevu':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){const m=evSet(r,(r.ev||'').slice(0,-1));touchP(p);rdRe();if(m)toast(m)}break}
@@ -2364,7 +2380,7 @@ document.addEventListener('click',async e=>{
     case 'rdo':ui.rdo=ui.rdo===d.id?'':d.id;rdRe();break;
     case 'rdcat':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.cat=d.v;touchP(p);rdRe()}break}
     case 'tellq':ui.pid=d.pid;ui.hd={cards:['',''],pos:'',line:''};ui.cat='';openSheet('player');requestAnimationFrame(()=>{const b=$('rdBox'),sh=$('sheet');if(b&&sh)sh.scrollTop+=b.getBoundingClientRect().top-sh.getBoundingClientRect().top-100});break;
-    case 'rdadd':{const p=S.players[ui.pid],i=$('rdText'),t=i.value.trim();if(!t){i.focus();break}{const q=p.reads.find(x=>rcat(x)===ui.rk&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(ui.rk,t));i.value='';touchP(p);rdRe();toast(q?'同じ記録の回数を増やしました':'追加しました');break}}
+    case 'rdadd':{const p=S.players[ui.pid],i=$('rdText'),t=i.value.trim();if(!t){i.focus();break}{const q=p.reads.find(x=>rcat(x)===ui.rk&&x.text===t&&x.st!=='no');if(q)q.n=(q.n||1)+1;else p.reads.unshift(mkRead(ui.rk,t));i.value='';LS.set('assist.rdraft',null);touchP(p);rdRe();toast(q?'同じ記録の回数を増やしました':'追加しました');break}}
     case 'rdst':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.st=d.v;touchP(p);rdRe()}break}
     case 'rdinc':{const p=S.players[ui.pid],r=p.reads.find(x=>x.id===d.id);if(r){r.n=(r.n||1)+1;touchP(p);rdRe()}break}
     case 'rddel':{const p=S.players[ui.pid];p.reads=p.reads.filter(x=>x.id!==d.id);touchP(p);rdRe();break}
@@ -2441,6 +2457,8 @@ document.addEventListener('input',e=>{
   else if(t.id==='bpCm'){ui.bp.cm=t.value}
   else if(t.dataset.rtx){const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===t.dataset.rtx);if(r&&t.value.trim()){r.text=t.value.replace(/[ \t\n　]+$/,'');touchP(p);const h=t.closest('.rd')&&t.closest('.rd').querySelector('.rdx .t');if(h)h.innerHTML=hdx(r.text)+(TWHEN[r.when]?`<small>${TWHEN[r.when]}</small>`:'')+cmH(r)}t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
   else if(t.dataset.rcm){const p=S.players[ui.pid],r=p&&p.reads.find(x=>x.id===t.dataset.rcm);if(r){r.cm=t.value;touchP(p)}}
+  else if(t.id==='qn'){LS.set('assist.rdraft',t.value.trim()?{pid:t.dataset.pid,rk:TCN[ui.rk]?ui.rk:'pre',text:t.value}:null)}
+  else if(t.id==='rdText'){LS.set('assist.rdraft',t.value.trim()?{pid:t.dataset.pid,rk:t.dataset.rk,text:t.value}:null)}
   else if(t.id==='tMemo'){const p=S.players[ui.pid];if(!p.memo||typeof p.memo!=='object')p.memo={};p.memo[TPRE[ui.rk]?ui.rk:'bet']=t.value;touchP(p);t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
   else if(t.id==='pName'||t.id==='pLook'||t.id==='pGist'||t.id==='pBase'){const p=S.players[ui.pid];p[{pName:'name',pLook:'look',pGist:'gist',pBase:'base'}[t.id]]=t.value;touchP(p)}
   else if(t.id==='rq'){ui.q=t.value;renderRoster()}
@@ -4011,7 +4029,7 @@ const BK=(()=>{
     _t:{parseCSV,readCSV,readOld,plan,apply,agg,splitName,edOf,toCSV,norm,series,tstat,xCSV,xval,nowTrip,split,yrOf}};
 })();
 
-render();if(HL.imported)toast(`MTT LOGのハンド ${HL.imported}件を引き継ぎました`);
+render();rdBoot();if(HL.imported)toast(`MTT LOGのハンド ${HL.imported}件を引き継ぎました`);
 /* ---------- range pack: the charts sit beside the app only in encrypted form (ranges.enc); the key lives in the link the owner was given
    and, after first use, in this browser. Without the key the file is unreadable. ---------- */
 const RPV='2026-11-26b';
