@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 16:19";
+window.MTT_BUILD="2027-01-01 18:10";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1228,6 +1228,20 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .fcs.empty{background:none;border:1px dashed var(--line);justify-content:space-between;font-size:13px;font-weight:800;color:var(--muted)}
 .ccfo{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--raise);font-size:14px;font-weight:800;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .ccfo small{display:block;font-size:11px;font-weight:800;color:var(--muted)}
+.bk-unit{margin:-2px 0 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.bk-unit .btn{min-height:44px;width:100%}
+.lvh2{display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.lvfx{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--raise)}
+.lvfx .fine{margin:0 0 8px}
+.lvfx .btn{width:100%;min-height:44px}
+.ccmt{margin:2px 0 12px;padding:10px 12px;border-radius:12px;background:var(--raise)}
+.ccmh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px;font-weight:800}
+.ccm0,.ccml button{min-height:44px;border-radius:10px;border:1px solid var(--seatline);font-size:14px;font-weight:800;color:var(--ink);background:var(--surface)}
+.ccm0{padding:0 14px}
+.ccml{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.ccml.g{grid-template-columns:repeat(3,1fr)}
+.ccm0.on,.ccml button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.ccmt .fine{margin:6px 0 0}
 .lvmg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:13.5px;line-height:1.6}
 .lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
 .lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
@@ -1764,8 +1778,10 @@ function lvPass0(){const p=BK.live.pending().slice(0,4);return p.length?`<div cl
 // the next day of a passed tournament costs nothing and starts from the stack it ended with
 function lvFill(){const f=ui.lv,p=BK.live.pending().find(x=>x.tid===f.tid);if(p){if(f.kind==='flight'){f.cost=p.buyin?String(p.buyin):'';f.label=p.flight;f.start=p.first?String(p.first):''}else{f.kind='next';f.cost='';f.label=p.next;f.start=p.stack?String(p.stack):''}}return !!p}
 function lvPass(){const f=ui.lv;return f&&f.mode==='cont'?BK.live.pending().find(x=>x.tid===f.tid):null}
+// entries recorded without their cost (a re-entry on a record that had no buy-in): how much the total should be
+function lvShort(){const s=ses(),i=liveInfo();if(!i||!(i.n>0))return null;const b=s.buyin>0?s.buyin:BK.live.unit(i.tid);return b>0&&i.cost<i.n*b-1?{to:i.n*b,per:b,n:i.n,cost:i.cost}:null}
 function liveBlock(){const s=ses(),i=liveInfo();
-  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span></div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${i.held?`<p class="fine lvw">${esc(i.held)} の通過は残っています。</p>`:''}${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
+  if(i)return `<div class="lvb on"><div class="lvh"><small>プレー中の大会</small><b>${esc(i.name)}${i.label?' '+esc(i.label):''}</b><span class="num">${i.tn!==i.n||i.tcost!==i.cost?'この大会の合計 ':''}${i.tn}エントリー ・ 費用 ¥${fc(i.tcost)}</span>${i.tn!==i.n||i.tcost!==i.cost?`<span class="num lvh2">うち今回${i.label?'（'+esc(i.label)+'）':''}：${i.n}エントリー ・ ¥${fc(i.cost)}</span>`:''}</div><div class="lva"><button class="btn" data-a="lv-re">リエントリー</button><button class="btn pri" data-a="lv-end">フィニッシュ</button></div>${(x=>x?`<div class="lvfx"><p class="fine">このフライトは ${x.n}エントリーですが、費用は ¥${fc(x.cost)} です（1回 ¥${fc(x.per)}）。</p><button class="btn" data-a="lv-fixcost">費用を ${x.n}回分の ¥${fc(x.to)} に直す</button></div>`:'')(lvShort())}${i.held?`<p class="fine lvw">${esc(i.held)} の通過は残っています。</p>`:''}${(p=>p.length?`<p class="fine lvw">通過中：${p.map(x=>esc(x.name)+(x.label?' '+esc(x.label):'')).join('、')}。フィニッシュすると、続きをスタートできます。</p>`:'')(BK.live.pending().filter(x=>x.tid!==i.tid))}</div>`;
   const tn=s.tid?BK.tn(s.tid):'';
   return `<div class="lvb"><button class="btn pri" data-a="lv-start">大会をスタート</button>${lvPend()}<p class="fine">名前と費用を入れてスタートすると、収支の記録が作られ、ハンドとチップの記録がその大会につながります。${tn?'<br>次のスタートまで、記録するハンドは「'+esc(tn)+'」につながります。':''}</p></div>`}
 const lvFld=(k,l,v,ph,num)=>`<label class="ccf"><span>${l}</span><input ${num?'class="num" type="number" inputmode="numeric" min="0"':'type="text" autocomplete="off"'} data-lv="${k}" value="${esc(v??'')}" placeholder="${ph||''}"${k==='series'?' list="lv-dl1"':k==='name'?' list="lv-dl2"':''}></label>`;
@@ -1810,7 +1826,7 @@ function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return 
   return `<div class="cctop"><h4>スタックの推移</h4><div class="ccun" role="group" aria-label="グラフの単位">${[['chips','点数'],['bb','BB']].map(([v,l])=>`<button class="${(bbm?'bb':'chips')===v?'on':''}" data-a="cc-unit" data-u="${v}" aria-pressed="${(bbm?'bb':'chips')===v}"${v==='bb'&&!(s.bb>0)?' disabled':''}>${l}</button>`).join('')}</div></div>
     <div class="bk-ro num" id="cc-tip" aria-live="polite">${CC.rest}</div>${ccChart(L,bbm)}
     <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const p=L[i-1],dv=p?e.st-p.st:null;
-      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left)+(e.ent>0?' / '+fc(e.ent):''):e.ent>0?'参加 '+fc(e.ent):'',e.lvl?esc(e.lvl):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
+      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left)+(e.ent>0?' / '+fc(e.ent):''):e.ent>0?'参加 '+fc(e.ent):'',e.lvl?esc(e.lvl):'',e.mlv!=null&&e.mg?'メンタル '+e.mlv+'・'+esc(e.mg):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
     <p class="fine">行を押すと、その場で直せます。${liveInfo()?'この記録は、プレー中の大会に保存されています。':ses().rid?'この記録は、フィニッシュした大会に保存済みです。':'大会をスタートすると、この記録をその大会に引き継げます。'}</p>`}
 function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
   const bl=(k,l,v)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cs="${k}" value="${v}"></label>`;
@@ -1822,6 +1838,10 @@ function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label
       <div class="g2">${fl('left','残り人数（任意）',f.left,'例 84')}${fl('ent','参加人数（任意）',f.ent,'例 287')}</div>
       ${fl('avg','アベレージ（任意）',f.avg,'例 170833')}<p class="ccauto" id="ccAuto" hidden></p>
       <label class="ccf"><span>メモ（任意）</span><input type="text" data-cf="note" value="${esc(f.note)}" placeholder="例 3rdブレイク" autocomplete="off"></label>
+      <div class="ccmt"><div class="ccmh"><span>いまのメンタル（任意）</span><button class="ccm0 ${f.mlv===0&&f.mg==='A'?'on':''}" data-a="cc-m0" aria-pressed="${f.mlv===0&&f.mg==='A'}">特になし</button></div>
+        <div class="ccml" role="group" aria-label="気持ちの強さ 0 なし から 5 飲まれる">${[0,1,2,3,4,5].map(i=>`<button class="${f.mlv===i?'on':''}" data-a="cc-mlv" data-v="${i}" aria-pressed="${f.mlv===i}" aria-label="強さ ${i}">${i}</button>`).join('')}</div>
+        <div class="ccml g" role="group" aria-label="プレーの質">${['A','B','C'].map(g=>`<button class="${f.mg===g?'on':''}" data-a="cc-mg" data-v="${g}" aria-pressed="${f.mg===g}" aria-label="プレーの質 ${g}">${g}</button>`).join('')}</div>
+        <p class="fine">強さは 0 なし 〜 5 飲まれる、質は A・B・C。選ぶと、スタックと一緒にメンタルの記録にも残ります。きっかけまで書くときは、上の帯の「メンタル」から。</p></div>
       <button class="btn pri" data-a="cc-add" style="width:100%;min-height:52px">記録する</button>
       <p class="fine">記録すると、上の帯のスタック・アベレージ・残り人数も同じ値になります。</p></div>
     <div id="ccView">${ccView()}</div>`}
@@ -2281,9 +2301,11 @@ document.addEventListener('click',async e=>{
     case 'close':closeSheet();break;
     case 'theme':{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(t);try{localStorage.setItem('assist.theme',t)}catch(err){}break}
     case 'cc':CC.f={st:'',avg:s.avg>0?String(s.avg):'',left:s.pay.left>0?String(s.pay.left):'',ent:s.pay.entries>0?String(s.pay.entries):'',note:''};CC.ed=null;CC.touched=false;openSheet('chips');break;
+    case 'cc-mlv':case 'cc-mg':case 'cc-m0':{ccSync();const f=CC.f;if(a==='cc-m0'){const on=f.mlv===0&&f.mg==='A';f.mlv=on?null:0;f.mg=on?null:'A'}else if(a==='cc-mlv'){const v=+d.v;f.mlv=f.mlv===v?null:v}else f.mg=f.mg===d.v?null:d.v;renderSheet();break}
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
-      const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,ent:ccInt(CC.f.ent)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};
-      ccList().push(e);ccNow(e);save();CC.f.st='';CC.f.note='';CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast('記録しました');break}
+      if((CC.f.mlv!=null)!==(CC.f.mg!=null)){toast('メンタルは、強さと質の両方を選んでください（どちらも外せば記録しません）');break}
+      const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,ent:ccInt(CC.f.ent)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};const mt=CC.f.mlv!=null&&CC.f.mg?{lv:CC.f.mlv,g:CC.f.mg}:null;if(mt){e.mlv=mt.lv;e.mg=mt.g}
+      ccList().push(e);ccNow(e);if(mt)e.mid=MT.quick(mt.lv,mt.g,e.note);save();CC.f.st='';CC.f.note='';CC.f.mlv=null;CC.f.mg=null;CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast(mt?'記録しました（メンタル 強さ'+mt.lv+'・'+mt.g+' も記録）':'記録しました');break}
     case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:s.rid?'':nm,label:'',cost:'',start:''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';ui.lv.kind='next';lvFill()}}renderSheet();break}
     case 'lv-cont':{if(!BK.live.pending().some(x=>x.tid===d.tid))break;const L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'cont',kind:'next',tid:d.tid,series:'',name:'',label:'',cost:'',start:''};lvFill();ui.lvBack=ui.sheet;openSheet('lvstart');break}
@@ -2298,6 +2320,7 @@ document.addEventListener('click',async e=>{
     case 'memo-copy':{const t=memoOpen().sort((a,b)=>a.t-b.t).map(x=>'・'+x.text+'（'+memoMeta(x)+'）').join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(err){}toast(ok?'コピーしました':'コピーできませんでした');break}
     case 'focus':openSheet('focus');break;
     case 'focus-save':case 'focus-clear':{const m=S.mental,t=$('fcsTx');if(m&&m.cfg){m.cfg.focus=d.a==='focus-clear'?'':String(t?t.value:'').trim();save()}if(t)t.value='';closeSheet();toast(d.a==='focus-clear'?'今日の重点を消しました':'今日の重点を保存しました');break}
+    case 'lv-fixcost':{const x=lvShort();if(!x)break;BK.live.setCost(s.rid,x.to);if(!(s.buyin>0))s.buyin=x.per;save();renderSheet();if(ui.tab==='bank')BK.render();toast('費用を ¥'+fc(x.to)+' に直しました');break}
     case 'lv-rec':lvFromRec(d.rid);break;
     case 'lv-kind':{lvSync();if(ui.lv.kind!==d.v){ui.lv.kind=d.v;lvFill()}renderSheet();break}
     case 'lv-carry':{lvSync();ui.lv.carry=!ui.lv.carry;renderSheet();break}
@@ -2308,11 +2331,12 @@ document.addEventListener('click',async e=>{
         if(hit){const paid=cost>0,keep={label:String(f.label||'').trim(),cost:f.cost,start:f.start};f.mode='cont';f.tid=hit.tid;f.merged=true;f.kind=paid?'flight':'next';lvFill();
           if(paid){f.cost=keep.cost;if(keep.label)f.label=keep.label;if(ccInt(keep.start)>0)f.start=keep.start}renderSheet();$('sheet').scrollTop=0;break}}
       const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,alt=!!(lvPass()&&f.kind==='flight'),r=rec?BK.live.attach(f.rid):BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0||alt?1:0,alt}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
-      S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
-      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:(rec?i0.n>0:!cont||alt)?'スタート':'続き'});n.seats[0].stack=start}
+      S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost||BK.live.unit(r.tid)||0;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
+      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:(rec?i0.n>0:!cont||alt)?'スタート':'続き',mlv:0,mg:'A'});n.seats[0].stack=start}
+      MT.quick(0,'A','スタート');
       ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',ent:ses().pay.entries>0?String(ses().pay.entries):'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
       if(ui.tab==='bank')BK.render();toast('「'+inf.name+'」をスタートしました'+(tied?'。ハンド'+tied+'件もつなぎました':''));break}
-    case 'lv-re':{const i=liveInfo();if(!i)break;if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
+    case 'lv-re':{const i=liveInfo();if(!i)break;if(!(s.buyin>0)){const b=BK.live.unit(s.tid);if(b>0)s.buyin=b}if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
       BK.live.entry(s.rid,s.buyin||0);if(s.start>0){const e={t:Date.now(),st:s.start,avg:null,left:null,bb:s.bb,lvl:s.level||'',note:'リエントリー'};ccList().push(e);ccNow(e)}save();renderSheet();renderStatus();if(ui.tab==='bank')BK.render();toast('リエントリーを記録しました（'+(i.n+1)+'エントリー目）');break}
     case 'lv-end':{const i=liveInfo();if(!i)break;ui.lv={prov:false,rank:'',field:s.pay.entries>0?String(s.pay.entries):'',prize:'',bounty:'',voucher:'',note:i.note||''};ui.lvBack=ui.sheet;openSheet('lvend');break}
     case 'lv-prov':{lvSync();ui.lv.prov=d.v==='1';renderSheet();break}
@@ -3427,7 +3451,10 @@ const MT=(()=>{
     else if(t.dataset.mq&&u.cd)u.cd[t.dataset.mq]=t.value;
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&u.sheet)closeS()});
-  return {render,chip,check};
+  // a record made along with a chip count or at the start of a tournament: strength and quality only, no sheet opened
+  function quick(lv,g,note){const m=M(),s=ses(),H=s.seats[0].stack,o=payInfo(),x={id:uid(),t:Date.now(),lvl:s.level||'',bb:H!=null&&s.bb?+nb(H):null,left:s.pay.left||null,stage:o.bubble?'pre':o.itm&&s.pay.left&&s.pay.left<=o.itm?'itm':'',g,lv,ty:null,tys:[],note:String(note||'').slice(0,80),eff:null,trg:[],act:[],via:'chip'};
+    m.log.unshift(x);if(m.log.length>2000)m.log.length=2000;save();chip();return x.id}
+  return {render,chip,check,quick};
 })();
 
 
@@ -3749,7 +3776,11 @@ const BK=(()=>{
   const tname=t=>[t.series,t.name].filter(Boolean).join(' ')||'（名前なし）';
   // result of the form in yen, whatever currency it is typed in
   const fnet=f=>f.fxOn?Math.round(fnum(f.prize)*fnum(f.rate))+Math.round(fnum(f.bounty)*fnum(f.rate))+Math.round(fnum(f.voucher)*fnum(f.rate))-Math.round(fnum(f.cost)*fnum(f.rate)):(int(f.prize)+int(f.bounty)+int(f.voucher))-int(f.cost);
-  function recHTML(){const f=u.f,d=D(),net=fnet(f),un=f.fxOn?(String(f.cur||'').trim().toUpperCase()||'現地通貨'):'円',multi=f.tid&&d.recs.filter(r=>r.tid===f.tid&&r.id!==f.id).length>0;
+  // what one entry costs, under the two fields whenever there is more than one entry. The total is never changed by itself:
+  // after the number of entries was changed, a button offers the total at the cost of one entry it had until then.
+  const unitHTML=f=>{const n=int(f.n),c=fnum(f.cost);if(!(n>1)||!(c>0))return '';const m=v=>f.fxOn?trimNum(Math.round(v*100)/100):'¥'+fc(Math.round(v)),o=u.fofr;
+    return `<span class="num">いまの合計は 1回あたり ${m(c/n)} × ${n}回</span>${o&&o.n===n&&Math.abs(o.to-c)>0.5?`<button class="btn" data-b="unit-fit">1回 ${m(o.per)} × ${n}回 ＝ ${m(o.to)} にする</button>`:''}`};
+  function recHTML(){u.fn0=int(u.f.n)||0;u.fofr=null;u.ftx=unitHTML(u.f);const f=u.f,d=D(),net=fnet(f),un=f.fxOn?(String(f.cur||'').trim().toUpperCase()||'現地通貨'):'円',multi=f.tid&&d.recs.filter(r=>r.tid===f.tid&&r.id!==f.id).length>0;
     const dl=(i,a)=>`<datalist id="${i}">${[...new Set(a.filter(Boolean))].slice(0,60).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
     if(f.fxOn===undefined)f.fxOn=false;
     const tn=dt=>{const i=d.trips.length&&okd(dt)?tripAt()(dt):'';const t=i&&trip(i);return t?'遠征「'+tnm(t)+'」に入ります'+(t.yr&&t.yr!==dt.slice(0,4)?'（'+t.yr+'年に集計）':''):''};u.tn=tn;
@@ -3765,6 +3796,7 @@ const BK=(()=>{
       <div class="bk-f"><span class="lb">金額を入れる通貨</span><div class="mseg" role="group" aria-label="金額を入れる通貨">${[[0,'円'],[1,'現地通貨（海外）']].map(([v,l])=>`<button class="${!!f.fxOn===!!v?'on':''}" data-b="fx" data-v="${v}" aria-pressed="${!!f.fxOn===!!v}">${l}</button>`).join('')}</div></div>
       ${f.fxOn?`<div class="g2">${fld('通貨',`<input type="text" data-bf="cur" value="${esc(f.cur||'')}" placeholder="例 KRW" list="bk-dl5" autocomplete="off" autocapitalize="characters">`)}${fld('レート（1通貨＝何円）',`<input class="num" type="number" inputmode="decimal" min="0" step="any" data-bf="rate" value="${f.rate??''}" placeholder="例 0.11">`)}</div><datalist id="bk-dl5">${['USD','KRW','TWD','PHP','VND','EUR','HKD','THB'].map(v=>`<option value="${v}">`).join('')}</datalist>`:''}
       <div class="g2">${fld('エントリー費用の合計（<span id="bk-un">'+esc(un)+'</span>）',num('cost',f.cost,'0',f.fxOn))}${fld('エントリー回数',num('n',f.n,'1'),'リエントリー込み。Day 2 など続きの記録は 0')}</div>
+      <div class="bk-unit" id="bk-unit"${unitHTML(f)?'':' hidden'}>${unitHTML(f)}</div>
       <div class="g3">${fld('通常プライズ',num('prize',f.prize,'0',f.fxOn))}${fld('バウンティ',num('bounty',f.bounty,'0',f.fxOn))}${fld('バウチャー',num('voucher',f.voucher,'0',f.fxOn))}</div>
       <div class="g2">${fld('順位（任意）',num('rank',f.rank,''))}${fld('参加人数（任意）',num('field',f.field,''))}</div>
       <div class="g2"><div class="bk-f" style="grid-column:1/-1"><span class="lb">順位の種類</span><div class="mseg" role="group" aria-label="順位の種類">${[['final','最終順位'],['prov','暫定・通過']].map(([v,l])=>`<button class="${f.rk===v?'on':''}" data-b="rk" data-v="${v}" aria-pressed="${f.rk===v}">${l}</button>`).join('')}</div></div></div>
@@ -3930,6 +3962,7 @@ const BK=(()=>{
       case 'reg':u.f.region=u.f.region===d.v?'':d.v;el.parentElement.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===u.f.region;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});break;
       case 'rk':u.f.rk=d.v;el.parentElement.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)});break;
       case 'save':saveRec();break;
+      case 'unit-fit':{const o=u.fofr;if(!o)break;u.f.cost=u.f.fxOn?String(Math.round(o.to*100)/100):String(Math.round(o.to));const ci=E('sheet').querySelector('[data-bf="cost"]');if(ci)ci.value=u.f.cost;u.fofr=null;const x=E('unit');if(x){const tx=unitHTML(u.f);if(tx!==u.ftx){u.ftx=tx;x.hidden=!tx;x.innerHTML=tx}}const q=E('fnet');if(q){const n=fnet(u.f);q.textContent=sy(n);q.className='num '+sc(n)}break}
       case 'save-go':{syncF();const f=u.f;if(f.date!==today()){toast('今日の日付の記録だけスタートできます');break}if(int(f.rank)>0||int(f.prize)>0||int(f.bounty)>0||int(f.voucher)>0||f.rk==='prov'){toast('結果が入っている記録はスタートできません');break}const i=saveRec(true);if(typeof i==='string')lvFromRec(i);break}
       case 'del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;const x=D();x.recs=x.recs.filter(r=>r.id!==u.f.id);B=norm(x);saveB();closeS();toast('削除しました');break}
       case 'hand':{const i=d.id;closeS();HL.open(i);break}
@@ -3978,6 +4011,8 @@ const BK=(()=>{
     else if(t.dataset&&t.dataset.bf==='tid'&&u.f){syncF();const tt=tour(t.value);u.f.tid=t.value;if(tt)Object.assign(u.f,{series:tt.series,name:tt.name,edition:tt.edition,evno:tt.evno,region:tt.region,game:tt.game,note:tt.note||''});keepY()}});
   document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.nf||u.sheet!=='tnote')return;const o=tour(u.nt);if(o){o.note=t.value;saveB()}});
   for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target;if(!t.dataset||!t.dataset.bf||!u.f||t.dataset.bf==='tid')return;u.f[t.dataset.bf]=t.value;
+    if(t.dataset.bf==='n'||t.dataset.bf==='cost'){if(t.dataset.bf==='n'){const a=u.fn0,b=int(t.value),c=fnum(u.f.cost);if(a>0&&b>0&&b!==a&&c>0){const per=u.fofr?u.fofr.per:c/a;u.fofr={n:b,per,to:per*b}}if(b>0)u.fn0=b}
+      const x=E('unit');if(x){const tx=unitHTML(u.f);if(tx!==u.ftx){u.ftx=tx;x.hidden=!tx;x.innerHTML=tx}}}
     if(t.dataset.bf==='date'){const x=E('tripn');if(x&&u.tn)x.textContent=u.tn(t.value)}
     if(t.dataset.bf==='cur'){const x=E('un');if(x)x.textContent=t.value.trim().toUpperCase()||'現地通貨'}
     const o=E('fnet');if(o){const n=fnet(u.f);o.textContent=sy(n);o.className='num '+sc(n)}});
@@ -4001,6 +4036,9 @@ const BK=(()=>{
     ready(){const td=today();return D().recs.filter(r=>!r.src&&!r.played&&r.rk==='final'&&!r.rank&&back(r)===0&&r.date===td).map(r=>({rid:r.id,tid:r.tid,name:tname(tour(r.tid)),label:r.label||'',cost:r.cost,n:r.n})).reverse()},
     attach(rid){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return null;const t=tour(r.tid),c=Array.isArray(t.chips)&&t.chips.length?t.chips[t.chips.length-1].st:0;if(c>0)for(const x of standing(t.id))if(!x.stack)x.stack=int(c);r.played=true;B=norm(d);saveB();return {tid:r.tid,rid:r.id}},
     first(tid){const t=tour(tid),e=t&&Array.isArray(t.chips)?t.chips.slice().reverse().find(x=>x.note==='スタート'):null;return e&&e.st>0?e.st:null},
+    // what one entry of a tournament costs, from what was paid before
+    unit(tid){const rs=tRecsOf(tid).filter(r=>r.cost>0&&r.n>0);if(!rs.length)return null;const one=rs.slice().reverse().find(r=>r.n===1);return one?one.cost:Math.max(...rs.map(r=>Math.round(r.cost/r.n)))},
+    setCost(rid,c){const r=D().recs.find(x=>x.id===rid);if(!r||!(c>0))return false;r.cost=int(c);saveB();return true},
     field(rid,n){const r=D().recs.find(x=>x.id===rid);if(!r||!(n>0)||r.field===int(n))return false;r.field=int(n);saveB();return true},
     entry(rid,cost){const r=D().recs.find(x=>x.id===rid);if(!r)return false;r.n+=1;r.cost+=Math.max(0,int(cost));saveB();return true},
     end(rid,o){const d=D(),r=d.recs.find(x=>x.id===rid);if(!r)return false;const t=tour(r.tid);
