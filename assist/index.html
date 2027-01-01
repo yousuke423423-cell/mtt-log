@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 13:56";
+window.MTT_BUILD="2027-01-01 15:52";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1816,7 +1816,7 @@ function ccSes(k,v){const s=ses();if(k==='level'){v=String(v).trim();if(s.level=
 function ccSync(){const el=$('sheet');if(ui.sheet!=='chips'||!el)return;let ch=false;el.querySelectorAll('.ccadd [data-cs]').forEach(i=>{if(ccSes(i.dataset.cs,i.value))ch=true});if(ch){save();HL.sesChanged()}el.querySelectorAll('.ccadd [data-cf]').forEach(i=>{if(CC.f)CC.f[i.dataset.cf]=i.value});el.querySelectorAll('.cced [data-cf]').forEach(i=>{if(CC.ed)CC.ed[i.dataset.cf]=i.value})}
 // while a tournament is being played, its chip log is kept with it in the results every time it changes
 function ccKeep(){const s=S.ses;if(!s||!s.live||!s.tid||!Array.isArray(s.chips))return;const g=s.tid+'|'+JSON.stringify(s.chips);if(g===CC.kept)return;if(BK.live.keep(s.tid,s.chips))CC.kept=g}
-function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left;if(e.ent>0){s.pay.entries=e.ent;if(s.live&&s.rid)BK.live.field(s.rid,e.ent)}}
+function ccNow(e){const s=ses();s.seats[0].stack=e.st;if(e.avg>0)s.avg=e.avg;if(e.left>0)s.pay.left=e.left;if(e.ent>0){s.pay.entries=e.ent;if(s.live&&s.rid)BK.live.field(s.rid,e.ent)}if(typeof HL!=='undefined')HL.heroStack()}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||ui.sheet!=='chips')return;if(t.dataset.cs){if(ccSes(t.dataset.cs,t.value)){save();HL.sesChanged()}return}if(!t.dataset.cf)return;
   if(t.closest('.cced')){if(CC.ed)CC.ed[t.dataset.cf]=t.value;return}
   CC.f[t.dataset.cf]=t.value;const a=$('ccAuto');
@@ -2591,7 +2591,10 @@ const HL=(()=>{
   const store=()=>{if(!LS.set('assist.hands',hands))toast('保存できませんでした（ブラウザの空き容量を確認）')};
   const touch=()=>{dirty=true;LS.set('assist.hdraft',{h,dirty})};
   // Logging never depends on the player table: who the opponents are is attached afterwards, from the summary card.
-  function fresh(stub){const o=blank();o.stub=!!stub;return o}
+  // Hero's stack is the one of the chip count (or of the seat on the table): it is not typed a second time. autoSt remembers
+  // that it was filled in, so a later chip count can replace it as long as nobody typed over it.
+  const heroNow=()=>{const q=ses().seats[0],st=q&&q.stack>0?Math.round(q.stack):null,L=ccList(),e=L.length?L[L.length-1]:null;return st?{v:st,t:e&&e.st===st?e.t:null}:null};
+  function fresh(stub){const o=blank(),a=heroNow();o.stub=!!stub;if(a){o.stacks[o.hero]=a.v;o.autoSt=a}return o}
   const isNew=()=>!hands.some(x=>x.id===h.id);
   function keep(){if(isNew())LS.set('assist.hctx',{n:h.n,sb:h.sb,bb:h.bb,ante:h.ante,anteType:h.anteType,name:h.name,tid:h.tid,level:h.level,sigA:sigA(),avg:h.avg,pay:h.pay,sigB:sigB()})}
   /* ----- format ----- */
@@ -2766,6 +2769,7 @@ const HL=(()=>{
     for(const [k,p] of [['hero',h.hero],['vil',v]]){const el=E('rem-'+k);if(!el)continue;const r=remOf(z,p);el.textContent=r==null?'':z.fold[p]?'Fold':`現在の残り（バック） ${hnb(r)}BB ・ ${fc(r)}点`}
     const f=E('stkfoot');if(!f)return;const a=h.stacks[h.hero],b=h.stacks[v],parts=[];
     if(a!=null&&b!=null)parts.push(`有効スタック ${hnb(Math.min(a,b))}BB`);if(h.avg!=null)parts.push(`アベレージ ${hnb(h.avg)}BB`);
+    if(h.autoSt&&a===h.autoSt.v&&isNew())parts.push('Heroのスタックはチップカウント'+(h.autoSt.t?'（'+ccHM(h.autoSt.t)+'）':'')+'の値');
     f.textContent=parts.join('　');f.hidden=!parts.length;
   }
   function renderDock(z=calc()){
@@ -3091,7 +3095,9 @@ const HL=(()=>{
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hl-amt'){e.preventDefault();document.querySelector('[data-hl="amt-ok"]').click()}if(e.key==='Enter'&&e.target.id==='hl-aedv'){e.preventDefault();document.querySelector('[data-hl="aed-amt"]').click()}if(e.key==='Escape'&&u.sheet)closeS()});
   return {sesChanged(){const c=LS.get('assist.hctx',null);if(c)LS.set('assist.hctx',{n:c.n});
       if(h&&isNew()&&!h.actions.length){const s=ses(),k=s.bb>0?s.bb/h.bb:1;if(s.bb>0){if(ui.unit==='bb'&&k!==1)for(const p in h.stacks)if(h.stacks[p]!=null)h.stacks[p]=Math.round(h.stacks[p]*k);
-        Object.assign(h,{name:s.name||'',tid:s.tid||h.tid||'',level:s.level||'',sb:s.sb||0,bb:s.bb,ante:s.ante||0,anteType:(s.ante||0)>0?(h.anteType==='none'?'bba':h.anteType):'none'});LS.set('assist.hdraft',{h,dirty});if(u.view==='edit'&&E('rec'))rr()}}},render:rr,editing:()=>u.view==='edit'&&!!h,bookmark,count:()=>hands.length,imported,all:()=>hands,
+        Object.assign(h,{name:s.name||'',tid:s.tid||h.tid||'',level:s.level||'',sb:s.sb||0,bb:s.bb,ante:s.ante||0,anteType:(s.ante||0)>0?(h.anteType==='none'?'bba':h.anteType):'none'});LS.set('assist.hdraft',{h,dirty});if(u.view==='edit'&&E('rec'))rr()}}},render:rr,editing:()=>u.view==='edit'&&!!h,bookmark,
+    // a chip count recorded while a new hand is open and nothing was played in it yet: Hero's stack follows, unless it was typed over
+    heroStack(){const a=heroNow();if(!a||!h||!isNew()||h.actions.length)return;const cur=h.stacks[h.hero];if(cur!=null&&!(h.autoSt&&cur===h.autoSt.v))return;h.stacks[h.hero]=a.v;h.autoSt=a;LS.set('assist.hdraft',{h,dirty});if(u.view==='edit'&&E('rec'))rr()},count:()=>hands.length,imported,all:()=>hands,
     restore(a){hands=a.map(norm);store();h=null;dirty=false;u.view='list';LS.set('assist.hdraft',null)},
     withPlayer:pid=>hands.filter(x=>Object.values(x.pids||{}).includes(pid)),
     // the hands of one tournament in the order they were played, and one row of the list for another screen
