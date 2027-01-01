@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 21:00";
+window.MTT_BUILD="2027-01-01 21:58";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1745,11 +1745,15 @@ const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.lengt
 const ccCells=(e,ent)=>{if(e.ent>0)ent=e.ent;else if(ent===undefined)ent=ses().pay.entries;return [['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ent>0?' / '+fc(ent):''):'—']]};
 function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
   const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
-  const X=i=>n===1?(Lg+W-R)/2:Lg+i/(n-1)*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
+  // across, the chart follows the clock: the room between two records is the time between them. A pause of more than three hours
+  // (the night between two days) is drawn as half an hour, and records a moment apart keep a little room so their points do not cover each other.
+  const gp=[];for(let i=1;i<n;i++){const d=Math.max(0,(+L[i].t||0)-(+L[i-1].t||0));gp.push(d>3*36e5?30*6e4:d)}
+  const g0=gp.reduce((a,b)=>a+b,0),gm=g0>0?g0*0.012:1,cu=[0];gp.forEach(d=>cu.push(cu[cu.length-1]+Math.max(d,gm)));const gt=cu[n-1]||1;
+  const X=i=>n===1?(Lg+W-R)/2:Lg+cu[i]/gt*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
   let pa='',pen=false;av.forEach((v,i)=>{if(v==null){pen=false;return}pa+=(pen?'L':'M')+f(X(i))+' '+f(Y(v));pen=true});
   // the time of a record under its point, where there is room; a new day is named by its date
   const xt=[];let pr=-99,pd='';const multi=ccMD(L[0].t)!==ccMD(L[n-1].t);
-  L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(nd&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
+  L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if((nd||i===n-1)&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
   // where the level changes, its name on top
   const lv=[];let pl=null,plr=-99;L.forEach((e,i)=>{const l=String(e.lvl||'');if(!l||l===pl){if(l)pl=l;return}pl=l;const w=l.length*5.4+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if(x0>=plr+5){plr=x0+w;lv.push({x,l,an})}});
   const last=L[n-1];CC.geo={W,L,ent:CC.ent,pts:L.map((e,i)=>({i,x:X(i),y:Y(me[i])}))};
