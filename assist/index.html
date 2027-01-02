@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-02 18:45";
+window.MTT_BUILD="2027-01-02 21:25";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1251,6 +1251,8 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .gm.lore{opacity:.75;font-weight:700}
 .ctl.c3{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ctl.c3 .mini{min-height:44px}
+.cc-chart .lv.en{font-weight:800}
+.ccsep{margin:2px 0;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;font-weight:800;color:var(--muted);text-align:center}
 .lvmg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:13.5px;line-height:1.6}
 .lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
 .lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
@@ -1754,14 +1756,20 @@ function ccTicks(hi){const raw=(hi||1)/4,p=Math.pow(10,Math.floor(Math.log10(raw
 const ccRo=(cap,cells)=>`<p class="cap">${cap}</p>${cells.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}`;
 const ccWhen=(e,L)=>(ccMD(e.t)!==ccMD(Date.now())||ccMD(L[0].t)!==ccMD(L[L.length-1].t)?ccMD(e.t)+' ':'')+ccHM(e.t);
 const ccCells=(e,ent)=>{if(e.ent>0)ent=e.ent;else if(ent===undefined)ent=ses().pay.entries;return [['スタック'+(ccBB(e)?' '+ccBB(e):''),fc(e.st)],['アベレージ比',ccPct(e)],['残り',e.left>0?fc(e.left)+(ent>0?' / '+fc(ent):''):'—']]};
+// where a new entry begins in a list of chip counts: a re-entry or the start of another flight. An explicit mark on the count
+// wins; without one, the note the app itself writes at those moments says so. The first count is never a break.
+const ccNew=(e,i)=>i>0&&(e.en===true||(e.en===undefined&&(e.note==='リエントリー'||e.note==='スタート')));
+const ccSeg=L=>{const a=[0];L.forEach((e,i)=>{if(ccNew(e,i))a.push(i)});return a};
 function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L.map(e=>bbm?e.st/ccBbOf(e):e.st),av=L.map(e=>e.avg>0?(bbm?e.avg/ccBbOf(e):e.avg):null);
   const vhi=Math.max(1,...me,...av.filter(v=>v!=null)),tk=ccTicks(vhi),hi=tk[tk.length-1],lab=v=>bbm?trimNum(v)+'BB':ccK(v),Lg=Math.max(34,Math.ceil(Math.max(...tk.map(v=>lab(v).length))*6.1)+10);
   // across, the chart follows the clock: the room between two records is the time between them. A pause of more than three hours
   // (the night between two days) is drawn as half an hour, and records a moment apart keep a little room so their points do not cover each other.
   const gp=[];for(let i=1;i<n;i++){const d=Math.max(0,(+L[i].t||0)-(+L[i-1].t||0));gp.push(d>3*36e5?30*6e4:d)}
   const g0=gp.reduce((a,b)=>a+b,0),gm=g0>0?g0*0.012:1,cu=[0];gp.forEach(d=>cu.push(cu[cu.length-1]+Math.max(d,gm)));const gt=cu[n-1]||1;
-  const X=i=>n===1?(Lg+W-R)/2:Lg+cu[i]/gt*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),pm='M'+me.map((v,i)=>f(X(i))+' '+f(Y(v))).join('L');
-  let pa='',pen=false;av.forEach((v,i)=>{if(v==null){pen=false;return}pa+=(pen?'L':'M')+f(X(i))+' '+f(Y(v));pen=true});
+  const X=i=>n===1?(Lg+W-R)/2:Lg+cu[i]/gt*(W-Lg-R),Y=v=>T+(hi-v)/hi*(H-T-Bm),f=v=>v.toFixed(1),sg=ccSeg(L),brk=new Set(sg.slice(1));
+  // one line and one filled area per entry: the stack of a re-entry does not continue the one before it
+  let pm='',ar='';sg.forEach((a,k)=>{const b=(sg[k+1]||n)-1,p='M'+me.slice(a,b+1).map((v,j)=>f(X(a+j))+' '+f(Y(v))).join('L');pm+=p;if(b>a)ar+=p+'L'+f(X(b))+' '+f(B)+'L'+f(X(a))+' '+f(B)+'Z'});
+  let pa='',pen=false;av.forEach((v,i)=>{if(brk.has(i))pen=false;if(v==null){pen=false;return}pa+=(pen?'L':'M')+f(X(i))+' '+f(Y(v));pen=true});
   // the time of a record under its point, where there is room; a new day is named by its date
   const xt=[];let pr=-99,pd='';const multi=ccMD(L[0].t)!==ccMD(L[n-1].t);
   L.forEach((e,i)=>{const d=ccMD(e.t),nd=d!==pd&&(!!pd||multi);pd=d;const l=nd?d:ccHM(e.t),w=l.length*5.7+4,x=X(i),an=x>W-R-14?'end':x<Lg+12?'start':'middle',x0=an==='end'?x-w:an==='start'?x:x-w/2;if((nd||i===n-1)&&x0<pr+6&&xt.length&&!xt[xt.length-1].nd){xt.pop();pr=xt.length?xt[xt.length-1].r:-99}if(x0>=pr+6){pr=x0+w;xt.push({x,l,an,nd,r:pr})}});
@@ -1773,7 +1781,8 @@ function ccChart(L,bbm){const n=L.length,W=320,H=208,R=14,T=24,Bm=24,B=H-Bm,me=L
     ${tk.map(v=>`<line class="${v===0?'ax':'gr'}" x1="${Lg}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${Lg-6}" y="${f(Y(v)+3.4)}" text-anchor="end">${lab(v)}</text>`).join('')}
     ${xt.map(t=>`${t.nd?`<line class="mg" x1="${f(t.x)}" x2="${f(t.x)}" y1="${T}" y2="${B+4}"/>`:`<line class="mt" x1="${f(t.x)}" x2="${f(t.x)}" y1="${B}" y2="${B+3}"/>`}<text class="tk" x="${f(t.x)}" y="${H-6}" text-anchor="${t.an}">${t.l}</text>`).join('')}
     ${lv.map(t=>`<line class="mg" x1="${f(t.x)}" x2="${f(t.x)}" y1="${T-6}" y2="${B}"/><text class="lv" x="${f(t.x)}" y="${T-10}" text-anchor="${t.an}">${esc(t.l)}</text>`).join('')}
-    ${n>1?`<path d="${pm}L${f(X(n-1))} ${f(B)}L${f(X(0))} ${f(B)}Z" fill="url(#cc-g)"/>`:''}${pa?`<path class="av" d="${pa}"/>`:''}${n>1?`<path class="ln me" d="${pm}"/>`:''}
+    ${sg.slice(1).map((i,k)=>`<line class="mg en" x1="${f(X(i))}" x2="${f(X(i))}" y1="${T}" y2="${B}"/><text class="lv en" x="${f(X(i)+(X(i)>W-R-40?-3:3))}" y="${T+9}" text-anchor="${X(i)>W-R-40?'end':'start'}">${k+2}回目</text>`).join('')}
+    ${ar?`<path d="${ar}" fill="url(#cc-g)"/>`:''}${pa?`<path class="av" d="${pa}"/>`:''}${n>1?`<path class="ln me" d="${pm}"/>`:''}
     ${n<=24?me.slice(0,-1).map((v,i)=>`<circle class="pt" cx="${f(X(i))}" cy="${f(Y(v))}" r="2.6"/>`).join(''):''}
     <circle class="halo me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="9"/><circle class="dot me" cx="${f(X(n-1))}" cy="${f(Y(me[n-1]))}" r="4"/>
     <g id="cc-cross" style="display:none"><line class="cr" y1="${T}" y2="${B}"/><circle class="halo me" r="9"/><circle class="dot me" r="4"/></g></svg></div>
@@ -1835,15 +1844,15 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
   if(t.dataset.lv==='tid'&&ui.sheet==='lvstart'){ui.lv.kind='next';ui.lv.merged=false;if(!lvFill())ui.lv.label='';renderSheet();return}
   if(ui.sheet==='lvend'){const i=liveInfo(),o=$('lvNet');if(i&&o){const n=lvNet(ui.lv,i);o.textContent=(n>0?'+':n<0?'−':'')+'¥'+fc(Math.abs(n));o.className='num '+(n>0?'bkp':n<0?'bkn':'')}}});
 function ccEdHTML(){const d=CC.ed,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph||''}"></label>`;
-  return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('left','残り人数',d.left)}${fl('ent','参加人数',d.ent)}</div>${fl('avg','アベレージ',d.avg)}
+  return `<div class="cced">${fl('st','スタック（点数）',d.st)}<div class="g2">${fl('left','残り人数',d.left)}${fl('ent','参加人数',d.ent)}</div>${fl('avg','アベレージ',d.avg)}${d.i>0?`<button class="btn ghost lvcar ${d.en?'on':''}" data-a="cc-en" aria-pressed="${!!d.en}"><span class="bx" aria-hidden="true">${d.en?'✓':''}</span><span>ここからリエントリー（前の記録とつなげない）</span></button>`:''}
     <label class="ccf"><span>メモ</span><input type="text" data-cf="note" value="${esc(d.note||'')}" autocomplete="off"></label>
     <div class="bk-act3"><button class="btn dangerous" data-a="cc-del">削除</button><button class="btn" data-a="cc-cancel">やめる</button><button class="btn pri" data-a="cc-save">保存</button></div></div>`}
 function ccView(){const s=ses(),L=ccList(),n=L.length;if(!n){CC.geo=null;return '<div class="hint">スタックを記録すると、ここに推移のグラフと記録の一覧が出ます。</div>'}
   const bbm=ui.unit==='bb'&&s.bb>0,last=L[n-1];CC.ent=undefined;CC.rest=ccRo(`${n}回の記録 ・ ${ccWhen(L[0],L)}${n>1?' 〜 '+ccWhen(last,L):''}`,ccCells(last));
   return `<div class="cctop"><h4>スタックの推移</h4><div class="ccun" role="group" aria-label="グラフの単位">${[['chips','点数'],['bb','BB']].map(([v,l])=>`<button class="${(bbm?'bb':'chips')===v?'on':''}" data-a="cc-unit" data-u="${v}" aria-pressed="${(bbm?'bb':'chips')===v}"${v==='bb'&&!(s.bb>0)?' disabled':''}>${l}</button>`).join('')}</div></div>
     <div class="bk-ro num" id="cc-tip" aria-live="polite">${CC.rest}</div>${ccChart(L,bbm)}
-    <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const p=L[i-1],dv=p?e.st-p.st:null;
-      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left)+(e.ent>0?' / '+fc(e.ent):''):e.ent>0?'参加 '+fc(e.ent):'',e.lvl?esc(e.lvl):'',e.mlv!=null&&e.mg?'メンタル '+e.mlv+'・'+esc(e.mg):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>`}).join('')}</div>
+    <div class="cclist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{if(CC.ed&&CC.ed.i===i)return ccEdHTML();const nw=ccNew(e,i),p=L[i-1],dv=p&&!nw?e.st-p.st:null,no=nw?ccSeg(L).indexOf(i)+1:0;
+      return `<button class="ccr" data-a="cc-ed" data-i="${i}"><span class="t num">${ccWhen(e,L).replace(' ','<br>')}</span><span class="m"><b class="num">${fc(e.st)}${ccBB(e)?`<small>${ccBB(e)}</small>`:''}</b><small class="num">${[e.avg>0?'Avg '+ccPct(e):'',e.left>0?'残り '+fc(e.left)+(e.ent>0?' / '+fc(e.ent):''):e.ent>0?'参加 '+fc(e.ent):'',e.lvl?esc(e.lvl):'',e.mlv!=null&&e.mg?'メンタル '+e.mlv+'・'+esc(e.mg):'',e.note?esc(e.note):''].filter(Boolean).join(' ・ ')||'—'}</small></span>${dv==null?'<span class="d"></span>':`<span class="d num ${dv>0?'bkp':dv<0?'bkn':''}">${dv>0?'+':dv<0?'−':'±'}${fc(Math.abs(dv))}</span>`}</button>${nw?`<div class="ccsep num">ここから上が ${no}回目のエントリー</div>`:''}`}).join('')}</div>
     <p class="fine">行を押すと、その場で直せます。${liveInfo()?'この記録は、プレー中の大会に保存されています。':ses().rid?'この記録は、フィニッシュした大会に保存済みです。':'大会をスタートすると、この記録をその大会に引き継げます。'}</p>`}
 function ccHTML(){const s=ses(),H=s.seats[0].stack,f=CC.f,fl=(k,l,v,ph)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cf="${k}" value="${esc(v??'')}" placeholder="${ph}"></label>`;
   const bl=(k,l,v)=>`<label class="ccf"><span>${l}</span><input class="num" type="number" inputmode="numeric" min="0" data-cs="${k}" value="${v}"></label>`;
@@ -2318,10 +2327,13 @@ document.addEventListener('click',async e=>{
     case 'close':closeSheet();break;
     case 'theme':{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(t);try{localStorage.setItem('assist.theme',t)}catch(err){}break}
     case 'cc':CC.f={st:'',avg:s.avg>0?String(s.avg):'',left:s.pay.left>0?String(s.pay.left):'',ent:s.pay.entries>0?String(s.pay.entries):'',note:''};CC.ed=null;CC.touched=false;openSheet('chips');break;
+    case 'cc-en':{if(CC.ed){CC.ed.en=!CC.ed.en;renderSheet()}break}
     case 'cc-mlv':case 'cc-mg':case 'cc-m0':{ccSync();const f=CC.f;if(a==='cc-m0'){const on=f.mlv===0&&f.mg==='A';f.mlv=on?null:0;f.mg=on?null:'A'}else if(a==='cc-mlv'){const v=+d.v;f.mlv=f.mlv===v?null:v}else f.mg=f.mg===d.v?null:d.v;renderSheet();break}
     case 'cc-add':{ccSync();const st=ccInt(CC.f.st);if(st==null){toast('今のスタックを入れてください');break}
       if((CC.f.mlv!=null)!==(CC.f.mg!=null)){toast('メンタルは、強さと質の両方を選んでください（どちらも外せば記録しません）');break}
       const e={t:Date.now(),st,avg:ccInt(CC.f.avg)||null,left:ccInt(CC.f.left)||null,ent:ccInt(CC.f.ent)||null,bb:s.bb,lvl:s.level||'',note:String(CC.f.note||'').trim()};const mt=CC.f.mlv!=null&&CC.f.mg?{lv:CC.f.mlv,g:CC.f.mg}:null;if(mt){e.mlv=mt.lv;e.mg=mt.g}
+      // a re-entry made with no starting stack known: the first count after it opens the new entry
+      if(s.reen){if(ccList().length){e.en=true;if(!e.note)e.note='リエントリー'}delete s.reen}
       ccList().push(e);ccNow(e);if(mt)e.mid=MT.quick(mt.lv,mt.g,e.note);save();CC.f.st='';CC.f.note='';CC.f.mlv=null;CC.f.mg=null;CC.touched=false;CC.ed=null;renderSheet();renderStatus();toast(mt?'記録しました（メンタル 強さ'+mt.lv+'・'+mt.g+' も記録）':'記録しました');break}
     case 'lv-start':{const nm=String(s.name||'').trim(),L0=ccList(),can=!s.live&&!s.rid&&(L0.length>0||s.seats.some(x=>x.pid));ui.lv={can,carry:can&&L0.length>0&&Date.now()-L0[L0.length-1].t<12*36e5,mode:'new',tid:(BK.options(s.tid)[0]||{}).id||'',series:'',name:s.rid?'':nm,label:'',cost:'',start:''};ui.lvBack=ui.sheet;openSheet('lvstart');break}
     case 'lv-mode':{lvSync();if(ui.lv.mode!==d.v){ui.lv.mode=d.v;if(d.v==='cont'){const pd=BK.live.pending();if(pd.length&&!pd.some(x=>x.tid===ui.lv.tid))ui.lv.tid=pd[0].tid;else if(!ui.lv.tid)ui.lv.tid=(BK.options('')[0]||{}).id||'';ui.lv.kind='next';lvFill()}}renderSheet();break}
@@ -2349,22 +2361,22 @@ document.addEventListener('click',async e=>{
           if(paid){f.cost=keep.cost;if(keep.label)f.label=keep.label;if(ccInt(keep.start)>0)f.start=keep.start}renderSheet();$('sheet').scrollTop=0;break}}
       const o=s,carry=!!(f.can&&f.carry),mine=carry?ccList().slice():[],same=cont&&o.tid===f.tid,alt=!!(lvPass()&&f.kind==='flight'),r=rec?BK.live.attach(f.rid):BK.live.start({tid:cont?f.tid:'',series:f.series,name:f.name,label:f.label,cost,n:cost>0||alt?1:0,alt}),inf=BK.live.info(r.rid),old=carry?(cont?BK.live.chips(f.tid):[]).concat(mine).filter((e,i,a)=>a.findIndex(x=>x.t===e.t)===i).sort((a,b)=>a.t-b.t):same?ccList().slice():cont?BK.live.chips(f.tid):[];
       S.ses=carry?o:newSes(o.n);const n=S.ses;n.sb=o.sb;n.bb=o.bb;n.ante=o.ante;n.name=inf.name+(inf.label?' '+inf.label:'');n.tid=r.tid;n.rid=r.rid;n.live=true;n.buyin=cost||BK.live.unit(r.tid)||0;n.start=start;n.t0=mine.length?mine[0].t:Date.now();n.chips=old;const tied=mine.length?HL.tie(r.tid,mine[0].t):0;
-      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:(rec?i0.n>0:!cont||alt)?'スタート':'続き',mlv:0,mg:'A'});n.seats[0].stack=start}
+      if(start>0&&!mine.length){n.chips.push({t:Date.now(),st:start,avg:null,left:null,bb:n.bb,lvl:n.level||'',note:(rec?i0.n>0:!cont||alt)?'スタート':'続き',en:(rec?i0.n>0:!cont||alt)?true:undefined,mlv:0,mg:'A'});n.seats[0].stack=start}
       MT.quick(0,'A','スタート');
       ui.sel=null;ui.spot={v:null,A:null,D:null,I:0,B:null,K:'pko'};ui.lv=null;save();HL.sesChanged();if(ui.lvBack==='chips'||ui.lvBack==='ses'){ui.sheet=ui.lvBack;if(ui.lvBack==='chips'){CC.f={st:'',avg:'',left:'',ent:ses().pay.entries>0?String(ses().pay.entries):'',note:''};CC.ed=null;CC.touched=false}renderSheet();$('sheet').scrollTop=0;renderStatus()}else closeSheet();
       if(ui.tab==='bank')BK.render();toast('「'+inf.name+'」をスタートしました'+(tied?'。ハンド'+tied+'件もつなぎました':''));break}
     case 'lv-re':{const i=liveInfo();if(!i)break;if(!(s.buyin>0)){const b=BK.live.unit(s.tid);if(b>0)s.buyin=b}if(!await ask('リエントリーを記録しますか？'+(s.buyin>0?'費用 ¥'+fc(s.buyin)+' を足します。':'費用は足されません（バイインが未入力のため）。')+(s.start>0?'スタックは '+fc(s.start)+' に戻します。':''),'リエントリー'))break;
-      BK.live.entry(s.rid,s.buyin||0);if(s.start>0){const e={t:Date.now(),st:s.start,avg:null,left:null,bb:s.bb,lvl:s.level||'',note:'リエントリー'};ccList().push(e);ccNow(e)}save();renderSheet();renderStatus();if(ui.tab==='bank')BK.render();toast('リエントリーを記録しました（'+(i.n+1)+'エントリー目）');break}
+      BK.live.entry(s.rid,s.buyin||0);if(s.start>0){const e={t:Date.now(),st:s.start,avg:null,left:null,bb:s.bb,lvl:s.level||'',note:'リエントリー',en:true};ccList().push(e);ccNow(e)}else s.reen=true;save();renderSheet();renderStatus();if(ui.tab==='bank')BK.render();toast('リエントリーを記録しました（'+(i.n+1)+'エントリー目）');break}
     case 'lv-end':{const i=liveInfo();if(!i)break;ui.lv={prov:false,rank:'',field:s.pay.entries>0?String(s.pay.entries):'',prize:'',bounty:'',voucher:'',note:i.note||''};ui.lvBack=ui.sheet;openSheet('lvend');break}
     case 'lv-prov':{lvSync();ui.lv.prov=d.v==='1';renderSheet();break}
     case 'lv-save':{lvSync();const f=ui.lv,i=liveInfo();if(!i){closeSheet();break}
       BK.live.end(s.rid,{prize:f.prov?0:ccInt(f.prize)||0,bounty:f.prov?0:ccInt(f.bounty)||0,voucher:f.prov?0:ccInt(f.voucher)||0,rank:ccInt(f.rank)||0,field:ccInt(f.field)||0,prov:!!f.prov,note:f.note,chips:ccList().slice()});
       s.live=false;ui.lv=null;save();closeSheet();if(ui.tab==='bank')BK.render();toast(f.prov?'通過を記録しました':'お疲れさまでした。結果を収支に記録しました');break}
     case 'cc-lvnext':{ccSync();const m=String(s.level||'').match(/^(.*?)(\d+)(\D*)$/);s.level=m?m[1]+(+m[2]+1)+m[3]:(s.level?s.level+' 2':'Lv.1');save();HL.sesChanged();const i=$('sheet').querySelector('[data-cs=level]');if(i)i.value=s.level;toast(s.level+' にしました。ブラインドも直してください');break}
-    case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',ent:e.ent>0?String(e.ent):'',note:e.note||''};renderSheet();break}
+    case 'cc-ed':{ccSync();const e=ccList()[+d.i];if(!e)break;CC.ed={i:+d.i,st:String(e.st),avg:e.avg>0?String(e.avg):'',left:e.left>0?String(e.left):'',ent:e.ent>0?String(e.ent):'',en:ccNew(e,+d.i),note:e.note||''};renderSheet();break}
     case 'cc-cancel':CC.ed=null;renderSheet();break;
     case 'cc-save':{ccSync();const L=ccList(),e=L[CC.ed.i],st=ccInt(CC.ed.st);if(!e)break;if(st==null){toast('スタックを入れてください');break}
-      Object.assign(e,{st,avg:ccInt(CC.ed.avg)||null,left:ccInt(CC.ed.left)||null,ent:ccInt(CC.ed.ent)||null,note:String(CC.ed.note||'').trim()});if(CC.ed.i===L.length-1)ccNow(e);CC.ed=null;save();renderSheet();renderStatus();toast('直しました');break}
+      Object.assign(e,{st,avg:ccInt(CC.ed.avg)||null,left:ccInt(CC.ed.left)||null,ent:ccInt(CC.ed.ent)||null,en:CC.ed.i>0?!!CC.ed.en:undefined,note:String(CC.ed.note||'').trim()});if(CC.ed.i===L.length-1)ccNow(e);CC.ed=null;save();renderSheet();renderStatus();toast('直しました');break}
     case 'cc-del':{if(!await ask('この記録を削除しますか？元に戻せません。','削除'))break;ccSync();const L=ccList();L.splice(CC.ed.i,1);CC.ed=null;save();renderSheet();toast('削除しました');break}
     case 'cc-unit':{ccSync();if(ui.unit!==d.u){ui.unit=d.u;LS.set('assist.unit',ui.unit)}render();renderSheet();break}
     case 'ses':openSheet('ses');break;
