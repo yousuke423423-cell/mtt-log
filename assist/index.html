@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="MTT ASSIST">
 <script>
 (function(){var t=null;try{t=localStorage.getItem("assist.theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();
-window.MTT_BUILD="2027-01-01 21:58";
+window.MTT_BUILD="2027-01-02 13:46";
 try{var rkm=location.hash.match(/rk=([A-Za-z0-9_-]{43})/);if(rkm)localStorage.setItem("assist.rkPending",rkm[1])}catch(e){}
 (function(){
   function check(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1244,6 +1244,10 @@ nav button{font-size:13px;padding:0 1px;white-space:nowrap}
 .ccml.g{grid-template-columns:repeat(3,1fr)}
 .ccm0.on,.ccml button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .ccmt .fine{margin:6px 0 0}
+.hl .strem{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:baseline;margin:0 0 6px;padding:7px 10px;border-radius:10px;background:var(--raise);font-size:12.5px;font-weight:700;color:var(--muted)}
+.hl .strem b{font-size:14px;font-weight:900;color:var(--ink)}
+.hl .strem .k{font-weight:800}
+.hl .ln .amt small.rm{font-weight:700}
 .lvmg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--raise);font-size:13.5px;line-height:1.6}
 .lvm button{flex:1;min-width:0;min-height:48px;white-space:normal;line-height:1.3;padding:4px 8px}
 .lvsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 0 12px;padding:11px 12px;border-radius:12px;background:var(--raise)}
@@ -2845,8 +2849,14 @@ const HL=(()=>{
   function grow(t){t.style.height='auto';t.style.height=Math.max(40,t.scrollHeight+2)+'px'}
   const ACTN={X:'Check',C:'Call',B:'Bet',R:'Raise'};
   const lnTxt=(a,pot)=>a.t==='F'?['Fold','','']:[a.ai?'All-in':ACTN[a.t],a.t==='X'?'':hfb(a.to),a.t==='B'&&pot>0?Math.round(a.to/pot*100)+'%':''];
-  const lnIn=(a,pot)=>{const t=lnTxt(a,pot),k=a.t==='F'?'fo':a.t==='X'||a.t==='C'?'pa':'ag';
-    return `<span class="ps${a.p===h.hero?' me':''}">${pname(a.p)}${a.p===h.hero?'<i>Hero</i>':''}</span><span class="av ${k}">${t[0]}</span><span class="amt num">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</span>`};
+  // rem: what the player has left after this action, where the stack is known
+  const lnIn=(a,pot,rem)=>{const t=lnTxt(a,pot),k=a.t==='F'?'fo':a.t==='X'||a.t==='C'?'pa':'ag';
+    return `<span class="ps${a.p===h.hero?' me':''}">${pname(a.p)}${a.p===h.hero?'<i>Hero</i>':''}</span><span class="av ${k}">${t[0]}</span><span class="amt num">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}${rem!=null&&rem>0&&a.t!=='F'&&a.t!=='X'?`<small class="rm">残り ${hfb(rem)}</small>`:''}</span>`};
+  // at the start of a street: what everyone still in has left, Hero first, and the effective stack when it is heads-up.
+  // A stack that was not entered is shown as ？ rather than left out, so it is plain why a number is missing.
+  function stRem(z0){let ps=z0.live.slice().sort((a,b)=>(b===h.hero)-(a===h.hero));if(ps.length<2)return '';if(ps.length>4){const v=vilPos();ps=ps.filter(p=>p===h.hero||p===v)}
+    if(!ps.some(p=>h.stacks[p]!=null))return '';const it=ps.map(p=>{const r=remOf(z0,p);return `<span${p===h.hero?' class="me"':''}>${p===h.hero?'Hero':pname(p)} <b>${r!=null?hfb(r):z0.allin[p]?'0':'？'}</b></span>`}),both=ps.length===2&&ps.every(p=>h.stacks[p]!=null);
+    return `<div class="strem num"><span class="k">残り</span>${it.join('')}${both?`<span class="ef">有効 <b>${hfb(Math.min(...ps.map(p=>remOf(z0,p))))}</b></span>`:''}</div>`}
   function edHTML(){const e=u.ed;if(!e)return '';
     const pick=e.g.length>1?`<div class="aedp" role="group" aria-label="直す人">${e.g.map(i=>`<button class="chip ${e.i===i?'on':''}" data-hl="aed-p" data-i="${i}" aria-pressed="${e.i===i}">${pname(h.actions[i].p)}</button>`).join('')}</div>`:'';
     if(e.i==null)return `<div class="aed"><div class="aedh">だれのFoldを直しますか</div>${pick}</div>`;
@@ -2873,13 +2883,13 @@ const HL=(()=>{
     for(let i=0;i<=h.street;i++){
       const acts=h.actions.map((a,x)=>[a,x]).filter(v=>v[0].s===i),z0=calc(h.actions.filter(a=>a.s<i),i),bd=i?h.board.slice(i===1?0:i+1,i+2):[];
       const can=h.actions.some(a=>a.s>=i);
-      html+=`<div class="stb"><${can?`button data-hl="rew" data-s="${i}" aria-label="${STJ[i]}から入れ直す"`:'div'} class="sthead"><span class="stn">${ST[i].toUpperCase()}</span>${bd.some(Boolean)?`<span class="bd">${bd.map(c=>pc(c,'sm')).join('')}</span>`:''}<span class="pt num">Pot ${hfb(z0.pot)}</span>${can?'<span class="rw">入れ直す</span>':''}</${can?'button':'div'}>`;
+      html+=`<div class="stb"><${can?`button data-hl="rew" data-s="${i}" aria-label="${STJ[i]}から入れ直す"`:'div'} class="sthead"><span class="stn">${ST[i].toUpperCase()}</span>${bd.some(Boolean)?`<span class="bd">${bd.map(c=>pc(c,'sm')).join('')}</span>`:''}<span class="pt num">Pot ${hfb(z0.pot)}</span>${can?'<span class="rw">入れ直す</span>':''}</${can?'button':'div'}>`+(i?stRem(z0):'');
       let run=[];const flush=()=>{if(run.length){const ids=run.map(v=>v[1]),ps=run.map(v=>v[0].p),op=e&&ids.includes(e.g[0]);
         html+=`<button class="ln f${op?' op':''}" data-hl="aed" data-i="${ids.join(',')}" aria-expanded="${op?'true':'false'}"><span class="ps">${ps.length>2?pname(ps[0])+'〜'+pname(ps[ps.length-1]):ps.map(pname).join('・')}</span><span class="av fo">Fold${ps.length>1?'（'+ps.length+'人）':''}</span><span class="amt"></span><span class="cv" aria-hidden="true"></span></button>`+(op?edHTML():'');run=[]}};
       for(const [a,x] of acts){
         if(a.t==='F'&&a.p!==h.hero){run.push([a,x]);continue}flush();
         const op=e&&e.g[0]===x;
-        html+=`<button class="ln${op?' op':''}${fx===x?' fx':''}" data-hl="aed" data-i="${x}" aria-expanded="${op?'true':'false'}">${lnIn(a,z0.pot)}<span class="cv" aria-hidden="true"></span></button>`+(op?edHTML():'');
+        html+=`<button class="ln${op?' op':''}${fx===x?' fx':''}" data-hl="aed" data-i="${x}" aria-expanded="${op?'true':'false'}">${lnIn(a,z0.pot,h.stacks[a.p]!=null?remOf(calc(h.actions.slice(0,x+1),a.s),a.p):null)}<span class="cv" aria-hidden="true"></span></button>`+(op?edHTML():'');
       }
       flush();
       if(!acts.length&&i===h.street&&zNow.next)html+=`<div class="empty-log">下のボタンでアクションを入力</div>`;
